@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="stats">
 <meta name="description" content="Dashboard of your wines, purchases and consumptions: KPIs, period filter and charts.">
 <meta name="author" content="PLOC-app">
-<meta name="ploc:version" content="1.0.0">
+<meta name="ploc:version" content="1.0.1">
 <meta name="ploc:category" content="dashboard">
 <meta name="ploc:permissions" content="read">
 <title>Tableau de bord</title>
@@ -165,8 +165,9 @@ async function loadData() {
         return demoData();
     }
 
-    const [info, wines, orders, colors, regions, countries, vendors] = await Promise.all([
-        sdk.cellar.getInfo(),
+    // First read alone: it asks for the permission once. Parallel reads would each ask again after a refusal.
+    const info = await sdk.cellar.getInfo();
+    const [wines, orders, colors, regions, countries, vendors] = await Promise.all([
         sdk.cellar.wine.getAll(),
         sdk.cellar.order.getAll(),
         sdk.cellar.color.getAll(),
@@ -507,6 +508,8 @@ async function init() {
 }
 
 init().catch(error => {
+    // The user refused to give access to the cellar: nothing to show, close the mini app.
+    if (error.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
     $("summary").textContent = "Une erreur est survenue : " + error.message;
 });
 })();

@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="cube-3d">
 <meta name="description" content="3D view of your racks, with a demo cellar outside PLOC.">
 <meta name="author" content="PLOC-app">
-<meta name="ploc:version" content="1.0.0">
+<meta name="ploc:version" content="1.0.1">
 <meta name="ploc:category" content="cellar">
 <meta name="ploc:permissions" content="read">
 <title>Cave 3D</title>
@@ -386,6 +386,8 @@ async function init() {
     try {
         racks = typeof sdk === "undefined" ? demoRacks() : await loadRacksFromSdk();
     } catch (e) {
+        // The user refused to give access to the cellar: nothing to show, close the mini app.
+        if (e.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
         $("message").textContent = "Impossible de lire la cave : " + e.message;
         return;
     }

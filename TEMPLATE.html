@@ -41,9 +41,12 @@
             return;
         }
         try {
+            // Make the first read alone (not in a Promise.all): it asks the user for the permission once.
             const wines = await sdk.cellar.wine.getAll();
             out.textContent = wines.count + " wines";   // user data: textContent, never innerHTML
         } catch (e) {
+            // The user refused to give access to the cellar: close the mini app, never ask again in a loop.
+            if (e.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
             out.textContent = "Something went wrong: " + e.message;
         }
     }

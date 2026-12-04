@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="puzzle">
 <meta name="description" content="Pick a random wine to open tonight, with a color filter and a history.">
 <meta name="author" content="PLOC-app">
-<meta name="ploc:version" content="1.0.0">
+<meta name="ploc:version" content="1.0.1">
 <meta name="ploc:category" content="tasting">
 <meta name="ploc:permissions" content="read">
 <title>Ce soir, on boit quoi ?</title>
@@ -175,7 +175,11 @@ async function init() {
     await loadColors();
 }
 
-init();
+init().catch(error => {
+    // The user refused to give access to the cellar: nothing to show, close the mini app.
+    if (error.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
+    $("summary").textContent = "Une erreur est survenue : " + error.message;
+});
 })();
 </script>
 </body>
