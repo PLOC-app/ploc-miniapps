@@ -51,6 +51,9 @@ A mini app can read and change the whole cellar, so every mini app is read by a 
   compile your JavaScript and catch it.
 - Anything that changes or deletes data must ask for confirmation first (`sdk.dialog.confirm`) and say what will
   change. Declare `write` for it.
+- If the user refuses access (`error.code === "PERMISSION_DENIED"` at startup), close the mini app with
+  `sdk.ui.closeWindow()` and never ask again in a loop. Make the first read alone before any `Promise.all`: each
+  pending call asks again after a refusal.
 - User data goes into the page with `textContent`, not `innerHTML`.
 - Prefer files in your folder to external libraries. When you need a library from a CDN, pin an exact version.
 - Network access only when the mini app is about it, only to the services it announces in its description, and never to
