@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="stats">
 <meta name="description" content="Ton profil de buveur à partir de tes sorties et achats : changements de rythme, saisonnalité, type de vin selon la saison, occasions, années comparées et profil d'achat.">
 <meta name="author" content="Bakerson1">
-<meta name="ploc:version" content="1.0.0">
+<meta name="ploc:version" content="1.1.0">
 <meta name="ploc:category" content="dashboard">
 <meta name="ploc:permissions" content="read">
 <title>Habitudes de buveur</title>
@@ -43,7 +43,7 @@
     .traits li .e { flex: 1; color: var(--muted); }
 
     .seg { display: inline-flex; background: var(--chip); border-radius: 10px; padding: 3px; margin-bottom: 10px; }
-    .seg button { font: inherit; font-size: .85rem; border: 0; background: transparent; color: var(--text); padding: 7px 12px; border-radius: 8px; min-height: 36px; cursor: pointer; }
+    .seg button { font: inherit; font-size: .85rem; border: 0; background: transparent; color: var(--text); padding: 7px 12px; border-radius: 8px; min-height: 44px; cursor: pointer; }
     .seg button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
 
     svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -72,8 +72,8 @@
     .kpi .sub { font-size: .72rem; color: var(--muted); margin-top: 2px; }
 
     details { margin-top: 8px; }
-    details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .85rem; min-height: 32px; }
-    label.check { display: flex; align-items: center; gap: 8px; font-size: .9rem; min-height: 40px; }
+    details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .85rem; min-height: 44px; padding: 12px 0; }
+    label.check { display: flex; align-items: center; gap: 8px; font-size: .9rem; min-height: 44px; }
 
     #tip { position: fixed; z-index: 10; pointer-events: none; background: var(--text); color: var(--bg); font-size: .8rem;
            padding: 6px 8px; border-radius: 6px; max-width: 220px; line-height: 1.3; opacity: 0; transition: opacity .1s; }
@@ -161,7 +161,7 @@
             </div>
             <div class="scroll" id="vendTable"></div>
             <p class="small muted" id="vendNote" style="margin-top:6px"></p>
-            <h3 style="margin-top:16px">Prix moyen payé par bouteille</h3>
+            <h3 style="margin-top:16px" id="priceTitle">Prix moyen payé par bouteille</h3>
             <div id="priceChart"></div>
             <p class="small muted" id="priceNote" style="margin-top:6px"></p>
             <details><summary>Voir les chiffres</summary><div class="scroll" id="priceTable"></div></details>
@@ -170,6 +170,7 @@
         <h2>Méthode et réglages</h2>
         <div class="card">
             <label class="check"><input type="checkbox" id="giftsAsDrunk"> Compter les bouteilles offertes comme bues</label>
+            <p class="small" id="settingsStatus" role="status"></p>
             <details>
                 <summary>Comment c'est calculé</summary>
                 <div class="small muted">
@@ -179,7 +180,13 @@
                        Les mois sans saisie comptent pour zéro : si tu as oublié d'enregistrer des sorties, le rythme sera sous-estimé.</p>
                     <p><b>Changement de rythme</b> : on cherche la date qui sépare le mieux l'historique mensuel en deux périodes de moyennes
                        différentes (au moins 6 mois chacune), puis on recommence dans chaque période, trois fois au plus.
-                       Une rupture n'est retenue que si l'écart dépasse 25 % et reste net malgré les variations d'un mois à l'autre (test t ≥ 2,5).</p>
+                       Une rupture n'est retenue que si l'écart dépasse 25 % et reste net malgré les variations d'un mois à l'autre (test t ≥ 3,5).
+                       Dès deux ans d'historique, l'effet habituel de chaque mois (décembre chargé, par exemple) est retiré avant ce calcul :
+                       les moyennes affichées sont donc corrigées des saisons.</p>
+                    <p><b>Tendance</b> : 12 derniers mois complets contre les 12 précédents. « En accélération » ou « en ralentissement »
+                       seulement si l'écart dépasse 15 % et le simple hasard ; avec moins de deux ans d'historique, dernière rupture détectée.</p>
+                    <p><b>Variation annuelle</b> : masquée quand l'année de comparaison est incomplète (saisie commencée après janvier).</p>
+                    <p><b>Devise</b> : celle de la cave. Les prix saisis dans une autre devise ne sont pas convertis et sont exclus des moyennes.</p>
                     <p><b>Saisonnalité</b> : moyenne de chaque mois calendaire sur les années où ce mois est observé.
                        Indice 100 = mois moyen.</p>
                     <p><b>Profil</b> : seuils indicatifs, pour un foyer. Rythme : moins de 2 bouteilles par mois = occasionnel,
@@ -195,6 +202,7 @@
 
 <script>
 (() => {
+    const VERSION = "1.1.0";
     const STORAGE_KEY = "habitudes.settings";
     const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
     const MONTHS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -225,7 +233,6 @@
     const nf0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
     const f1 = n => nf1.format(n);
     const f0 = n => nf0.format(n);
-    const eur = n => nf0.format(n) + " €";
     const pct = n => nf0.format(n * 100) + " %";
     const signPct = n => (n > 0 ? "+" : n < 0 ? "−" : "") + nf0.format(Math.abs(n) * 100) + " %";
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -241,15 +248,43 @@
     let isDemo = false;
     let raw = null;               // { orders, wines }
     let settings = { giftsAsDrunk: false };
+    let settingsUnread = false;
     let model = null;
     const view = { rhythm: "drunk", season: "drunk", yoy: "drunk", vend: "all" };
 
     // ---------- Type de vin ----------
 
+    // Recherche par mots entiers : « Porto-Vecchio » n'est pas un porto, « Cavallotto » n'est pas un cava.
+    const words = s => " " + norm(s).replace(/[^a-z0-9]+/g, " ").trim() + " ";
+    const hasWord = (text, list) => list.some(w => text.includes(" " + w + " "));
+    const EFF_WORDS = ["effervescent", "mousseux", "petillant", "champagne", "cremant", "cava", "prosecco", "franciacorta", "sekt", "blanquette"];
+    const SWEET_EXPLICIT = ["liquoreux", "moelleux", "vendanges tardives", "vendange tardive", "grains nobles", "vin de paille"];
+    const SWEET_WHITE = ["sauternes", "barsac", "loupiac", "cadillac", "monbazillac", "jurancon", "coteaux du layon", "bonnezeaux",
+                         "quarts de chaume", "tokaj", "tokaji"];
+    const FORTIFIED = ["banyuls", "maury", "rivesaltes", "muscat de"];
+    const FORTIFIED_ANY = ["porto", "madere", "xeres", "sherry"];
+
+    // Vin sec d'une appellation connue pour ses doux (Jurançon sec, Maury sec, Tokaj sec) ; « demi-sec » ne compte pas.
+    const isDry = text => hasWord(text.replace(/ demi sec /g, " "), ["sec", "dry", "szaraz"]);
+
+    // La couleur de la fiche prime : un rouge n'est ni un effervescent ni un liquoreux blanc, sauf mention explicite.
+    function isSparkling(color, text) {
+        if (hasWord(color, EFF_WORDS)) return true;
+        return !hasWord(color, ["rouge", "red"]) && hasWord(text, EFF_WORDS);
+    }
+    function isSweet(color, text) {
+        if (hasWord(color, ["liquoreux", "moelleux", "doux", "mute"]) || hasWord(text, SWEET_EXPLICIT)) return true;
+        const place = text.replace(/ porto (vecchio|carras) /g, " ");
+        if (hasWord(place, FORTIFIED_ANY)) return true;
+        if (isDry(text)) return false;
+        if (hasWord(place, FORTIFIED)) return true;
+        return !hasWord(color, ["rouge", "red", "rose"]) && hasWord(place, SWEET_WHITE);
+    }
+
     function wineType(colorName, text) {
         const c = norm(colorName), all = norm(colorName + " | " + text);
-        if (hasAny(c, ["effervescent", "mousseux", "petillant"]) || hasAny(all, ["champagne", "cremant", "cava", "prosecco", "franciacorta", "blanquette", "sekt"])) return "eff";
-        if (hasAny(c, ["liquoreux", "moelleux", "doux", "mute"]) || hasAny(all, ["sauternes", "barsac", "monbazillac", "coteaux du layon", "tokaj", "porto", "banyuls", "maury", "rivesaltes", "vendanges tardives", "grains nobles", "loupiac", "bonnezeaux", "quarts de chaume"])) return "liq";
+        if (isSparkling(words(c), words(all))) return "eff";
+        if (isSweet(words(c), words(all))) return "liq";
         if (hasAny(c, ["rose"])) return "rose";
         if (hasAny(c, ["blanc", "white", "jaune", "orange"])) return "blanc";
         if (hasAny(c, ["rouge", "red"])) return "rouge";
@@ -259,6 +294,24 @@
             return "rouge";
         }
         return "autre";
+    }
+
+    // ---------- Devise ----------
+
+    // Devise de la cave ; à défaut, la plus fréquente dans les commandes. Aucune conversion n'est faite.
+    let currency = "EUR";
+    const isoCurrency = c => { const s = String(c || "").trim(); return s === "€" ? "EUR" : /^[A-Za-z]{3}$/.test(s) ? s.toUpperCase() : null; };
+    function mainCurrency(cellarCurrency, orders) {
+        const own = isoCurrency(cellarCurrency);
+        if (own) return own;
+        const n = new Map();
+        orders.forEach(o => { const c = isoCurrency(o.currency); if (c) n.set(c, (n.get(c) || 0) + 1); });
+        return n.size ? [...n].sort((a, b) => b[1] - a[1])[0][0] : "EUR";
+    }
+    const isForeign = o => { const c = isoCurrency(o.currency); return c !== null && c !== currency; };
+    function money(n) {
+        try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(n); }
+        catch (e) { return Math.round(n).toLocaleString("fr-FR") + " " + currency; }
     }
 
     // ---------- Chargement ----------
@@ -272,10 +325,11 @@
     async function loadFromPloc() {
         // Première lecture seule : PLOC demande l'autorisation une fois, avant les lectures en parallèle.
         const orders = await sdk.cellar.order.getAll();
-        const [wines, colors, appellations, regions, vendors] = await Promise.all([
-            sdk.cellar.wine.getAll(),
+        const [info, wines, colors, appellations, regions, vendors] = await Promise.all([
+            sdk.cellar.getInfo().catch(() => null), sdk.cellar.wine.getAll(),
             names(sdk.cellar.color), names(sdk.cellar.appellation), names(sdk.cellar.region), names(sdk.cellar.vendor)
         ]);
+        currency = mainCurrency(info && info.currency, orders.toArray());
         const wineMap = new Map();
         wines.toArray().forEach(w => wineMap.set(w.id, {
             vintage: w.vintage > 1900 ? w.vintage : null,
@@ -291,7 +345,7 @@
                 date: o.date instanceof Date && !isNaN(o.date) ? o.date : null,
                 purchases: o.purchases > 0 ? o.purchases : 0, consumptions: o.consumptions > 0 ? o.consumptions : 0,
                 unitPrice: typeof o.unitPrice === "number" ? o.unitPrice : null, amount: typeof o.amount === "number" ? o.amount : null,
-                occasion: o.occasion || 0
+                occasion: o.occasion || 0, foreign: isForeign(o)
             }))
         };
     }
@@ -359,6 +413,7 @@
     }
     const isBought = o => o.purchases > 0 && o.occasion !== OCC.INVENTORY;
     function unitPriceOf(o) {
+        if (o.foreign) return null;           // autre devise : pas de conversion, donc pas de prix
         if (o.unitPrice > 0) return o.unitPrice;
         if (o.amount > 0 && o.purchases > 0) return o.amount / o.purchases;
         return null;
@@ -370,6 +425,21 @@
         events.forEach(o => { const i = mIndex(o.date) - first; if (i >= 0 && i < s.length) s[i] += qty(o); });
         return s;
     }
+
+    // Retire l'effet habituel de chaque mois calendaire. Il faut deux ans : avant, mois et tendance ne se distinguent pas.
+    // Chaque coefficient est rapproché de 1 (poids de 2 mois moyens), pour ne pas surinterpréter un historique court.
+    function deseasonalize(series) {
+        const g = mean(series);
+        if (series.length < 24 || !g) return series;
+        const factor = Array.from({ length: 12 }, (_, m) => {
+            const v = series.filter((x, i) => i % 12 === m);
+            return (sum(v) + 2 * g) / ((v.length + 2) * g);
+        });
+        return series.map((x, i) => x / factor[i % 12]);
+    }
+
+    // Seuil calibré par simulation : 6 à 8 % de fausses ruptures sur un rythme constant (contre 22 à 26 % à 2,5).
+    const BREAK_T = 3.5;
 
     // Segmentation binaire : ruptures de moyenne, segments d'au moins MIN mois.
     function changePoints(series, maxBreaks = 3, MIN = 6) {
@@ -384,7 +454,7 @@
                 const se = Math.sqrt(v1 / L.length + v2 / R.length) || 1e-9;
                 const t = Math.abs(m2 - m1) / se;
                 const rel = Math.abs(m2 - m1) / Math.max(m1, m2, 0.5);
-                if (t >= 2.5 && rel >= 0.25 && (!top || t > top.t)) top = { k, t };
+                if (t >= BREAK_T && rel >= 0.25 && (!top || t > top.t)) top = { k, t };
             }
             return top;
         }
@@ -421,7 +491,7 @@
         const mk = (list, qty, f) => {
             if (f === null || f > lastFull) return { first: null, series: [], segments: [], season: new Array(12).fill(null) };
             const series = monthlySeries(list, qty, f, lastFull);
-            return { first: f, series, segments: changePoints(series), season: seasonality(series, f) };
+            return { first: f, series, segments: changePoints(deseasonalize(series)), season: seasonality(series, f) };
         };
         const D = mk(drunk, o => o.consumptions, fD);
         const B = mk(bought, o => o.purchases, fB);
@@ -520,15 +590,23 @@
         if (rate >= 10) level = "grand amateur"; else if (rate >= 5) level = "assidu"; else if (rate >= 2) level = "régulier";
         traits.push({ t: "Rythme : " + level, e: `${f1(rate)} bouteilles par mois sur les ${Math.min(12, months)} derniers mois complets.` });
 
-        // Tendance : dernière rupture.
+        // Tendance : 12 derniers mois contre les 12 précédents ; la dernière rupture ne sert que si l'historique est plus court.
         const segs = M.D.segments;
         let trend = "";
         if (segs.length > 1) {
             const a = segs[segs.length - 2], b = segs[segs.length - 1];
             const ch = (b.m - a.m) / Math.max(a.m, 0.1);
-            trend = ch > 0 ? "en accélération" : "en ralentissement";
-            traits.push({ t: ch > 0 ? "Accélère" : "Ralentit", e: `Depuis ${mLabelLong(M.D.first + b.a)} : ${f1(b.m)} bouteilles par mois contre ${f1(a.m)} avant (${signPct(ch)}).` });
-        } else if (months >= 18) {
+            if (months < 24) trend = ch > 0 ? "en accélération" : "en ralentissement";
+            traits.push({ t: "Dernier changement de rythme", e: `Depuis ${mLabelLong(M.D.first + b.a)} : ${f1(b.m)} bouteilles par mois contre ${f1(a.m)} avant (${signPct(ch)}).` });
+        }
+        if (months >= 24) {
+            const y12 = last12(S), p12 = sum(S.slice(-24, -12));
+            const ch = p12 ? (y12 - p12) / p12 : null;
+            const clear = ch !== null && Math.abs(ch) >= 0.15 && Math.abs(y12 - p12) / Math.sqrt(y12 + p12) >= 2;
+            trend = !clear ? (p12 ? "stable" : "") : ch > 0 ? "en accélération" : "en ralentissement";
+            if (p12) traits.push({ t: !clear ? "Rythme stable" : ch > 0 ? "Accélère" : "Ralentit",
+                e: `${f0(y12)} bouteilles sur 12 mois, contre ${f0(p12)} les 12 mois précédents (${signPct(ch)})${clear ? "" : ", un écart trop faible pour parler de tendance"}.` });
+        } else if (months >= 18 && segs.length === 1) {
             trend = "stable";
             traits.push({ t: "Rythme stable", e: `Aucune rupture nette sur ${f0(months)} mois d'historique.` });
         }
@@ -579,7 +657,7 @@
             const party = M.occ[OCC.PARTY], base = M.occ[OCC.ENJOY];
             const pv = party && party.values.length >= 5 ? median(party.values) : null, bv = base && base.values.length >= 5 ? median(base.values) : null;
             if (pv && bv && pv / bv >= 1.4)
-                traits.push({ t: "Garde le meilleur pour les fêtes", e: `Bouteille médiane ouverte pour une fête : ${eur(pv)}, contre ${eur(bv)} pour le plaisir.` });
+                traits.push({ t: "Garde le meilleur pour les fêtes", e: `Bouteille médiane ouverte pour une fête : ${money(pv)}, contre ${money(bv)} pour le plaisir.` });
             else if (daily / nOcc >= 0.7)
                 traits.push({ t: "Buveur du quotidien", e: `${pct(daily / nOcc)} des bouteilles bues sans occasion particulière (Plaisir, Vindredi, Sans raison, aucune).` });
             else if (party)
@@ -647,7 +725,7 @@
             g += `<text class="lbl" x="${left + b * bw - 2}" y="${y - 4}" text-anchor="end">${f1(sg.m)}/mois</text>`;
         });
         $("rhythmChart").innerHTML = `<svg viewBox="0 0 ${W} ${top + H + bottom}" role="img" aria-label="Bouteilles par mois et moyenne de chaque période">${g}</svg>
-            <p class="small muted" style="margin-top:4px">Barres : chaque mois. Traits : moyenne de chaque période de rythme homogène.${off ? " Affichage limité aux 72 derniers mois." : ""}</p>`;
+            <p class="small muted" style="margin-top:4px">Barres : chaque mois. Traits : moyenne de chaque période de rythme homogène${s.length >= 24 ? ", corrigée des saisons" : ""}.${off ? " Affichage limité aux 72 derniers mois." : ""}</p>`;
 
         const what = view.rhythm === "drunk" ? "bues" : "achetées";
         const lis = [];
@@ -745,12 +823,15 @@
         if (!years.length) { $("yoyTable").innerHTML = `<p class="muted small">Pas de données.</p>`; $("ytd").textContent = ""; return; }
         const max = Math.max(...years.flatMap(y => M.years[y][key]));
         const curY = M.now.getFullYear(), curM = M.now.getMonth();
+        // Première année incomplète si la saisie commence après janvier : elle ne sert pas de base de comparaison.
+        const start = (key === "drunk" ? M.D : M.B).first;
+        const isStub = y => start !== null && start % 12 !== 0 && y === Math.floor(start / 12);
         let h = `<table class="yoy"><tr><th></th>${MONTHS.map(m => `<th style="text-align:center">${m.slice(0, 3).replace(".", "")}</th>`).join("")}<th>Total</th><th>Var.</th></tr>`;
         years.forEach((y, i) => {
             const row = M.years[y][key], tot = sum(row);
-            const prev = i > 0 && years[i - 1] === y - 1 ? sum(M.years[y - 1][key]) : null;
+            const prev = i > 0 && years[i - 1] === y - 1 && !isStub(y - 1) ? sum(M.years[y - 1][key]) : null;
             const partial = y === curY;
-            h += `<tr><td>${y}${partial ? "*" : ""}</td>`;
+            h += `<tr><td>${y}${partial ? "*" : isStub(y) ? "°" : ""}</td>`;
             row.forEach((v, m) => {
                 const future = partial && m > curM;
                 const a = max ? v / max : 0;
@@ -759,7 +840,7 @@
             const varTxt = prev && !partial ? `<span class="${tot >= prev ? "up" : "down"}">${signPct((tot - prev) / prev)}</span>` : "";
             h += `<td><b>${f0(tot)}</b></td><td>${varTxt}</td></tr>`;
         });
-        $("yoyTable").innerHTML = h + `</table><p class="small muted" style="margin-top:6px">* année en cours. Plus la case est foncée, plus le mois est chargé.</p>`;
+        $("yoyTable").innerHTML = h + `</table><p class="small muted" style="margin-top:6px">* année en cours.${years.some(y => isStub(y) && y !== curY) ? " ° année incomplète, non utilisée comme base de comparaison." : ""} Plus la case est foncée, plus le mois est chargé.</p>`;
 
         // Comparaison à date : du 1er janvier à aujourd'hui, contre la même période l'an dernier.
         const list = key === "drunk" ? M.drunk : M.bought, q = key === "drunk" ? (o => o.consumptions) : (o => o.purchases);
@@ -767,7 +848,7 @@
         const today = doy(M.now);
         const ytd = sum(list.filter(o => o.date.getFullYear() === curY && doy(o.date) <= today).map(q));
         const ytdPrev = sum(list.filter(o => o.date.getFullYear() === curY - 1 && doy(o.date) <= today).map(q));
-        $("ytd").innerHTML = ytdPrev
+        $("ytd").innerHTML = ytdPrev && !isStub(curY - 1)
             ? `Depuis le 1er janvier : <b>${f0(ytd)}</b> bouteilles ${key === "drunk" ? "bues" : "achetées"}, contre ${f0(ytdPrev)} à la même date l'an dernier (<span class="${ytd >= ytdPrev ? "up" : "down"}">${signPct((ytd - ytdPrev) / ytdPrev)}</span>).`
             : `Depuis le 1er janvier : <b>${f0(ytd)}</b> bouteilles ${key === "drunk" ? "bues" : "achetées"}.`;
     }
@@ -788,7 +869,7 @@
             g += `<text class="lbl" x="0" y="${y + rowH / 2 + 4}">${esc(occLabel(r.key))}</text>`;
             g += `<rect x="${left}" y="${y}" width="${w}" height="${rowH}" rx="4" style="fill:${css("--accent")};opacity:${counted ? 1 : .35}"/>`;
             g += `<text class="lbl" x="${left + w + 5}" y="${y + rowH / 2 + 4}">${f0(r.n)} · ${pct(r.n / tot)}</text>`;
-            g += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent" data-tip="${esc(`${occLabel(r.key)} : ${f0(r.n)} bouteilles (${pct(r.n / tot)})${med ? ` · bouteille médiane ${eur(med)}` : ""}${r.ages.length >= 3 ? ` · ${f0(median(r.ages))} ans d'âge médian` : ""}${counted ? "" : " · non comptée comme bue"}`)}"/>`;
+            g += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent" data-tip="${esc(`${occLabel(r.key)} : ${f0(r.n)} bouteilles (${pct(r.n / tot)})${med ? ` · bouteille médiane ${money(med)}` : ""}${r.ages.length >= 3 ? ` · ${f0(median(r.ages))} ans d'âge médian` : ""}${counted ? "" : " · non comptée comme bue"}`)}"/>`;
         });
         $("occChart").innerHTML = `<svg viewBox="0 0 ${W} ${rows.length * (rowH + gap)}" role="img" aria-label="Bouteilles sorties par occasion">${g}</svg>`;
 
@@ -797,7 +878,7 @@
         const priced = rows.filter(r => r.values.length >= 5 && DRINK_OCC.has(r.key));
         if (priced.length >= 2) {
             const s = priced.map(r => ({ r, v: median(r.values) })).sort((a, b) => b.v - a.v);
-            lis.push(`<li>Bouteilles les plus chères pour : <b>${esc(occLabel(s[0].r.key))}</b> (médiane ${eur(s[0].v)}). Les moins chères pour : <b>${esc(occLabel(s[s.length - 1].r.key))}</b> (${eur(s[s.length - 1].v)}).</li>`);
+            lis.push(`<li>Bouteilles les plus chères pour : <b>${esc(occLabel(s[0].r.key))}</b> (médiane ${money(s[0].v)}). Les moins chères pour : <b>${esc(occLabel(s[s.length - 1].r.key))}</b> (${money(s[s.length - 1].v)}).</li>`);
         }
         const aged = rows.filter(r => r.ages.length >= 5 && DRINK_OCC.has(r.key));
         if (aged.length >= 2) {
@@ -827,8 +908,8 @@
             <tr><td><b>Total</b></td>${ys.map(y => `<td class="num"><b>${f0(sum(rows.map(r => r.years[y] || 0)))}</b></td>`).join("")}</tr></table>
             <p class="small muted">* année en cours.</p>`;
         $("occSeasons").innerHTML = `<table class="nw"><tr><th>Occasion</th>${SEASONS.map(s => `<th class="num">${s.label}</th>`).join("")}<th class="num">Bout. méd.</th><th class="num">Âge méd.</th></tr>${
-            rows.map(r => `<tr><td>${esc(occLabel(r.key))}</td>${r.seasons.map(v => `<td class="num">${v || "·"}</td>`).join("")}<td class="num">${r.values.length ? eur(median(r.values)) : "–"}</td><td class="num">${r.ages.length ? f0(median(r.ages)) + " ans" : "–"}</td></tr>`).join("")}</table>
-            <p class="small muted">Bout. méd. : valeur médiane de la bouteille ouverte (estimation de la fiche, sinon dernier prix d'achat). Âge méd. : âge médian du vin.</p><p hidden> de la fiche, sinon dernier prix d'achat connu.</p>`;
+            rows.map(r => `<tr><td>${esc(occLabel(r.key))}</td>${r.seasons.map(v => `<td class="num">${v || "·"}</td>`).join("")}<td class="num">${r.values.length ? money(median(r.values)) : "–"}</td><td class="num">${r.ages.length ? f0(median(r.ages)) + " ans" : "–"}</td></tr>`).join("")}</table>
+            <p class="small muted">Bout. méd. : valeur médiane de la bouteille ouverte (estimation de la fiche, sinon dernier prix d'achat). Âge méd. : âge médian du vin.</p>`;
     }
 
     function renderVendors(M) {
@@ -850,7 +931,7 @@
             li.dataset.vendor = r.id;
             const main = el("div", "main");
             main.append(el("div", "name", nameOf(r.id)),
-                el("div", "meta", (r.priced ? eur(r.spend / r.priced) + " en moyenne · " : "") + r.buys.size + " achat" + (r.buys.size > 1 ? "s" : "") + " · dernier : " + last));
+                el("div", "meta", (r.priced ? money(r.spend / r.priced) + " en moyenne · " : "") + r.buys.size + " achat" + (r.buys.size > 1 ? "s" : "") + " · dernier : " + last));
             const right = el("div", "right");
             right.append(el("b", "", f0(r.n)), document.createTextNode(" bout."), el("div", "meta", pct(r.n / tot) + " · cumul " + pct(acc / tot)));
             li.append(el("span", "rank", String(i + 1)), main, right);
@@ -880,27 +961,28 @@
             kpi("3 premiers fournisseurs", vTot ? pct(top3 / vTot) : "–", vTot ? `${Object.keys(vend).length} fournisseurs renseignés` : "fournisseur non renseigné");
         renderVendors(M);
 
+        $("priceTitle").textContent = `Prix moyen payé par bouteille (${currency})`;
         const priced = ys.filter(y => M.buyYears[y].priced > 0);
         const H = 110, top = 14, left = 30, bottom = 18, plotW = W - left;
         const avgs = priced.map(y => M.buyYears[y].spend / M.buyYears[y].priced);
         const max = niceMax(Math.max(...avgs, 1));
         const bw = Math.min(46, plotW / Math.max(1, priced.length));
-        let g = axisY(max, H, top, left, " €");
+        let g = axisY(max, H, top, left);
         priced.forEach((y, i) => {
             const v = avgs[i], h = v / max * H, x = left + i * bw + 4;
             g += `<path d="${barPath(x, top + H - h, bw - 8, h)}" style="fill:${css("--c-buy")}"/>`;
             g += `<text class="lbl" x="${x + (bw - 8) / 2}" y="${top + H - h - 4}" text-anchor="middle">${f0(v)}</text>`;
             g += `<text x="${x + (bw - 8) / 2}" y="${top + H + 13}" text-anchor="middle">${String(y).slice(2)}</text>`;
-            g += `<rect x="${left + i * bw}" y="${top}" width="${bw}" height="${H}" fill="transparent" data-tip="${esc(`${y} : ${eur(v)} en moyenne sur ${f0(M.buyYears[y].priced)} bouteilles`)}"/>`;
+            g += `<rect x="${left + i * bw}" y="${top}" width="${bw}" height="${H}" fill="transparent" data-tip="${esc(`${y} : ${money(v)} en moyenne sur ${f0(M.buyYears[y].priced)} bouteilles`)}"/>`;
         });
         $("priceChart").innerHTML = priced.length ? `<svg viewBox="0 0 ${W} ${top + H + bottom}" role="img" aria-label="Prix moyen par bouteille et par année">${g}</svg>` : `<p class="muted small">Aucun prix d'achat renseigné.</p>`;
         if (priced.length >= 2) {
             const a = avgs[0], b = avgs[avgs.length - 1], n = priced[priced.length - 1] - priced[0];
             const cagr = n > 0 && a > 0 ? Math.pow(b / a, 1 / n) - 1 : 0;
-            $("priceNote").textContent = `De ${priced[0]} à ${priced[priced.length - 1]} : ${eur(a)} → ${eur(b)}, soit ${signPct(cagr)} par an en moyenne. Moyenne pondérée par le nombre de bouteilles ; un gros achat isolé peut la tirer.`;
+            $("priceNote").textContent = `De ${priced[0]} à ${priced[priced.length - 1]} : ${money(a)} → ${money(b)}, soit ${signPct(cagr)} par an en moyenne. Moyenne pondérée par le nombre de bouteilles ; un gros achat isolé peut la tirer.`;
         } else $("priceNote").textContent = "Moyenne pondérée par le nombre de bouteilles.";
         $("priceTable").innerHTML = `<table><tr><th>Année</th><th>Bouteilles</th><th>Prix moyen</th><th>Médian</th><th>Jeunes</th><th>Sept.-oct.</th></tr>${
-            ys.map(y => { const r = M.buyYears[y]; return `<tr><td>${y}</td><td>${f0(r.bottles)}</td><td>${r.priced ? eur(r.spend / r.priced) : "–"}</td><td>${r.prices.length ? eur(median(r.prices)) : "–"}</td><td>${r.withVintage ? pct(r.young / r.withVintage) : "–"}</td><td>${pct(r.autumn / r.bottles)}</td></tr>`; }).join("")}</table>`;
+            ys.map(y => { const r = M.buyYears[y]; return `<tr><td>${y}</td><td>${f0(r.bottles)}</td><td>${r.priced ? money(r.spend / r.priced) : "–"}</td><td>${r.prices.length ? money(median(r.prices)) : "–"}</td><td>${r.withVintage ? pct(r.young / r.withVintage) : "–"}</td><td>${pct(r.autumn / r.bottles)}</td></tr>`; }).join("")}</table>`;
     }
 
     // ---------- Rendu ----------
@@ -922,6 +1004,9 @@
         if (M.D.series.length && M.D.series.length < 12) warn.push(`Seulement ${M.D.series.length} mois de sorties saisies : le profil reste provisoire.`);
         const zeros = M.D.series.filter(v => v === 0).length;
         if (M.D.series.length >= 12 && zeros / M.D.series.length > 0.3) warn.push(`${f0(zeros)} mois sans aucune sortie saisie sur ${M.D.series.length} : vérifie que tes consommations sont bien enregistrées, sinon le rythme est sous-estimé.`);
+        const foreign = M.bought.filter(o => o.foreign).length;
+        if (foreign) warn.push(`${f0(foreign)} achat(s) dans une autre devise que ${currency} : bouteilles comptées, prix exclus des moyennes.`);
+        if (settingsUnread) warn.push("Ton réglage sur les bouteilles offertes n'a pas pu être lu : valeur par défaut utilisée.");
         if (M.undated) warn.push(`${f0(M.undated)} mouvements sans date sont ignorés.`);
         $("quality").hidden = !warn.length;
         $("quality").innerHTML = warn.map(esc).join("<br>");
@@ -935,7 +1020,7 @@
             $("traits").innerHTML = "";
         }
         renderRhythm(M); renderSeason(M); renderTypeSeason(M); renderOccasions(M); renderYoY(M); renderBuying(M);
-        $("footer").textContent = `Habitudes de buveur 1.0.0 · lecture seule, les données restent dans PLOC.`;
+        $("footer").textContent = `Habitudes de buveur ${VERSION} · lecture seule, les données restent dans PLOC.`;
     }
 
     // ---------- Interactions ----------
@@ -987,14 +1072,22 @@
             raw = demoData();
         } else {
             raw = await loadFromPloc();
-            const saved = await sdk.storage.get(STORAGE_KEY, null);
-            if (saved && typeof saved === "object") settings = Object.assign(settings, saved);
+            try {
+                const saved = await sdk.storage.get(STORAGE_KEY, null);
+                if (saved && typeof saved === "object") settings = Object.assign(settings, saved);
+            } catch (e) { settingsUnread = true; }
         }
         $("giftsAsDrunk").checked = settings.giftsAsDrunk;
         $("giftsAsDrunk").addEventListener("change", async e => {
             settings.giftsAsDrunk = e.target.checked;
-            if (!isDemo) await sdk.storage.set(STORAGE_KEY, settings);
             render();
+            if (isDemo) return;
+            try {
+                await sdk.storage.set(STORAGE_KEY, settings);
+                $("settingsStatus").textContent = "Réglage enregistré.";
+            } catch (err) {
+                $("settingsStatus").textContent = "Réglage appliqué, mais non enregistré : il sera perdu à la fermeture.";
+            }
         });
         render();
     }
