@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="ploc:name" content="À boire en priorité">
+<meta name="ploc:icon" content="peak-drinking">
+<meta name="description" content="Vins en stock classés par urgence : fin de garde saisie dans la fiche, sinon table de garde par appellation (550 appellations, tous pays), sinon règle par type de vin.">
+<meta name="author" content="Bakerson1">
+<meta name="ploc:version" content="1.1.1">
+<meta name="ploc:category" content="cellar">
+<meta name="ploc:permissions" content="read">
+<title>À boire en priorité</title>
+<style>
+    :root { color-scheme: light dark; --bg: #f5f0eb; --card: #fff; --text: #2c2c2c; --muted: #777; --line: #eee;
+            --accent: #7b2d42; --chip: #ece3dc; --late: #b3261e; --now: #c26a00; --soon: #8a7a00; --ok: #2e7d32; }
+    @media (prefers-color-scheme: dark) {
+        :root { --bg: #1c1a1b; --card: #2a2627; --text: #f1ecea; --muted: #a39b98; --line: #3a3435;
+                --accent: #d0657f; --chip: #3a3234; --late: #ff8a80; --now: #ffb74d; --soon: #e6d36a; --ok: #81c784; }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: -apple-system, system-ui, Arial, sans-serif; margin: 0; padding: 16px;
+           padding-bottom: calc(20px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--text); }
+    h1 { color: var(--accent); margin: 0 0 4px; font-size: 1.35rem; }
+    h2 { color: var(--accent); margin: 22px 0 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: 1px; }
+    .muted { color: var(--muted); }
+    .small { font-size: .8rem; }
+    .subtitle { margin: 0 0 14px; font-size: .9rem; }
+    .card { background: var(--card); border-radius: 12px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+    .banner { background: var(--chip); border-radius: 10px; padding: 10px 12px; font-size: .85rem; margin-bottom: 12px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi { background: var(--card); border-radius: 12px; padding: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.08);
+           border: 2px solid transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
+    .kpi.active { border-color: var(--accent); }
+    .kpi:last-child:nth-child(odd) { grid-column: span 2; }
+    .kpi .label { font-size: .75rem; color: var(--muted); }
+    .kpi .value { font-size: 1.4rem; font-weight: 700; margin-top: 2px; }
+    .kpi .sub { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+    .kpi.late .value { color: var(--late); } .kpi.now .value { color: var(--now); }
+    .kpi.soon .value { color: var(--soon); } .kpi.ok .value { color: var(--ok); }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; align-items: center; }
+    select, input[type=number] { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line);
+                                 background: var(--card); color: var(--text); min-height: 40px; }
+    label.check { display: flex; align-items: center; gap: 6px; font-size: .9rem; min-height: 40px; }
+
+    ul.list { list-style: none; margin: 0; padding: 0; }
+    ul.list li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+    ul.list li:last-child { border-bottom: 0; }
+    .bar { width: 4px; align-self: stretch; border-radius: 2px; flex: none; }
+    .bar.late { background: var(--late); } .bar.now { background: var(--now); }
+    .bar.soon { background: var(--soon); } .bar.ok { background: var(--ok); } .bar.unknown { background: var(--muted); }
+    .main { flex: 1; min-width: 0; }
+    .name { font-weight: 600; }
+    .meta { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+    .right { text-align: right; flex: none; font-size: .85rem; }
+    .right .year { font-weight: 700; }
+    .tag { display: inline-block; font-size: .7rem; padding: 1px 6px; border-radius: 6px; background: var(--chip); color: var(--muted); margin-top: 3px; }
+    .tag.fiche { color: var(--ok); }
+
+    button { font: inherit; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; background: var(--accent); color: #fff; min-height: 44px; }
+    button.secondary { background: var(--chip); color: var(--text); }
+    .more { width: 100%; margin-top: 10px; }
+
+    .rules { display: grid; grid-template-columns: 1fr 90px; gap: 8px 10px; align-items: center; font-size: .9rem; }
+    .rules input { width: 90px; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; }
+    .actions button { flex: 1; }
+    details summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }
+</style>
+</head>
+<body>
+    <h1>🍷 À boire en priorité</h1>
+    <p class="subtitle muted" id="summary">Chargement de la cave…</p>
+    <div class="banner" id="demo" hidden>Mode démo : cave fictive. Ouvre cette page depuis PLOC pour voir ta cave.</div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="filters">
+        <select id="color" aria-label="Type de vin"><option value="">Tous les types</option></select>
+        <label class="check"><input type="checkbox" id="estimatedOnly"> Hors fiche seulement</label>
+    </div>
+
+    <h2 id="listTitle">Liste</h2>
+    <div class="card">
+        <ul class="list" id="list"></ul>
+        <button class="secondary more" id="more" hidden>Afficher plus</button>
+    </div>
+
+    <h2>Règles d'estimation</h2>
+    <div class="card">
+        <details>
+            <summary>Durées de garde utilisées quand la fiche n'a pas d'échéance</summary>
+            <p class="small muted">Échéance estimée = millésime + durée. Effervescent sans millésime : dernier achat + durée.
+               Sans millésime ni achat, le vin passe en « À qualifier ».</p>
+            <div class="rules" id="rules"></div>
+            <div class="actions">
+                <button id="saveRules">Enregistrer</button>
+                <button class="secondary" id="resetRules">Valeurs par défaut</button>
+            </div>
+        </details>
+    </div>
+    <p class="small muted" id="footer"></p>
+
+<script>
+(() => {
+    const STORAGE_KEY = "boire-en-priorite.garde";
+    const PAGE_SIZE = 50;
+    const YEAR = new Date().getFullYear();
+
+    // Durées de garde par défaut (en années). Ordres de grandeur, à ajuster dans l'écran « Règles ».
+    const DEFAULT_RULES = {
+        rose: 2, blanc: 4, rougeLeger: 4, rouge: 7, rougeGarde: 12, liquoreux: 15, effervescentMillesime: 8, effervescentSansMillesime: 3
+    };
+    const RULE_LABELS = {
+        rose: "Rosé", blanc: "Blanc sec", rougeLeger: "Rouge léger / primeur", rouge: "Rouge standard",
+        rougeGarde: "Grand rouge de garde", liquoreux: "Liquoreux / moelleux / mutés",
+        effervescentMillesime: "Effervescent millésimé", effervescentSansMillesime: "Effervescent sans millésime (après achat)"
+    };
+    const TYPE_LABELS = Object.assign({}, RULE_LABELS, { effervescentMillesime: "Effervescent", effervescentSansMillesime: "Effervescent" });
+
+    // Mots-clés (sans accents, minuscules) pour reconnaître le type à partir de la couleur, de l'appellation,
+    // de la région, du classement et du nom.
+    const KW = {
+        effervescent: ["effervescent", "mousseux", "petillant", "champagne", "cremant", "cava", "prosecco", "franciacorta", "sekt", "blanquette"],
+        liquoreux: ["liquoreux", "moelleux", "doux", "vendanges tardives", "selection de grains nobles", "sauternes", "barsac",
+                    "loupiac", "cadillac", "monbazillac", "jurancon", "coteaux du layon", "bonnezeaux", "quarts de chaume",
+                    "vouvray moelleux", "tokaj", "porto", "banyuls", "maury", "rivesaltes", "muscat de", "vin de paille", "vin jaune", "madere", "xeres", "sherry"],
+        rose: ["rose"],
+        blanc: ["blanc", "white"],
+        rougeLeger: ["beaujolais", "primeur", "nouveau", "gamay", "brouilly", "chiroubles", "fleurie", "saint-amour", "regnie"],
+        rougeGarde: ["grand cru", "premier cru", "1er cru", "cru classe", "pauillac", "margaux", "saint-julien", "saint-estephe",
+                     "pessac", "pomerol", "saint-emilion grand cru", "hermitage", "cote-rotie", "cote rotie", "cornas",
+                     "chateauneuf", "bandol", "madiran", "barolo", "barbaresco", "brunello", "amarone", "taurasi", "rioja gran reserva",
+                     "ribera del duero", "priorat", "cahors", "pommard", "gevrey", "vosne", "chambolle", "nuits-saint-georges", "clos de vougeot"]
+    };
+
+    const $ = id => document.getElementById(id);
+    const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const hasAny = (text, words) => words.some(w => text.includes(w));
+    const fmtEur = n => n.toLocaleString("fr-FR", { maximumFractionDigits: 0 }) + " €";
+
+    let rules = Object.assign({}, DEFAULT_RULES);
+    let rows = [];
+    let statusFilter = "urgent";
+    let shown = PAGE_SIZE;
+    let isDemo = false;
+
+    // ---------- Classement d'un vin ----------
+
+    function wineType(ctx) {
+        const colorText = norm(ctx.color);
+        const all = norm([ctx.color, ctx.appellation, ctx.region, ctx.classification, ctx.name, ctx.cuvee].join(" | "));
+        if (hasAny(colorText, KW.effervescent) || hasAny(all, KW.effervescent)) return "effervescent";
+        if (hasAny(colorText, ["liquoreux", "moelleux", "doux"]) || hasAny(all, KW.liquoreux)) return "liquoreux";
+        if (hasAny(colorText, KW.rose)) return "rose";
+        if (hasAny(colorText, KW.blanc)) return "blanc";
+        if (!colorText) {
+            if (hasAny(all, [" rose"])) return "rose";
+            if (hasAny(all, [" blanc"])) return "blanc";
+        }
+        if (hasAny(all, KW.rougeLeger)) return "rougeLeger";
+        if (hasAny(all, KW.rougeGarde)) return "rougeGarde";
+        return "rouge";
+    }
+
+    // ---------- Table de garde par appellation (garde.json, même dossier) ----------
+    // Chaque entrée : n nom, c pays, r région, g { R|B|Ro|L|E: [début, fin] en années après le millésime }, k noms normalisés.
+    let gardeKeys = [];           // [{ key, entry }] triés du plus long au plus court
+    const keyNorm = s => " " + norm(s).replace(/[^a-z0-9]+/g, " ").trim() + " ";
+
+    async function loadGardeTable() {
+        try {
+            const res = await fetch("garde.json", { cache: "no-cache" });
+            if (!res.ok) return;
+            const data = await res.json();
+            data.entries.forEach(entry => entry.k.forEach(key => gardeKeys.push({ key: " " + key + " ", entry })));
+            gardeKeys.sort((a, b) => b.key.length - a.key.length);
+        } catch (e) {
+            gardeKeys = [];       // sans table, on garde les règles par type
+        }
+    }
+
+    // Appellation trouvée d'abord dans le champ appellation ; le nom ou la cuvée ne peuvent que la préciser
+    // (ex. « Arbois » + nom « … Arbois Vin Jaune » donne Arbois Vin Jaune). Sans appellation : nom, puis région.
+    function findGarde(ctx) {
+        if (!gardeKeys.length) return null;
+        const appel = keyNorm(ctx.appellation);
+        const full = keyNorm([ctx.appellation, ctx.name, ctx.cuvee].join(" "));
+        const inAppel = gardeKeys.find(x => appel.includes(x.key));
+        if (inAppel) {
+            const finer = gardeKeys.find(x => x.key.length > inAppel.key.length && full.includes(x.key) && x.key.includes(inAppel.key.trim()));
+            return (finer || inAppel).entry;
+        }
+        if (!ctx.appellation) {
+            const inName = gardeKeys.find(x => x.key.length > 5 && full.includes(x.key));
+            if (inName) return inName.entry;
+        }
+        const region = keyNorm(ctx.region);
+        const inRegion = gardeKeys.find(x => region.includes(x.key));
+        return inRegion ? inRegion.entry : null;
+    }
+
+    const TYPE_TO_CODE = { rose: "Ro", blanc: "B", rougeLeger: "R", rouge: "R", rougeGarde: "R", liquoreux: "L", effervescent: "E" };
+    const CODE_LABELS = { R: "rouge", B: "blanc", Ro: "rosé", L: "liquoreux", E: "effervescent" };
+
+    // Bonus de garde pour un classement (grand cru, cru classé, premier cru) si l'appellation ne le porte pas déjà.
+    function classBonus(ctx, entry) {
+        const c = norm(ctx.classification), n = norm(entry.n);
+        if (/cru/.test(n)) return 1;
+        if (/grand cru|cru classe|premier grand cru/.test(c)) return 1.3;
+        if (/premier cru|1er cru|cru bourgeois|reserva|riserva/.test(c)) return 1.15;
+        return 1;
+    }
+
+    // Échéance (année de fin) : fiche PLOC, sinon table par appellation, sinon règle par type.
+    function deadline(ctx) {
+        const fromSheet = (ctx.drinkPeriod && ctx.drinkPeriod.to) || (ctx.apogee && ctx.apogee.to) || null;
+        const type = wineType(ctx);
+        if (fromSheet) return { year: fromSheet, source: "fiche", type };
+        const vintage = Number(ctx.vintage) || 0;
+        // Début d'apogée connu sans fin (PLOC envoie alors to = 0) : la fin estimée ne peut pas précéder ce début.
+        const startYear = (ctx.drinkPeriod && ctx.drinkPeriod.from) || (ctx.apogee && ctx.apogee.from) || null;
+
+        const entry = findGarde(ctx);
+        if (entry) {
+            let code = TYPE_TO_CODE[type];
+            if (!entry.g[code]) {
+                const codes = Object.keys(entry.g);
+                code = codes.length === 1 ? codes[0] : null;   // ex. Sauternes saisi en « Blanc » : seule garde connue = liquoreux
+            }
+            if (code) {
+                const [from, to] = entry.g[code];
+                const bonus = classBonus(ctx, entry);
+                const label = entry.n + " " + CODE_LABELS[code];
+                if (vintage > 0) {
+                    return { year: Math.max(vintage + Math.round(to * bonus), startYear || 0), startWindow: vintage + from,
+                             source: "table", type, label, startYear };
+                }
+                if (code === "E" && ctx.lastPurchase) {
+                    return { year: ctx.lastPurchase.getFullYear() + rules.effervescentSansMillesime, source: "estimée", type: "effervescentSansMillesime" };
+                }
+            }
+        }
+
+        if (type === "effervescent") {
+            if (vintage > 0) return { year: vintage + rules.effervescentMillesime, source: "estimée", type: "effervescentMillesime" };
+            if (ctx.lastPurchase) return { year: ctx.lastPurchase.getFullYear() + rules.effervescentSansMillesime, source: "estimée", type: "effervescentSansMillesime" };
+            return { year: null, source: "à qualifier", type: "effervescentSansMillesime" };
+        }
+        if (vintage > 0) return { year: Math.max(vintage + rules[type], startYear || 0), source: "estimée", type, startYear };
+        if (startYear) return { year: startYear, source: "estimée", type, startYear };
+        return { year: null, source: "à qualifier", type };
+    }
+
+    function status(year) {
+        if (!year) return "unknown";
+        if (year < YEAR) return "late";
+        if (year === YEAR) return "now";
+        if (year <= YEAR + 2) return "soon";
+        return "ok";
+    }
+
+    const STATUS = {
+        urgent:  { label: "Urgent (dépassé + cette année)", cls: "late" },
+        late:    { label: "Échéance dépassée", cls: "late" },
+        now:     { label: `À boire en ${YEAR}`, cls: "now" },
+        soon:    { label: `D'ici ${YEAR + 2}`, cls: "soon" },
+        ok:      { label: "En garde", cls: "ok" },
+        unknown: { label: "À qualifier", cls: "unknown" }
+    };
+
+    // ---------- Chargement des données ----------
+
+    async function mapById(repo) {
+        const m = new Map();
+        (await repo.getAll()).toArray().forEach(x => m.set(x.id, x.name || ""));
+        return m;
+    }
+
+    async function loadFromPloc() {
+        // Première lecture seule : PLOC demande l'autorisation une fois.
+        const wines = (await sdk.cellar.wine.getAll()).toArray().filter(w => (w.bottles || 0) > 0);
+        const colors = await mapById(sdk.cellar.color);
+        const appellations = await mapById(sdk.cellar.appellation);
+        const regions = await mapById(sdk.cellar.region);
+        const classifications = await mapById(sdk.cellar.classification);
+
+        // Dernier achat (date et prix unitaire) par vin.
+        const lastBuy = new Map();
+        (await sdk.cellar.order.getAll()).toArray().forEach(o => {
+            if (!o.wineId || !(o.purchases > 0)) return;
+            const prev = lastBuy.get(o.wineId);
+            const d = o.date instanceof Date ? o.date : null;
+            if (!prev || (d && (!prev.date || d > prev.date))) lastBuy.set(o.wineId, { date: d, unitPrice: o.unitPrice });
+        });
+
+        return wines.map(w => {
+            const buy = lastBuy.get(w.id) || {};
+            return {
+                id: w.id, name: w.name || "(sans nom)", cuvee: w.cuvee || "", vintage: w.vintage, bottles: w.bottles || 0,
+                apogee: w.apogee, drinkPeriod: w.drinkPeriod, observintoire: w.observintoire,
+                color: colors.get(w.colorId) || "", appellation: appellations.get(w.appellationId) || "",
+                region: regions.get(w.regionId) || "", classification: classifications.get(w.classificationId) || "",
+                unitValue: (w.estimatePrice > 0 ? w.estimatePrice : (buy.unitPrice > 0 ? buy.unitPrice : 0)),
+                lastPurchase: buy.date || null
+            };
+        });
+    }
+
+    function demoData() {
+        const y = YEAR;
+        return [
+            { id: "d1", name: "Château Exemple", vintage: y - 14, bottles: 6, color: "Rouge", appellation: "Pauillac", drinkPeriod: { from: y - 4, to: y - 1 }, unitValue: 45 },
+            { id: "d2", name: "Domaine Fictif", cuvee: "Les Vignes", vintage: y - 4, bottles: 3, color: "Blanc", appellation: "Chablis", unitValue: 22 },
+            { id: "d3", name: "Clos Démo", vintage: y - 2, bottles: 12, color: "Rosé", appellation: "Côtes de Provence", unitValue: 12 },
+            { id: "d4", name: "Maison Test", vintage: null, bottles: 4, color: "Effervescent", appellation: "Champagne", lastPurchase: new Date(y - 3, 5, 1), unitValue: 38 },
+            { id: "d5", name: "Château Garde", vintage: y - 6, bottles: 6, color: "Rouge", appellation: "Saint-Julien", classification: "Grand Cru Classé", unitValue: 60 },
+            { id: "d6", name: "Cuvée Fruitée", vintage: y - 3, bottles: 2, color: "Rouge", appellation: "Fleurie", unitValue: 14 },
+            { id: "d7", name: "Vin sans millésime", vintage: null, bottles: 1, color: "Rouge", appellation: "Vin de France", unitValue: 0 },
+            { id: "d8", name: "Doux Exemple", vintage: y - 10, bottles: 2, color: "Blanc", appellation: "Sauternes", apogee: { from: y - 2, to: y + 6 }, unitValue: 35 },
+            { id: "d9", name: "Rouge du Sud", vintage: y - 7, bottles: 5, color: "Rouge", appellation: "Languedoc", unitValue: 15 }
+        ];
+    }
+
+    // ---------- Calcul et affichage ----------
+
+    function compute(data) {
+        rows = data.map(ctx => {
+            const d = deadline(ctx);
+            return Object.assign({}, ctx, d, { status: status(d.year), value: (ctx.unitValue || 0) * ctx.bottles });
+        });
+        // Urgence d'abord (échéance la plus ancienne), puis valeur concernée.
+        rows.sort((a, b) => (a.year || 9999) - (b.year || 9999) || b.value - a.value);
+    }
+
+    function matches(r) {
+        if ($("color").value && r.color !== $("color").value) return false;
+        if ($("estimatedOnly").checked && r.source === "fiche") return false;
+        if (statusFilter === "urgent") return r.status === "late" || r.status === "now";
+        return r.status === statusFilter;
+    }
+
+    function renderKpis() {
+        const box = $("kpis");
+        box.textContent = "";
+        ["late", "now", "soon", "ok", "unknown"].forEach(key => {
+            const sel = rows.filter(r => r.status === key);
+            const bottles = sel.reduce((s, r) => s + r.bottles, 0);
+            const value = sel.reduce((s, r) => s + r.value, 0);
+            const btn = document.createElement("button");
+            btn.className = "kpi " + STATUS[key].cls + ((statusFilter === key) ? " active" : "");
+            const l = document.createElement("div"); l.className = "label"; l.textContent = STATUS[key].label;
+            const v = document.createElement("div"); v.className = "value"; v.textContent = bottles + " bt";
+            const s = document.createElement("div"); s.className = "sub";
+            s.textContent = sel.length + " vin(s)" + (value > 0 ? " · " + fmtEur(value) : "");
+            btn.append(l, v, s);
+            btn.addEventListener("click", () => { statusFilter = statusFilter === key ? "urgent" : key; shown = PAGE_SIZE; render(); });
+            box.append(btn);
+        });
+    }
+
+    function renderList() {
+        const list = $("list");
+        list.textContent = "";
+        const sel = rows.filter(matches);
+        $("listTitle").textContent = STATUS[statusFilter].label + " · " + sel.length + " vin(s)";
+        if (!sel.length) {
+            const li = document.createElement("li");
+            li.className = "muted";
+            li.textContent = statusFilter === "urgent" ? "Rien d'urgent. Touche une case ci-dessus pour voir les autres groupes." : "Aucun vin dans ce groupe.";
+            list.append(li);
+        }
+        sel.slice(0, shown).forEach(r => {
+            const li = document.createElement("li");
+            const bar = document.createElement("div"); bar.className = "bar " + STATUS[r.status].cls;
+            const main = document.createElement("div"); main.className = "main";
+            const name = document.createElement("div"); name.className = "name";
+            name.textContent = [r.name, r.cuvee, r.vintage || null].filter(Boolean).join(" · ");
+            const meta = document.createElement("div"); meta.className = "meta";
+            meta.textContent = [r.appellation || r.region, r.color, r.bottles + " bt", r.value > 0 ? fmtEur(r.value) : null].filter(Boolean).join(" · ");
+            const tag = document.createElement("span");
+            tag.className = "tag" + (r.source === "fiche" ? " fiche" : "");
+            tag.textContent = r.source === "fiche" ? "Échéance de la fiche"
+                : r.source === "table" ? "Table de garde · " + r.label + (r.startWindow > YEAR ? " · prêt dès " + r.startWindow : "")
+                : r.source === "estimée" ? (r.startYear ? "Début " + r.startYear + " · fin estimée" : "Règle · " + TYPE_LABELS[r.type])
+                : "À qualifier : millésime manquant";
+            main.append(name, meta, tag);
+            const right = document.createElement("div"); right.className = "right";
+            const yr = document.createElement("div"); yr.className = "year"; yr.textContent = r.year ? "≤ " + r.year : "?";
+            const delta = document.createElement("div"); delta.className = "small muted";
+            if (r.year) delta.textContent = r.year < YEAR ? "+" + (YEAR - r.year) + " an(s)" : (r.year === YEAR ? "cette année" : "dans " + (r.year - YEAR) + " an(s)");
+            right.append(yr, delta);
+            li.append(bar, main, right);
+            li.addEventListener("click", () => { if (!isDemo) sdk.ui.openWine({ id: r.id }); });
+            list.append(li);
+        });
+        $("more").hidden = sel.length <= shown;
+    }
+
+    function renderSummary() {
+        const bottles = rows.reduce((s, r) => s + r.bottles, 0);
+        const fromSheet = rows.filter(r => r.source === "fiche").length;
+        const fromTable = rows.filter(r => r.source === "table").length;
+        $("summary").textContent = `${bottles} bouteilles · ${rows.length} vins en stock`;
+        $("footer").textContent = `Échéance : fiche pour ${fromSheet} vin(s), table de garde par appellation pour ${fromTable}, règle par type pour ${rows.length - fromSheet - fromTable}. ` +
+            "Valeur = prix estimé de la fiche, sinon dernier prix d'achat. Table de garde : synthèse de guides publics, à titre indicatif.";
+    }
+
+    function renderColors() {
+        const current = $("color").value;
+        const names = [...new Set(rows.map(r => r.color).filter(Boolean))].sort();
+        $("color").length = 1;
+        names.forEach(n => $("color").add(new Option(n, n)));
+        $("color").value = names.includes(current) ? current : "";
+    }
+
+    function render() { renderKpis(); renderList(); }
+
+    function renderRules() {
+        const box = $("rules");
+        box.textContent = "";
+        Object.keys(DEFAULT_RULES).forEach(key => {
+            const l = document.createElement("label"); l.textContent = RULE_LABELS[key]; l.htmlFor = "rule-" + key;
+            const i = document.createElement("input"); i.type = "number"; i.min = "0"; i.max = "60"; i.id = "rule-" + key; i.value = rules[key];
+            box.append(l, i);
+        });
+    }
+
+    let source = [];
+    function recompute() { compute(source); renderSummary(); renderColors(); render(); }
+
+    async function saveRules(reset) {
+        const next = {};
+        Object.keys(DEFAULT_RULES).forEach(k => {
+            const v = reset ? DEFAULT_RULES[k] : parseInt($("rule-" + k).value, 10);
+            next[k] = Number.isFinite(v) && v >= 0 ? v : DEFAULT_RULES[k];
+        });
+        rules = next;
+        if (!isDemo) {
+            await sdk.storage.set(STORAGE_KEY, rules);
+            await sdk.dialog.toast("Règles enregistrées");
+        }
+        renderRules();
+        recompute();
+    }
+
+    async function init() {
+        $("color").addEventListener("change", () => { shown = PAGE_SIZE; renderList(); });
+        $("estimatedOnly").addEventListener("change", () => { shown = PAGE_SIZE; renderList(); });
+        $("more").addEventListener("click", () => { shown += PAGE_SIZE; renderList(); });
+        $("saveRules").addEventListener("click", () => saveRules(false));
+        $("resetRules").addEventListener("click", () => saveRules(true));
+
+        await loadGardeTable();
+        if (typeof sdk === "undefined") {
+            isDemo = true;
+            $("demo").hidden = false;
+            source = demoData();
+        } else {
+            source = await loadFromPloc();
+            const saved = await sdk.storage.get(STORAGE_KEY, null);
+            if (saved && typeof saved === "object") rules = Object.assign({}, DEFAULT_RULES, saved);
+        }
+        renderRules();
+        if (!source.length) { $("summary").textContent = "Aucune bouteille en stock."; return; }
+        recompute();
+    }
+
+    init().catch(error => {
+        // Accès refusé à la cave : on ferme, sans redemander.
+        if (error && error.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
+        $("summary").textContent = "Une erreur est survenue : " + (error && error.message ? error.message : error);
+    });
+})();
+</script>
+</body>
+</html>
