@@ -1,0 +1,2443 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Zones de cave</title>
+<meta name="color-scheme" content="only light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="ploc:name" content="Zones de cave">
+<meta name="ploc:icon" content="wine-rack">
+<meta name="description" content="Conseille la température de chaque zone de la cave, montre sur le plan où ranger chaque bouteille et estime son apogée.">
+<meta name="author" content="kbnnf">
+<meta name="ploc:version" content="0.10.0">
+<meta name="ploc:category" content="organization">
+<meta name="ploc:permissions" content="write">
+<!-- Polices : Overpass (© The Overpass Project Authors) et Baloo 2 (© The Baloo 2 Project Authors), licence SIL OFL 1.1 (polices-OFL.txt).
+     Icônes : PLOC, licence MIT (texte complet plus bas). -->
+<style>
+    /* Aux couleurs de PLOC : jaune des mini-apps, bleu nuit, bleu ciel. Casiers en berceaux, bouteilles en anneaux. */
+    @font-face { font-family: Overpass; font-weight: 400; src: url(overpass-400.woff2) format("woff2"); }
+    @font-face { font-family: Overpass; font-weight: 600; src: url(overpass-600.woff2) format("woff2"); }
+    @font-face { font-family: Baloo; font-weight: 800; src: url(baloo-800.woff2) format("woff2"); }
+    :root {
+        color-scheme: light; color-scheme: only light;   /* PLOC n'a pas de mode sombre : la page reste claire */
+        --yellow: #fdca55; --navy: #0c2260; --cyan: #03c6e6;
+        --bg: #fff; --tile: #edeff3; --text: #212c38; --title: #0c2260; --muted: #5d6876; --line: #dfe3e9; --outline: #fddb8b;
+        --button: #0c2260; --on-button: #fff; --blue: #0074a2; --rose: #b03f57; --hole: #fff; --veil: #ffffffb3;
+        --cool: #e1f2fc; --mild: #ebe8ff; --warm: #fef2da; --band: #bdeaf6; --taken: #b5bdc9;
+        --body: Overpass, -apple-system, system-ui, sans-serif; --display: Baloo, Overpass, system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    [hidden] { display: none !important; }
+    body { margin: 0; padding-bottom: calc(var(--bottom, 100px) + 24px); font: 16px/1.45 var(--body); background: var(--bg); color: var(--text); overflow-wrap: anywhere; }
+    .page { max-width: 600px; margin-inline: auto; padding-inline: 16px; }
+    h1, h2, h3, h4, p { margin: 0; }
+    h1, h2, h4 { font-family: var(--display); font-weight: 800; color: var(--title); }
+    h1 { font-size: 1.85rem; line-height: 1.1; }
+    h2 { margin: 30px 0 2px; font-size: 1.3rem; line-height: 1.25; }
+    .page > h2:first-child, .page > :first-child > h2:first-child { margin-top: 18px; }
+    h3 { font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+    .year { color: var(--blue); }
+    .muted { color: var(--muted); font-size: .92rem; }
+    .card { margin-top: 12px; padding: 14px; border: 2px solid var(--outline); border-radius: 18px; }
+    .head, .split { display: flex; gap: 12px; align-items: center; }
+    .head > h3, .head > div, .split > :first-child { flex: 1; }
+    button, select, input { font: inherit; min-height: 44px; }
+    button { border: 0; border-radius: 22px; padding: 9px 18px 7px; background: var(--button); color: var(--on-button); font-weight: 600; cursor: pointer; }
+    button.soft { border: 2px solid var(--title); border-radius: 12px; background: none; color: var(--title); }
+    button.wide { width: 100%; min-height: 50px; margin-top: 16px; }
+    button.wide:not(.soft) { border-radius: 25px; }
+    button:disabled { opacity: .5; }
+    select, input[type=text] { width: 100%; padding: 8px 12px 6px; border: 0; border-radius: 12px; background: var(--tile); color: var(--text); }
+    :focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+    <style>
+        #hero { padding: calc(12px + env(safe-area-inset-top)) 24px 24px; border-radius: 0 0 50% 50% / 0 0 26px 26px; background: var(--yellow); color: var(--navy); text-align: center; }
+        #hero h1 { color: var(--navy); }
+        #hero svg { display: block; width: 44px; height: 44px; margin: 0 auto; }
+        .cabinet > h3 { margin: 12px 0 4px; font-weight: 400; text-align: center; }
+        .bay { margin-top: 8px; padding: 14px 12px 12px; border-radius: 20px; background: var(--tile); }
+        .bay.cool { background: var(--cool); }
+        .bay.mild { background: var(--mild); }
+        .bay.warm { background: var(--warm); }
+        .bay > header { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; padding: 0 4px 6px; }
+        .bay h4 { font-size: 1.2rem; line-height: 1.2; }
+        .bay strong { grid-row: span 2; font: 800 2.7rem/1 var(--display); color: var(--title); white-space: nowrap; }
+        .bay header p { font-size: .95rem; }
+        .bay header button { grid-column: 1 / -1; justify-self: start; margin: 8px 0 4px; background: var(--veil); color: var(--title); }
+        .shelf, .ranks { display: grid; justify-content: center; }
+        .ranks { padding: 0 12px; color: var(--blue); }
+        .rank { font-weight: 600; text-align: center; overflow-wrap: normal; }
+        .shelf .rank { position: relative; align-self: center; width: 26px; min-height: 0; height: 30px; padding: 3px 0 0; border-radius: 9px; background: var(--veil); color: var(--rose); }
+        .shelf .rank::after { content: ""; position: absolute; inset: -6px -2px -6px -14px; }
+        .slot { position: relative; display: block; width: 100%; min-height: 0; aspect-ratio: 1; padding: 0; border-radius: 50%; background: none; }
+        .slot::before { content: ""; position: absolute; inset: 0 -1px; border: var(--stroke, 3px) solid var(--text); border-radius: 50%; clip-path: inset(50% 0 0 0); }
+        .slot::after { content: ""; position: absolute; inset: 8% 10% 12%; border-radius: 50%; background: radial-gradient(circle closest-side, var(--hole) 0 43%, var(--wine) 47%) padding-box; }
+        /* Comme dans PLOC : un grand anneau montre le culot, un petit disque plein montre le goulot. */
+        .slot.neck::after { inset: 22% 24% 26%; background: var(--wine); }
+        .slot.free::after { display: none; }
+        .slot.hole { visibility: hidden; }
+        /* Place proposée : la lettre du vin, sur un fond teinté de sa couleur. */
+        .slot.next::after { border: 2.5px dashed var(--blue); background: linear-gradient(#ffffffb3, #ffffffb3) border-box, linear-gradient(var(--wine), var(--wine)) border-box; }
+        .slot.next b, .token b { position: absolute; z-index: 1; inset: 0 0 2%; display: grid; place-items: center; padding-top: 2px; color: var(--navy); font-size: var(--letter, 1.1rem); line-height: 1; }
+        .slot.neck.next::after { inset: 16% 18% 20%; }
+        .narrow .slot.next::after { inset: 0 0 4%; border-width: 2px; }
+        .narrow .slot.pick::after { inset: 36%; border: 0; background: var(--navy); }
+        /* Vin suivi : sa place en jaune, les autres bouteilles en retrait, les cases vides à toucher. */
+        .slot.on::after { border: 3px solid var(--navy); background: var(--yellow); animation: call 1.4s ease-in-out infinite; }
+        .focus .slot:not(.next):not(.from):not(.found)::after { opacity: .3; }
+        .slot.found::after { box-shadow: 0 0 0 3px var(--yellow), 0 0 0 6px var(--navy); animation: call 1.4s ease-in-out infinite; }
+        .slot.pick::after { display: block; inset: 31%; border: 2px dashed var(--navy); background: none; }
+        .slot.from::after { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--rose); }
+        .slot.token { flex: none; width: 36px; }
+        .slot.token::before { display: none; }
+        .slot.token::after { inset: 0; animation: none; }
+        .slot.token.none::after { border: 2.5px dashed var(--taken); background: none; }
+        .rank.on, .shelf .rank.on { border-radius: 9px; background: var(--navy); color: #fff; }
+        .ranks { position: sticky; top: 0; z-index: 1; margin-inline: -16px; padding: 4px 28px 2px; background: var(--bg); }
+        .ranks .rank.on { justify-self: center; min-width: 26px; margin-top: -2px; padding: 2px 5px 0; }
+        @keyframes call { 50% { transform: scale(.84); } }
+        .slot.ring { flex: none; width: 46px; }
+        .slot.ring::before { display: none; }
+        .slot.ring::after { inset: 0; }
+        .ring b { position: absolute; z-index: 1; top: -5px; left: -7px; min-width: 22px; padding: 1px 5px 0; border-radius: 11px; background: var(--text); color: var(--bg); font-size: .85rem; line-height: 21px; text-align: center; }
+        .tags { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+        .tag { padding: 2px 9px 0; border-radius: 8px; background: #f8d3da; color: #4b1220; font-size: .85rem; font-weight: 600; line-height: 1.4; }
+        .tag.service { background: #b9ecf6; color: #0c2260; }
+    </style>
+    <header id="hero">
+        <span id="heroIcon"></span>
+        <h1 id="heroTitle">Zones de cave</h1>
+        <p id="summary" role="status">Chargement…</p>
+    </header>
+
+    <main id="app" hidden>
+        <section data-view="cave" class="page">
+            <div id="cabinets"></div>
+            <button type="button" class="wide" id="storeAll"></button>
+            <div class="card" id="movesBlock">
+                <h3 id="movesTitle"></h3>
+                <div id="movesWhy"></div>
+                <button type="button" class="soft wide" id="showMoves">Montrer sur le plan</button>
+            </div>
+            <p class="muted" style="margin-top:14px">Touchez une bouteille pour la voir, ou un numéro de ligne pour choisir ce que la ligne accepte.</p>
+            <p class="muted" id="legend" style="margin-top:8px">Comme dans PLOC, un grand anneau montre une bouteille culot devant, un petit disque une bouteille goulot devant.</p>
+            <div id="demoBlock">
+                <h2>Cave fictive</h2>
+                <p class="muted">Les vins affichés sont des exemples. Ouvrez la page depuis PLOC pour voir votre cave.</p>
+                <button type="button" class="soft wide" id="demoOrder">Simuler une commande reçue</button>
+            </div>
+        </section>
+
+        <section data-view="apogees" class="page" hidden>
+            <div class="choices" id="stages" role="group" aria-label="Où en sont vos bouteilles"></div>
+            <p class="muted" id="stageHelp" aria-live="polite"></p>
+            <div id="stageList"></div>
+            <div class="card" id="fillBlock" style="margin-top:26px">
+                <h3>Écrire ces dates dans PLOC</h3>
+                <p class="muted" id="peakInfo" role="status"></p>
+                <button type="button" class="wide" id="fillAll"></button>
+                <button type="button" class="soft wide" id="undoFill"></button>
+            </div>
+            <p class="muted" style="margin-top:20px">Sur les frises, la bande claire montre quand boire le vin, la partie vive son apogée, le trait l'année en cours.</p>
+            <p class="muted" style="margin-top:8px">Les estimations partent de la garde moyenne de l'appellation, ajustée à l'année, au cru, au format et au prix quand la fiche les donne. Le producteur et la conservation peuvent beaucoup changer la garde. Une date saisie dans PLOC passe toujours avant.</p>
+            <p class="muted" style="margin-top:8px">Gardes par appellation : mini-app «&nbsp;À boire en priorité&nbsp;» (© 2026 PLOC, licence MIT). Place de l'apogée : réglée sur le tableau de maturité du magazine Vinum. Grandes et petites années : recoupement de laminutevin.fr, vinabox.fr, grains-et-grappes.com et mesdegustations.com.</p>
+        </section>
+
+        <section data-view="reglages" class="page" hidden>
+            <h2>Mes zones</h2>
+            <div id="zones"></div>
+            <button type="button" class="soft wide" id="addZone">Ajouter une zone</button>
+            <h2>Mes lignes</h2>
+            <div id="shelves"></div>
+            <h2>Conseils</h2>
+            <label class="card split" for="loop">
+                <span><strong>Ajuster au fil de la cave</strong><br><span class="muted" id="loopText"></span></span>
+                <input type="checkbox" id="loop">
+            </label>
+            <button type="button" class="soft wide" id="recompute">Recalculer maintenant</button>
+            <p class="muted" style="margin-top:24px">Mini-app de la communauté, non éditée par PLOC. Icônes de PLOC sous licence MIT, polices Overpass et Baloo 2 sous licence OFL.</p>
+        </section>
+
+        <div id="bottom">
+            <section id="dock" aria-label="Rangement" hidden>
+                <p id="trayTitle"></p>
+                <div id="tray" role="group"></div>
+                <div id="place">
+                    <div class="head"><h2 id="placeTitle" aria-live="polite"></h2><button type="button" class="round" id="aboutWine" aria-label="À propos de ce vin">i</button><button type="button" class="round" id="closeGuide" aria-label="Revenir au plan complet">×</button></div>
+                    <p id="placeWhy"></p>
+                    <p id="placeNote" class="muted" aria-live="polite"></p>
+                    <div class="actions"><button type="button" id="placeGo"></button><button type="button" class="soft" id="placeMore"></button></div>
+                </div>
+            </section>
+            <nav id="tabs" aria-label="Sections">
+                <button type="button" data-go="cave" data-icon="wine-rack">Cave<b id="badge" hidden></b></button>
+                <button type="button" data-go="apogees" data-icon="peak-drinking">Apogées</button>
+                <button type="button" data-go="reglages" data-icon="checklist">Réglages</button>
+            </nav>
+        </div>
+        <dialog id="sheet" aria-labelledby="sheetTitle">
+            <div id="picked"></div>
+            <button type="button" class="soft wide" id="closeSheet" autofocus>Fermer</button>
+        </dialog>
+        <template id="icons"><svg data-icon="wine-rack" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_2754_19996)">
+<path d="M3.6875 11.7031H4.71875M4.71875 11.7031H23.2812M4.71875 11.7031V5.51562M4.71875 11.7031V19.9531M23.2812 11.7031H24.3125M23.2812 11.7031V5M23.2812 11.7031V19.9531M3.6875 19.9531H4.71875M4.71875 19.9531H23.2812M4.71875 19.9531V21.5M23.2812 19.9531H24.3125M23.2812 19.9531V21.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+<path d="M10.5 9C10.5 10.3807 9.38071 11.5 8 11.5C6.61929 11.5 5.5 10.3807 5.5 9C5.5 7.61929 6.61929 6.5 8 6.5C9.38071 6.5 10.5 7.61929 10.5 9Z" stroke-width="1.4" stroke="currentColor"/>
+<path d="M16.5 9C16.5 10.3807 15.3807 11.5 14 11.5C12.6193 11.5 11.5 10.3807 11.5 9C11.5 7.61929 12.6193 6.5 14 6.5C15.3807 6.5 16.5 7.61929 16.5 9Z" stroke-width="1.4" stroke="currentColor"/>
+<path d="M22.5 9C22.5 10.3807 21.3807 11.5 20 11.5C18.6193 11.5 17.5 10.3807 17.5 9C17.5 7.61929 18.6193 6.5 20 6.5C21.3807 6.5 22.5 7.61929 22.5 9Z" stroke-width="1.4" stroke="currentColor"/>
+<path d="M10.5 17C10.5 18.3807 9.38071 19.5 8 19.5C6.61929 19.5 5.5 18.3807 5.5 17C5.5 15.6193 6.61929 14.5 8 14.5C9.38071 14.5 10.5 15.6193 10.5 17Z" stroke-width="1.4" stroke="currentColor"/>
+<path d="M16.5 17C16.5 18.3807 15.3807 19.5 14 19.5C12.6193 19.5 11.5 18.3807 11.5 17C11.5 15.6193 12.6193 14.5 14 14.5C15.3807 14.5 16.5 15.6193 16.5 17Z" stroke-width="1.4" stroke="currentColor"/>
+<path d="M22.5 17C22.5 18.3807 21.3807 19.5 20 19.5C18.6193 19.5 17.5 18.3807 17.5 17C17.5 15.6193 18.6193 14.5 20 14.5C21.3807 14.5 22.5 15.6193 22.5 17Z" stroke-width="1.4" stroke="currentColor"/>
+</g>
+<defs>
+<clipPath id="clip0_2754_19996">
+<rect width="28" height="28" fill="white"/>
+</clipPath>
+</defs>
+</svg>  <svg data-icon="peak-drinking" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_2628_9721)">
+<path d="M23.9003 13.0826C23.7113 13.1625 23.5178 13.1332 23.3978 12.9485C23.3881 12.9379 23.383 12.9236 23.3756 12.9142C22.3349 13.378 21.2691 13.8508 20.3328
+14.5008C19.6388 14.9834 19.344 15.5303 18.957 16.2653C18.5955 16.953 18.0928 17.4133 17.4417 17.824C15.7407 18.8993 13.8425 19.6403 11.9677
+20.3509C10.9994 20.7182 10.0236 21.0762 9.0629 21.4649C8.41016 21.7292 7.8253 22.1565 7.11623 22.0582C7.00808 22.0425 6.92429 21.988 6.86896
+21.9172C6.03211 21.2381 5.69859 20.2537 5.3243 19.2677C4.98171 18.3712 4.44927 17.3875 4.78404 16.4375C4.78569 16.3402 4.82448 16.2397 4.92486
+16.1654C4.93903 16.1543 4.95675 16.1419 4.97094 16.1307C4.97922 16.1257 4.9875 16.1207 4.99694 16.1133C6.05191 15.3382 7.35562 14.8385 8.55382
+14.3364C10.1739 13.6567 11.8228 13.0353 13.4835 12.464C14.0287 12.2766 14.5715 12.088 15.127 11.9352C15.5454 11.8214 15.9822 11.7252 16.4178
+11.7504C16.9469 11.7783 17.3924 12.0637 17.9059 12.1496C18.7152 12.2865 19.6368 11.8553 20.348 11.5177C20.9904 11.2128 21.6429 10.9366 22.2567
+10.5795C22.2262 10.4313 22.2709 10.2682 22.4218 10.2C22.8745 10.0014 23.2995 9.79863 23.6421 10.2702C23.886 10.6058 24.0888 11.1032 24.2461
+11.4779C24.4926 12.0644 24.6264 12.7699 23.8966 13.078L23.9003 13.0826Z" fill="currentColor"/>
+<path d="M17.0221 4.45746C18.1595 4.51795 19.2972 4.56772 20.4352 4.6296C20.5736 4.64097 20.7017 4.70611 20.7928 4.81105C20.884 4.91614 20.9305 5.05262 20.9223
+5.19157C20.821 6.38895 20.6417 7.57859 20.385 8.7524C20.2296 9.39879 19.3008 9.18325 19.3871 8.53858C19.4696 7.92246 19.5687 7.31017 19.662
+6.69681C19.1024 7.20568 18.5308 7.70318 17.9688 8.20781L16.9113 9.15739C16.6063 9.43184 16.2735 9.85748 15.8757 10.002C15.1345 10.2711 14.6613 9.39807
+14.2766 8.91885C13.591 8.06109 13.3103 7.61387 12.6178 6.7615L7.26866 12.3268C6.82081 12.7443 6.12703 12.0944 6.57366 11.667C8.5898 9.73932 9.98703
+7.17445 12.2979 5.55394C12.3935 5.49558 12.5067 5.47132 12.6181 5.48383C12.729 5.49638 12.8327 5.54512 12.913 5.6229C13.5135 6.3607 14.1172 7.09647
+14.7224 7.82941C14.9545 8.11054 15.2749 8.69778 15.5621 8.91941L16.0386 8.50573C17.1089 7.54108 18.1678 6.55932 19.2541 5.61191C18.5346 5.56784 17.8145
+5.52492 17.0949 5.48045C16.4476 5.44013 16.3651 4.42256 17.0221 4.45746Z" fill="currentColor"/>
+</g>
+<defs>
+<clipPath id="clip0_2628_9721">
+<rect width="28" height="28" fill="white"/>
+</clipPath>
+</defs>
+</svg> <svg data-icon="checklist" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M20.0266 3.75C20.3237 3.7604 20.5927 3.94797 20.7014 4.2334V4.23438L20.7024 4.23633C20.7031 4.23802 20.7043 4.24032 20.7053 4.24316C20.7076 4.24924
+20.711 4.25849 20.7151 4.26953C20.7233 4.2917 20.7353 4.32375 20.7503 4.36523C20.7804 4.44861 20.8229 4.57055 20.8762 4.72754C20.9829 5.04157 21.1307
+5.4974 21.2981 6.07129C21.6327 7.2185 22.0471 8.84192 22.3655 10.752C22.9997 14.5574 23.2673 19.5718 21.7122 24.2373C21.6168 24.5233 21.361 24.7203
+21.0686 24.7471L20.9417 24.748H20.9397C20.9386 24.748 20.9368 24.7473 20.9348 24.7471C20.9298 24.7467 20.9213 24.7459 20.9114 24.7451C20.8914 24.7436
+20.8613 24.7412 20.8225 24.7383C20.7441 24.7323 20.6281 24.7239 20.4797 24.7129C20.1827 24.6908 19.7542 24.6594 19.2297 24.623C18.1804 24.5503 16.7467
+24.4571 15.2102 24.374C12.1086 24.2064 8.67161 24.0864 7.07447 24.2461C6.8071 24.2727 6.54601 24.1542 6.3899 23.9355C6.23377 23.7164 6.20683 23.4299
+6.31959 23.1855C7.43148 20.7762 7.53227 17.6118 7.09498 14.5303C6.65954 11.462 5.7069 8.59008 4.82936 6.83496C4.72145 6.61884 4.72454 6.3641 4.83717
+6.15039C4.94989 5.93668 5.15836 5.78986 5.39772 5.75684L19.8977 3.75684L20.0266 3.75ZM6.60377 7.10449C7.4145 8.99568 8.19301 11.5901 8.58033
+14.3193C8.97544 17.1036 8.9765 20.1153 8.1233 22.6885C10.0237 22.6353 12.8192 22.7424 15.2903 22.876C16.8367 22.9596 18.2787 23.0539 19.3333
+23.127C19.7891 23.1585 20.1732 23.1858 20.4622 23.207C21.7111 19.0269 21.4746 14.5353 20.885 10.998C20.5784 9.15831 20.1803 7.59393 19.8587
+6.49121C19.7178 6.00834 19.5909 5.61491 19.4944 5.32617L6.60377 7.10449Z" fill="currentColor"/>
+<path d="M19.0609 13.4483C16.3472 13.8862 16.9565 13.8302 14.2163 14.058C13.5956 14.1098 13.553 15.0084 14.1806 14.9566C17.0067 14.7215 16.4862 14.7698 19.286 14.3182C19.9069 14.2184 19.6798 13.3478 19.06 13.4484L19.0609 13.4483Z" fill="currentColor"/>
+<path d="M19.4312 16.8617L14.4511 17.4447C13.8227 17.5183 13.9363 18.5058 14.5667 18.432L19.5468 17.849C20.1752 17.7754 20.0606 16.788 19.4312 16.8617Z" fill="currentColor"/>
+<path d="M18.6116 9.8608L13.6314 10.4439C13.003 10.5175 13.1167 11.505 13.747 11.4312L18.7272 10.8481C19.3555 10.7745 19.2409 9.78711 18.6116 9.8608Z" fill="currentColor"/>
+<path d="M12.1348 18.1613C12.35 17.8863 12.5682 17.6145 12.7939 17.3496C13.1377 16.9456 12.498 16.427 12.1557 16.8291C11.9247 17.0999 11.7014 17.3785 11.4818
+17.6593C11.2024 17.4448 10.923 17.2294 10.6457 17.0103C10.2297 16.6812 9.72811 17.3351 10.145 17.6641C10.4213 17.8825 10.6999 18.0979 10.9801
+18.3123C10.7518 18.6134 10.5252 18.9152 10.2966 19.2137C9.97363 19.6354 10.6118 20.1559 10.9349 19.7342C11.1686 19.4289 11.4003 19.1204 11.6331
+18.8135C11.9273 19.0394 12.2207 19.2654 12.5112 19.4952C12.9272 19.8243 13.4288 19.1704 13.0119 18.8414C12.7215 18.6116 12.428 18.3856 12.1347
+18.1605L12.1348 18.1613Z" fill="currentColor"/>
+<path d="M12.1141 8.99425C11.7561 9.62055 11.3982 10.2468 11.0403 10.874C10.6662 10.6646 10.2856 10.4652 9.9221 10.2408C9.43876 9.94232 8.87187 10.6261 9.36022 10.9267C9.87119 11.2421 10.4151 11.5059 10.9261 11.8213C11.1851 11.9809 11.469 11.9146 11.6196 11.6511C12.0595 10.8813 12.5003 10.1105 12.9403 9.34062C13.2226 8.84703 12.3951 8.50541 12.115 8.99414L12.1141 8.99425Z" fill="currentColor"/>
+<path d="M12.566 12.8537C12.208 13.48 11.85 14.1063 11.4922 14.7335C11.118 14.5241 10.7375 14.3246 10.374 14.1002C9.89063 13.8018 9.32374 14.4855 9.81209 14.7862C10.3231 15.1015 10.867 15.3654 11.3779 15.6808C11.637 15.8403 11.9208 15.7741 12.0714 15.5106C12.5114 14.7407 12.9522 13.9699 13.3922 13.2001C13.6745 12.7065 12.8469 12.3648 12.5669 12.8536L12.566 12.8537Z" fill="currentColor"/>
+</svg> <svg data-icon="bottle" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M13.1706 25C11.211 25 10.6586 24.7698 10.3542 24.5206C10.0665 24.2854 9.95853 23.9515 9.88678 22.4405C9.84986 21.6638 9.82824 20.6011 9.82266
+19.2921C9.81361 17.0729 9.85539 14.8656 9.85608 14.8437V14.8275C9.99632 13.5167 10.3994 12.2488 11.0404 11.1015C11.3952 10.4061 11.6907 9.68112 11.9236
+8.93461C12.1719 7.89885 12.2537 6.82929 12.1661 5.76713L12.1591 5.65064C12.0422 5.55325 11.9546 5.42458 11.9062 5.27924C11.8441 5.0495 11.8206 4.81081
+11.8366 4.57316C11.8296 4.38458 11.8842 4.1989 11.9919 4.04498C11.9645 3.79073 12.036 3.5357 12.1912 3.33399C12.2736 3.23587 12.3778 3.15905 12.4953
+3.10994C12.6129 3.06082 12.7402 3.0408 12.8669 3.05154H12.9205C13.2939 3.05154 14.4782 3.00493 14.49 3.00422L14.5889 3L14.685 3.024C15.2994 3.17864
+15.4799 3.51826 15.521 3.77245C15.532 3.84678 15.5379 3.92181 15.5384 3.99697C15.5882 4.06661 15.6271 4.14351 15.654 4.22504C15.7208 4.47299 15.7393
+4.7318 15.7083 4.98692C15.7028 5.18229 15.6395 5.37145 15.5265 5.52988C15.5809 6.9717 15.6436 8.47282 15.6659 8.69241C15.8207 9.44867 16.0229 10.1942
+16.2713 10.9243C16.3089 11.0112 16.3897 11.1608 16.4837 11.3338C17.1981 12.4926 17.6084 13.8173 17.6757 15.182C17.6589 16.8716 17.5948 22.3572 17.5878
+22.9736C17.6704 23.3377 17.6143 23.7199 17.4307 24.0439C17.2472 24.3679 16.9499 24.6098 16.598 24.7211C15.6528 24.9036 14.6929 24.9967 13.7307
+24.9993C13.5175 24.9986 13.3406 25 13.1706 25ZM11.3629 23.4572C11.9591 23.5669 12.5652 23.6107 13.1706 23.5878C13.3329 23.5878 13.5029 23.5878 13.7042
+23.5829C14.5387 23.5791 15.3715 23.505 16.1939 23.3612C16.2062 23.2856 16.2081 23.2086 16.1995 23.1324L16.1891 23.071V23.0082C16.1891 22.9474 16.2587
+16.945 16.2775 15.1636C16.2038 14.0424 15.8531 12.9581 15.2577 12.0103C15.1427 11.7984 15.0487 11.6311 14.9888 11.485C14.6941 10.6451 14.4588 9.78502
+14.2845 8.91129C14.249 8.69947 14.1731 6.78389 14.116 5.21498L14.1097 5.04691H14.0964L14.1041 4.8944L14.0909 4.53644H14.1222L14.1278 4.42771C13.9063
+4.43548 13.6276 4.44536 13.3824 4.45172V4.5929L13.4925 4.61479L13.553 5.68804C13.6511 6.90536 13.5525 8.13074 13.2612 9.31588C13.0071 10.141 12.6832
+10.9424 12.2929 11.7109C11.7423 12.687 11.3872 13.7636 11.248 14.8791C11.248 15.0238 11.2104 16.9486 11.2139 18.9673C11.18 20.4658 11.2298 21.9644
+11.3629 23.4572Z" fill="currentColor"/>
+<path d="M16.0418 22.8187C14.4198 23.1823 13.5094 23.5521 11.6302 23.0621C11.1459 22.9098 12.307 22.3881 12.6477 21.9245C12.9883 21.4608 13.5094 21.1604 14.233 21.2374C14.6871 21.2857 14.9565 21.352 15.3183 21.9245C15.6087 22.3838 15.68 22.8187 16.0418 22.8187Z" fill="currentColor"/>
+</svg> <svg data-icon="tasting" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.71191 4C9.7198 4 10.8738 4.10771 11.8643 4.32812C12.3588 4.43821 12.8357 4.58097 13.2402 4.76465C13.6271 4.94036 14.0351 5.19198 14.292
+5.56543C14.4653 5.81751 14.4619 6.1369 14.3115 6.38184C14.3453 7.94084 14.4238 10.9877 14.4238 12.002C14.4238 12.4858 14.4167 12.8878 14.3818
+13.2109C14.3476 13.5278 14.2795 13.8589 14.0947 14.1455C13.8914 14.4606 13.6096 14.6296 13.3369 14.7344C13.0942 14.8276 12.7972 14.8915 12.5234
+14.9531C12.4914 14.9603 12.4585 14.9649 12.4258 14.9678L10.3877 15.1494V19.8232L13.2344 21.042L13.3613 21.1123C13.693 21.3383 14.1583 21.7554 14.1201
+22.375C14.0807 23.0124 13.5458 23.3592 13.1709 23.5312C12.3467 23.9093 10.887 24.1074 8.87109 24.1074C7.03836 24.1074 5.64214 23.9058 4.80469
+23.5352C4.41698 23.3635 3.93492 23.0619 3.78809 22.5273C3.61764 21.9062 3.9957 21.4242 4.32715 21.1523L4.39844 21.0996C4.42335 21.0837 4.4499 21.0695
+4.47656 21.0566L6.97852 19.8467V15.1904C6.76376 15.1777 6.52389 15.1592 6.27246 15.127C5.65919 15.0482 4.91959 14.8924 4.28223 14.5645C3.94397 14.3903
+3.5786 14.1663 3.32715 13.7842C3.07063 13.3941 3 12.9457 3 12.4658V5.99023C3.00001 5.94588 3.00506 5.90222 3.0127 5.85938C3.01389 5.85258 3.01424
+5.84564 3.01562 5.83887C3.02436 5.79665 3.03704 5.75558 3.05273 5.71582C3.07191 5.66717 3.09581 5.61951 3.12598 5.57422C3.35595 5.2294 3.76439 5.00331
+4.10156 4.85156C4.47777 4.68228 4.93658 4.53321 5.42871 4.41016C6.41362 4.16393 7.61213 4.00004 8.71191 4ZM4.5 12.4658C4.5 12.8154 4.5553 12.9222
+4.58008 12.96C4.60997 13.0054 4.6825 13.0831 4.96875 13.2305C5.38185 13.443 5.92387 13.5703 6.46387 13.6396C6.99374 13.7077 7.47034 13.7139 7.72852
+13.7139C8.14251 13.7141 8.47845 14.0498 8.47852 14.4639V20.3184C8.47834 20.6058 8.3135 20.868 8.05469 20.9932L5.53516 22.21C6.11487 22.427 7.21145
+22.6074 8.87109 22.6074C10.5777 22.6074 11.6803 22.4531 12.2803 22.2646L9.34277 21.0078C9.06721 20.8897 8.88787 20.6182 8.8877 20.3184V14.4639C8.88776
+14.0756 9.18459 13.7514 9.57129 13.7168L12.2422 13.4775C12.5334 13.4119 12.689 13.3761 12.7988 13.334C12.8174 13.3268 12.8307 13.3198 12.8398
+13.3154C12.851 13.2845 12.8735 13.2084 12.8906 13.0498C12.9158 12.8168 12.9238 12.4893 12.9238 12.002C12.9238 11.1402 12.8662 8.77923 12.8281
+7.13477C12.4921 7.24318 12.1253 7.33744 11.7451 7.41406C10.8242 7.59964 9.73195 7.7119 8.60352 7.71191C7.01362 7.71188 5.5266 7.3807 4.5
+7.06055V12.4658ZM5.28027 9.00098C8.76951 11.7075 10.0264 8.45993 12.1357 9.25977V11.2178C12.1357 13.1764 12.5645 12.0951 8.44434 13.1768C5.2198 12.5847
+5.28027 13.4867 5.28027 11.708V9.00098ZM8.71191 5.5C7.7448 5.50004 6.66937 5.64551 5.79395 5.86426C6.59798 6.05586 7.57932 6.21189 8.60352
+6.21191C9.6387 6.2119 10.6316 6.10814 11.4492 5.94336C11.5795 5.91711 11.7032 5.88861 11.8203 5.86035C11.7301 5.83689 11.6362 5.81362 11.5391
+5.79199C10.6719 5.599 9.62849 5.5 8.71191 5.5Z" fill="currentColor"/>
+<path d="M24.7182 17.0852C23.6894 16.6175 23.5224 15.1034 22.4668 14.6282C21.2599 14.0845 20.5324 14.7516 19.5154 15.2671C18.95 15.5533 18.7358 15.0647 18.2726
+14.8215C17.9034 14.6276 17.5219 14.5699 17.1149 14.7166C16.6358 14.8894 16.2274 15.3629 15.843 15.6724C15.2713 16.1332 14.6989 16.593 14.1268
+17.0531C14.0531 17.1125 14.0028 17.179 13.9696 17.2486C13.6207 17.4508 13.3989 17.9172 13.7192 18.2576C16.5847 21.3031 21.4462 21.5471 24.6404
+18.7477C24.8031 18.6049 25.1535 18.1705 25.1761 18.001C25.7544 17.7992 25.3752 17.384 24.7182 17.0852ZM23.2872 18.001C20.9977 18.7477 17.3763 18.1873
+15.5599 18.001C17.3977 18.1363 21.4556 17.8319 23.2872 18.001Z" fill="currentColor"/>
+</svg></template>
+    </main>
+    <style>
+        #bottom { position: fixed; inset: auto 0 0; z-index: 2; }
+        #dock { max-width: 600px; margin: 0 auto; padding: 12px 0; border: solid var(--yellow); border-width: 3px 3px 0; border-radius: 24px 24px 0 0; background: var(--bg); }
+        #trayTitle { padding: 0 16px 8px; font-size: .95rem; line-height: 1.3; }
+        #tray { position: relative; display: flex; gap: 8px; padding: 0 12px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
+        #tray::-webkit-scrollbar { display: none; }
+        #tray > p { flex: none; align-self: center; }
+        .chip { flex: none; display: flex; gap: 10px; align-items: center; max-width: 220px; padding: 7px 14px 7px 8px; border: 2px solid transparent; border-radius: 14px; background: var(--tile); color: var(--text); text-align: left; line-height: 1.25; }
+        .chip strong { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+        .chip small { color: var(--muted); font-size: .85rem; font-weight: 400; }
+        .chip .ring { width: 36px; }
+        .chip[aria-pressed=true] { max-width: calc(100% - 24px); border-color: var(--cyan); background: var(--bg); }
+        .chip[aria-pressed=true] strong { white-space: normal; }
+        #place { padding: 12px 16px 2px; }
+        #place .head { align-items: flex-start; }
+        #place h2 { flex: 1; margin: 0; padding-top: 5px; }
+        #place p { margin-top: 3px; line-height: 1.35; }
+        .round { position: relative; flex: none; width: 36px; min-height: 36px; padding: 2px 0 0; border-radius: 50%; background: var(--tile); color: var(--title); font-size: 1.35rem; line-height: 1; }
+        .round::after { content: ""; position: absolute; inset: -5px; }
+        .actions { display: flex; gap: 8px; margin-top: 12px; }
+        .actions button { min-height: 50px; padding-inline: 12px; }
+        .actions button:first-child { flex: 1; border-radius: 25px; }
+        @media (max-height: 500px) { #place p, #trayTitle { display: none; } }
+        #tabs { display: flex; justify-content: center; padding: 8px 6px calc(4px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+        #tabs button { position: relative; flex: 0 1 140px; padding: 0 2px; background: none; color: var(--muted); font-size: .85rem; overflow-wrap: normal; }
+        #tabs svg { display: block; box-sizing: content-box; width: 30px; height: 30px; margin: 0 auto 4px; padding: 4px 14px; border-radius: 13px; }
+        #tabs [aria-current] { color: var(--title); }
+        #tabs [aria-current] svg { background: var(--yellow); color: var(--navy); }
+        #tabs [aria-current] #badge { display: none; }
+        #badge { position: absolute; top: -3px; left: calc(50% + 10px); min-width: 22px; padding: 1px 5px 0; border-radius: 11px; background: var(--cyan); color: var(--navy); font-size: .85rem; line-height: 21px; }
+        #sheet { position: fixed; inset: auto 0 0; z-index: 4; width: 100%; max-width: 600px; margin: 0 auto; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); border: 0; border-top: 10px solid var(--wine, var(--yellow)); border-radius: 22px 22px 0 0; background: var(--bg); color: var(--text); max-height: 92vh; overflow-y: auto; }
+        #stages { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 18px; }
+        #stages button { padding: 10px 2px 7px; font-size: clamp(.7rem, 3.5vw, .82rem); overflow-wrap: normal; }
+        #stages strong { display: block; font: 800 1.7rem/1.1 var(--display); color: var(--title); }
+        #stages #stage-none { grid-column: 1 / -1; padding: 6px; }
+        #stage-none strong { display: inline; margin-right: 6px; font-size: 1.1rem; }
+        button.wine { display: block; width: 100%; padding: 12px 14px; border: 2px solid var(--outline); border-radius: 18px; background: none; color: var(--text); font-weight: 400; text-align: left; }
+        button.wine strong { display: block; font-weight: 600; line-height: 1.3; }
+        .alert { color: var(--rose); font-weight: 600; }
+        #movesWhy p { margin-top: 6px; }
+        .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+        .pair > :only-child { grid-column: 1 / -1; }
+        .inline { display: grid; grid-template-columns: 4rem 1fr; align-items: center; margin-top: 10px; color: var(--muted); }
+        #sheet:not([open]) { display: none; }
+        #sheet[open] { animation: rise .22s ease-out; }
+        #sheet::backdrop { background: #0c226099; }
+        @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+        #sheet h2 { margin: 0; }
+        .age { margin: 8px 0 2px; padding-top: 22px; }
+        .track { position: relative; height: 12px; border-radius: 6px; background: var(--tile); }
+        .track i { position: absolute; inset-block: 0; border-radius: 6px; background: var(--band); }
+        .track i.peak { background: var(--cyan); }
+        .track i.now { inset-block: -5px; width: 3px; margin-left: -1px; background: var(--text); box-shadow: 0 0 0 2px var(--bg); }
+        .track i.now::before { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .85rem; font-style: normal; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+        .age div + div { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; font-size: .9rem; color: var(--muted); }
+        .age b { color: var(--blue); font-weight: 600; }
+        details > summary { cursor: pointer; padding: 14px 0 8px; font-weight: 600; }
+        .field { display: block; margin-top: 12px; }
+        .field > span { display: block; margin-bottom: 2px; font-size: .92rem; color: var(--muted); }
+        .stepper { display: flex; align-items: center; gap: 4px; }
+        .stepper output { min-width: 80px; text-align: center; font-weight: 600; }
+        .stepper button { width: 44px; padding: 2px 0 0; border-radius: 50%; font-size: 1.3rem; line-height: 1; }
+        #loop { flex: none; width: 28px; height: 28px; min-height: 0; accent-color: var(--button); }
+        .shelfRow { display: grid; grid-template-columns: 3.9rem 1.3fr 1fr; gap: 8px; align-items: center; margin-top: 8px; }
+        .shelfRow > select { padding-inline: 8px 4px; }
+        .shelfRow > select:nth-child(2):last-child { grid-column: span 2; }
+        @media (max-width: 359px) { .shelfRow { grid-template-columns: 1fr 1fr; } .shelfRow > span:first-child { grid-column: 1 / -1; } }
+        .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 10px; }
+        .choices button { padding: 10px 4px 6px; border: 2px solid transparent; border-radius: 14px; background: var(--tile); color: var(--text); line-height: 1.2; }
+        .choices [aria-pressed=true] { border-color: var(--cyan); background: var(--bg); color: var(--title); }
+        .choices svg { display: block; width: 40px; height: 40px; margin: 0 auto 4px; }
+        #toast { position: fixed; left: 16px; right: 16px; bottom: calc(var(--bottom, 100px) + 14px); z-index: 3; margin: auto; max-width: 420px; padding: 13px 18px 11px; border-radius: 14px; background: var(--navy); color: #fff; font-weight: 600; text-align: center; box-shadow: 0 0 0 2px var(--yellow); }
+    </style>
+    <div id="toast" role="status" hidden></div>
+
+<!-- Table de garde (boire-en-priorite/garde.json) et icônes : github.com/PLOC-app/ploc-miniapps
+
+MIT License
+
+Copyright (c) 2026 PLOC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<script type="application/json" id="garde">
+{"version":1,"source":"Synthèse de guides publics de millésimes et de garde, à titre indicatif. Années après le millésime : [début, fin].","entries":[
+{"n":"Valais","c":"CH","r":"Valais","g":{"R":[2,8],"B":[1,5],"Ro":[0,2]},"k":["valais","valais aoc","wallis"]},
+{"n":"Fendant","c":"CH","r":"Valais","g":{"B":[0,4]},"k":["fendant","chasselas du valais"]},
+{"n":"Johannisberg","c":"CH","r":"Valais","g":{"B":[1,6]},"k":["johannisberg","sylvaner du valais"]},
+{"n":"Petite Arvine","c":"CH","r":"Valais","g":{"B":[2,12],"L":[4,20]},"k":["petite arvine","valais petite arvine","chamoson petite arvine","fully petite arvine"]},
+{"n":"Humagne Blanc","c":"CH","r":"Valais","g":{"B":[2,10]},"k":["humagne blanc","valais humagne blanc","humagne blanche"]},
+{"n":"Heida","c":"CH","r":"Valais","g":{"B":[1,8]},"k":["heida","paien","savagnin du valais"]},
+{"n":"Amigne","c":"CH","r":"Valais","g":{"B":[2,10],"L":[4,20]},"k":["amigne","amigne de vetroz"]},
+{"n":"Ermitage du Valais","c":"CH","r":"Valais","g":{"B":[2,10],"L":[4,20]},"k":["ermitage du valais","marsanne du valais"]},
+{"n":"Malvoisie du Valais","c":"CH","r":"Valais","g":{"L":[3,20]},"k":["malvoisie du valais","malvoisie fletrie"]},
+{"n":"Dôle","c":"CH","r":"Valais","g":{"R":[1,4]},"k":["dole","dole du valais"]},
+{"n":"Cornalin","c":"CH","r":"Valais","g":{"R":[3,12]},"k":["cornalin","valais cornalin"]},
+{"n":"Humagne Rouge","c":"CH","r":"Valais","g":{"R":[3,10]},"k":["humagne rouge","valais humagne rouge"]},
+{"n":"Syrah du Valais","c":"CH","r":"Valais","g":{"R":[3,12]},"k":["syrah du valais"]},
+{"n":"Pinot Noir du Valais","c":"CH","r":"Valais","g":{"R":[2,8]},"k":["pinot noir du valais"]},
+{"n":"Vaud","c":"CH","r":"Vaud","g":{"R":[1,5],"B":[1,5],"Ro":[0,2]},"k":["vaud","chasselas","la cote","lavaux","chablais","cotes de l orbe","bonvillars","vully"]},
+{"n":"Dézaley","c":"CH","r":"Vaud","g":{"B":[3,15]},"k":["dezaley","dezaley grand cru"]},
+{"n":"Calamin","c":"CH","r":"Vaud","g":{"B":[3,12]},"k":["calamin"]},
+{"n":"Epesses","c":"CH","r":"Vaud","g":{"B":[2,8]},"k":["epesses"]},
+{"n":"Saint-Saphorin","c":"CH","r":"Vaud","g":{"B":[2,8]},"k":["saint saphorin"]},
+{"n":"Yvorne","c":"CH","r":"Vaud","g":{"B":[2,8]},"k":["yvorne","aigle","villeneuve"]},
+{"n":"Genève","c":"CH","r":"Genève","g":{"R":[1,5],"B":[0,4],"Ro":[0,2]},"k":["geneve","geneve aoc"]},
+{"n":"Neuchâtel","c":"CH","r":"Neuchâtel","g":{"R":[2,6],"B":[0,4],"Ro":[0,2]},"k":["neuchatel","oeil de perdrix","il de perdrix"]},
+{"n":"Tessin","c":"CH","r":"Tessin","g":{"R":[2,10],"B":[1,4]},"k":["tessin","ticino","merlot del ticino"]},
+{"n":"Suisse alémanique","c":"CH","r":"Suisse alémanique","g":{"R":[2,8],"B":[1,5]},"k":["suisse alemanique","graubunden","grisons","zurich","schaffhausen","aargau","thurgau"]},
+{"n":"Barolo","c":"IT","r":"Piémont","g":{"R":[8,30]},"k":["barolo"]},
+{"n":"Barbaresco","c":"IT","r":"Piémont","g":{"R":[6,25]},"k":["barbaresco"]},
+{"n":"Roero","c":"IT","r":"Piémont","g":{"R":[3,12],"B":[1,5]},"k":["roero","roero arneis","arneis"]},
+{"n":"Barbera d'Asti","c":"IT","r":"Piémont","g":{"R":[2,8]},"k":["barbera d asti","barbera d asti superiore","nizza"]},
+{"n":"Barbera d'Alba","c":"IT","r":"Piémont","g":{"R":[2,8]},"k":["barbera d alba","barbera"]},
+{"n":"Dolcetto d'Alba","c":"IT","r":"Piémont","g":{"R":[1,4]},"k":["dolcetto d alba","dolcetto","dogliani","dolcetto di diano d alba"]},
+{"n":"Langhe","c":"IT","r":"Piémont","g":{"R":[2,8],"B":[1,5]},"k":["langhe","langhe nebbiolo","nebbiolo d alba"]},
+{"n":"Gattinara","c":"IT","r":"Piémont","g":{"R":[6,20]},"k":["gattinara","ghemme","boca","lessona","bramaterra"]},
+{"n":"Carema","c":"IT","r":"Piémont","g":{"R":[5,20]},"k":["carema"]},
+{"n":"Gavi","c":"IT","r":"Piémont","g":{"B":[1,5]},"k":["gavi","gavi di gavi","cortese di gavi"]},
+{"n":"Moscato d'Asti","c":"IT","r":"Piémont","g":{"E":[0,2]},"k":["moscato d asti","asti","asti spumante"]},
+{"n":"Alta Langa","c":"IT","r":"Piémont","g":{"E":[2,8]},"k":["alta langa"]},
+{"n":"Brunello di Montalcino","c":"IT","r":"Toscane","g":{"R":[8,30]},"k":["brunello di montalcino","brunello"]},
+{"n":"Rosso di Montalcino","c":"IT","r":"Toscane","g":{"R":[2,8]},"k":["rosso di montalcino"]},
+{"n":"Vino Nobile di Montepulciano","c":"IT","r":"Toscane","g":{"R":[5,15]},"k":["vino nobile di montepulciano","nobile di montepulciano"]},
+{"n":"Rosso di Montepulciano","c":"IT","r":"Toscane","g":{"R":[1,5]},"k":["rosso di montepulciano"]},
+{"n":"Chianti Classico","c":"IT","r":"Toscane","g":{"R":[3,12]},"k":["chianti classico","chianti classico riserva","chianti classico gran selezione"]},
+{"n":"Chianti","c":"IT","r":"Toscane","g":{"R":[1,6]},"k":["chianti","chianti rufina","chianti colli senesi","chianti colli fiorentini"]},
+{"n":"Bolgheri","c":"IT","r":"Toscane","g":{"R":[5,20],"B":[1,5]},"k":["bolgheri","bolgheri superiore","bolgheri sassicaia"]},
+{"n":"Carmignano","c":"IT","r":"Toscane","g":{"R":[4,15]},"k":["carmignano"]},
+{"n":"Morellino di Scansano","c":"IT","r":"Toscane","g":{"R":[1,6]},"k":["morellino di scansano"]},
+{"n":"Montecucco","c":"IT","r":"Toscane","g":{"R":[3,10]},"k":["montecucco"]},
+{"n":"Toscana","c":"IT","r":"Toscane","g":{"R":[3,15],"B":[1,5]},"k":["toscana","igt toscana","supertoscan","super tuscan"]},
+{"n":"Vernaccia di San Gimignano","c":"IT","r":"Toscane","g":{"B":[1,5]},"k":["vernaccia di san gimignano"]},
+{"n":"Vin Santo","c":"IT","r":"Toscane","g":{"L":[5,30]},"k":["vin santo","vin santo del chianti"]},
+{"n":"Amarone della Valpolicella","c":"IT","r":"Vénétie","g":{"R":[6,25]},"k":["amarone della valpolicella","amarone"]},
+{"n":"Recioto della Valpolicella","c":"IT","r":"Vénétie","g":{"L":[5,25]},"k":["recioto della valpolicella"]},
+{"n":"Valpolicella Ripasso","c":"IT","r":"Vénétie","g":{"R":[3,10]},"k":["valpolicella ripasso","ripasso"]},
+{"n":"Valpolicella","c":"IT","r":"Vénétie","g":{"R":[1,6]},"k":["valpolicella","valpolicella classico superiore"]},
+{"n":"Soave","c":"IT","r":"Vénétie","g":{"B":[1,6]},"k":["soave","soave classico"]},
+{"n":"Recioto di Soave","c":"IT","r":"Vénétie","g":{"L":[4,20]},"k":["recioto di soave"]},
+{"n":"Bardolino","c":"IT","r":"Vénétie","g":{"R":[0,3],"Ro":[0,2]},"k":["bardolino","chiaretto"]},
+{"n":"Lugana","c":"IT","r":"Vénétie","g":{"B":[1,5]},"k":["lugana"]},
+{"n":"Prosecco","c":"IT","r":"Vénétie","g":{"E":[0,2]},"k":["prosecco","prosecco superiore","conegliano valdobbiadene","valdobbiadene"]},
+{"n":"Franciacorta","c":"IT","r":"Lombardie","g":{"E":[2,10]},"k":["franciacorta"]},
+{"n":"Valtellina","c":"IT","r":"Lombardie","g":{"R":[4,15]},"k":["valtellina","valtellina superiore","sforzato","sfursat","grumello","inferno","sassella"]},
+{"n":"Oltrepò Pavese","c":"IT","r":"Lombardie","g":{"R":[1,6],"B":[1,4],"E":[1,6]},"k":["oltrepo pavese"]},
+{"n":"Trento","c":"IT","r":"Trentin-Haut-Adige","g":{"E":[2,10]},"k":["trento","trentodoc"]},
+{"n":"Alto Adige","c":"IT","r":"Trentin-Haut-Adige","g":{"R":[2,8],"B":[1,8]},"k":["alto adige","sudtirol","haut adige","lagrein","santa maddalena"]},
+{"n":"Trentino","c":"IT","r":"Trentin-Haut-Adige","g":{"R":[2,8],"B":[1,5]},"k":["trentino","teroldego rotaliano"]},
+{"n":"Friuli","c":"IT","r":"Frioul","g":{"R":[2,8],"B":[1,8]},"k":["friuli","collio","colli orientali del friuli","friuli isonzo","friuli grave"]},
+{"n":"Lambrusco","c":"IT","r":"Émilie-Romagne","g":{"R":[0,2],"E":[0,2]},"k":["lambrusco"]},
+{"n":"Sangiovese di Romagna","c":"IT","r":"Émilie-Romagne","g":{"R":[1,6]},"k":["sangiovese di romagna","romagna sangiovese"]},
+{"n":"Verdicchio","c":"IT","r":"Marches","g":{"B":[1,8]},"k":["verdicchio","verdicchio dei castelli di jesi","verdicchio di matelica"]},
+{"n":"Rosso Conero","c":"IT","r":"Marches","g":{"R":[3,10]},"k":["rosso conero","conero"]},
+{"n":"Rosso Piceno","c":"IT","r":"Marches","g":{"R":[1,6]},"k":["rosso piceno"]},
+{"n":"Montefalco Sagrantino","c":"IT","r":"Ombrie","g":{"R":[6,20]},"k":["montefalco sagrantino","sagrantino di montefalco"]},
+{"n":"Montefalco Rosso","c":"IT","r":"Ombrie","g":{"R":[2,8]},"k":["montefalco rosso"]},
+{"n":"Orvieto","c":"IT","r":"Ombrie","g":{"B":[0,4]},"k":["orvieto"]},
+{"n":"Torgiano","c":"IT","r":"Ombrie","g":{"R":[4,15]},"k":["torgiano","torgiano rosso riserva"]},
+{"n":"Montepulciano d'Abruzzo","c":"IT","r":"Abruzzes","g":{"R":[2,8]},"k":["montepulciano d abruzzo"]},
+{"n":"Trebbiano d'Abruzzo","c":"IT","r":"Abruzzes","g":{"B":[1,6]},"k":["trebbiano d abruzzo"]},
+{"n":"Cerasuolo d'Abruzzo","c":"IT","r":"Abruzzes","g":{"Ro":[0,3]},"k":["cerasuolo d abruzzo"]},
+{"n":"Taurasi","c":"IT","r":"Campanie","g":{"R":[6,20]},"k":["taurasi"]},
+{"n":"Aglianico del Vulture","c":"IT","r":"Basilicate","g":{"R":[5,15]},"k":["aglianico del vulture"]},
+{"n":"Fiano di Avellino","c":"IT","r":"Campanie","g":{"B":[2,10]},"k":["fiano di avellino"]},
+{"n":"Greco di Tufo","c":"IT","r":"Campanie","g":{"B":[1,6]},"k":["greco di tufo"]},
+{"n":"Falanghina","c":"IT","r":"Campanie","g":{"B":[0,3]},"k":["falanghina"]},
+{"n":"Lacryma Christi","c":"IT","r":"Campanie","g":{"R":[1,4],"B":[0,3]},"k":["lacryma christi"]},
+{"n":"Primitivo di Manduria","c":"IT","r":"Pouilles","g":{"R":[2,8]},"k":["primitivo di manduria","primitivo"]},
+{"n":"Salice Salentino","c":"IT","r":"Pouilles","g":{"R":[2,8],"Ro":[0,2]},"k":["salice salentino","salento","negroamaro"]},
+{"n":"Castel del Monte","c":"IT","r":"Pouilles","g":{"R":[2,10]},"k":["castel del monte"]},
+{"n":"Cirò","c":"IT","r":"Calabre","g":{"R":[2,8]},"k":["ciro"]},
+{"n":"Etna","c":"IT","r":"Sicile","g":{"R":[3,12],"B":[2,10],"Ro":[0,2]},"k":["etna","etna rosso","etna bianco"]},
+{"n":"Cerasuolo di Vittoria","c":"IT","r":"Sicile","g":{"R":[2,8]},"k":["cerasuolo di vittoria"]},
+{"n":"Nero d'Avola","c":"IT","r":"Sicile","g":{"R":[1,6]},"k":["nero d avola","sicilia"]},
+{"n":"Marsala","c":"IT","r":"Sicile","g":{"L":[3,30]},"k":["marsala"]},
+{"n":"Passito di Pantelleria","c":"IT","r":"Sicile","g":{"L":[3,20]},"k":["passito di pantelleria","pantelleria"]},
+{"n":"Cannonau di Sardegna","c":"IT","r":"Sardaigne","g":{"R":[2,8]},"k":["cannonau di sardegna","cannonau"]},
+{"n":"Vermentino di Gallura","c":"IT","r":"Sardaigne","g":{"B":[0,4]},"k":["vermentino di gallura","vermentino di sardegna"]},
+{"n":"Carignano del Sulcis","c":"IT","r":"Sardaigne","g":{"R":[2,8]},"k":["carignano del sulcis"]},
+{"n":"Rioja","c":"ES","r":"Rioja","g":{"R":[2,10],"B":[1,5],"Ro":[0,2]},"k":["rioja","rioja crianza","rioja alta","rioja alavesa","rioja oriental"]},
+{"n":"Rioja Reserva","c":"ES","r":"Rioja","g":{"R":[4,15]},"k":["rioja reserva"]},
+{"n":"Rioja Gran Reserva","c":"ES","r":"Rioja","g":{"R":[6,25]},"k":["rioja gran reserva"]},
+{"n":"Ribera del Duero","c":"ES","r":"Castille-et-León","g":{"R":[4,15]},"k":["ribera del duero"]},
+{"n":"Toro","c":"ES","r":"Castille-et-León","g":{"R":[4,15]},"k":["toro"]},
+{"n":"Rueda","c":"ES","r":"Castille-et-León","g":{"B":[0,3]},"k":["rueda"]},
+{"n":"Bierzo","c":"ES","r":"Castille-et-León","g":{"R":[2,10]},"k":["bierzo"]},
+{"n":"Cigales","c":"ES","r":"Castille-et-León","g":{"R":[2,6],"Ro":[0,2]},"k":["cigales"]},
+{"n":"Priorat","c":"ES","r":"Catalogne","g":{"R":[5,20]},"k":["priorat","priorato"]},
+{"n":"Montsant","c":"ES","r":"Catalogne","g":{"R":[3,10]},"k":["montsant"]},
+{"n":"Penedès","c":"ES","r":"Catalogne","g":{"R":[2,8],"B":[1,4]},"k":["penedes"]},
+{"n":"Cava","c":"ES","r":"Catalogne","g":{"E":[1,5]},"k":["cava"]},
+{"n":"Corpinnat","c":"ES","r":"Catalogne","g":{"E":[2,8]},"k":["corpinnat"]},
+{"n":"Costers del Segre","c":"ES","r":"Catalogne","g":{"R":[2,8],"B":[1,4]},"k":["costers del segre"]},
+{"n":"Empordà","c":"ES","r":"Catalogne","g":{"R":[2,8],"B":[1,4]},"k":["emporda"]},
+{"n":"Navarra","c":"ES","r":"Navarre","g":{"R":[2,8],"B":[1,4],"Ro":[0,2]},"k":["navarra","navarre"]},
+{"n":"Campo de Borja","c":"ES","r":"Aragon","g":{"R":[2,8]},"k":["campo de borja"]},
+{"n":"Calatayud","c":"ES","r":"Aragon","g":{"R":[2,6]},"k":["calatayud"]},
+{"n":"Cariñena","c":"ES","r":"Aragon","g":{"R":[2,6]},"k":["carinena"]},
+{"n":"Somontano","c":"ES","r":"Aragon","g":{"R":[2,8],"B":[1,4]},"k":["somontano"]},
+{"n":"Rías Baixas","c":"ES","r":"Galice","g":{"B":[1,5]},"k":["rias baixas","albarino","rias baixas"]},
+{"n":"Ribeiro","c":"ES","r":"Galice","g":{"B":[0,3]},"k":["ribeiro"]},
+{"n":"Ribeira Sacra","c":"ES","r":"Galice","g":{"R":[2,8]},"k":["ribeira sacra"]},
+{"n":"Valdeorras","c":"ES","r":"Galice","g":{"B":[1,6],"R":[2,6]},"k":["valdeorras"]},
+{"n":"Txakoli","c":"ES","r":"Pays basque","g":{"B":[0,2]},"k":["txakoli","getariako txakolina","txakolina"]},
+{"n":"Jumilla","c":"ES","r":"Murcie","g":{"R":[2,8]},"k":["jumilla"]},
+{"n":"Yecla","c":"ES","r":"Murcie","g":{"R":[2,6]},"k":["yecla"]},
+{"n":"Alicante","c":"ES","r":"Valence","g":{"R":[2,8],"L":[3,20]},"k":["alicante","fondillon"]},
+{"n":"Valencia","c":"ES","r":"Valence","g":{"R":[1,4],"B":[0,2]},"k":["valencia"]},
+{"n":"Utiel-Requena","c":"ES","r":"Valence","g":{"R":[2,6]},"k":["utiel requena"]},
+{"n":"La Mancha","c":"ES","r":"Castille-La Manche","g":{"R":[1,5],"B":[0,2]},"k":["la mancha","valdepenas"]},
+{"n":"Méntrida","c":"ES","r":"Castille-La Manche","g":{"R":[2,8]},"k":["mentrida"]},
+{"n":"Vinos de Madrid","c":"ES","r":"Madrid","g":{"R":[2,6]},"k":["vinos de madrid"]},
+{"n":"Jerez","c":"ES","r":"Andalousie","g":{"B":[0,2],"L":[2,30]},"k":["jerez","xeres","sherry","fino","manzanilla","amontillado","oloroso","pedro ximenez","palo cortado"]},
+{"n":"Montilla-Moriles","c":"ES","r":"Andalousie","g":{"B":[0,2],"L":[2,30]},"k":["montilla moriles"]},
+{"n":"Málaga","c":"ES","r":"Andalousie","g":{"L":[3,25]},"k":["malaga","malaga"]},
+{"n":"Canarias","c":"ES","r":"Canaries","g":{"R":[1,6],"B":[1,4]},"k":["canarias","islas canarias","tenerife","lanzarote"]},
+{"n":"Porto","c":"PT","r":"Douro","g":{"L":[0,10]},"k":["porto","porto ruby","porto tawny","porto lbv","late bottled vintage"]},
+{"n":"Porto Vintage","c":"PT","r":"Douro","g":{"L":[10,50]},"k":["porto vintage","vintage port","porto colheita"]},
+{"n":"Douro","c":"PT","r":"Douro","g":{"R":[3,12],"B":[1,6]},"k":["douro"]},
+{"n":"Dão","c":"PT","r":"Dão","g":{"R":[4,15],"B":[1,6]},"k":["dao","dao"]},
+{"n":"Bairrada","c":"PT","r":"Bairrada","g":{"R":[5,20],"B":[1,6],"E":[1,5]},"k":["bairrada"]},
+{"n":"Alentejo","c":"PT","r":"Alentejo","g":{"R":[2,8],"B":[0,3]},"k":["alentejo","alentejano"]},
+{"n":"Vinho Verde","c":"PT","r":"Minho","g":{"B":[0,2],"Ro":[0,2]},"k":["vinho verde","alvarinho","moncao e melgaco"]},
+{"n":"Madère","c":"PT","r":"Madère","g":{"L":[5,60]},"k":["madere","madeira","madeira wine"]},
+{"n":"Setúbal","c":"PT","r":"Péninsule de Setúbal","g":{"L":[3,20],"R":[2,6]},"k":["setubal","moscatel de setubal","palmela"]},
+{"n":"Lisboa","c":"PT","r":"Lisbonne","g":{"R":[1,6],"B":[0,3]},"k":["lisboa","colares","bucelas"]},
+{"n":"Tejo","c":"PT","r":"Tejo","g":{"R":[1,5],"B":[0,3]},"k":["tejo"]},
+{"n":"Mosel","c":"DE","r":"Moselle","g":{"B":[2,15],"L":[5,40]},"k":["mosel","mosel saar ruwer","moselle allemande","saar","ruwer"]},
+{"n":"Rheingau","c":"DE","r":"Rheingau","g":{"B":[2,15],"L":[5,40],"R":[2,10]},"k":["rheingau"]},
+{"n":"Rheinhessen","c":"DE","r":"Hesse rhénane","g":{"B":[1,10],"R":[2,8]},"k":["rheinhessen"]},
+{"n":"Pfalz","c":"DE","r":"Palatinat","g":{"B":[1,10],"R":[2,10]},"k":["pfalz","palatinat"]},
+{"n":"Nahe","c":"DE","r":"Nahe","g":{"B":[2,12],"L":[5,30]},"k":["nahe"]},
+{"n":"Franken","c":"DE","r":"Franconie","g":{"B":[1,8],"R":[2,8]},"k":["franken","franconie"]},
+{"n":"Baden","c":"DE","r":"Bade","g":{"B":[1,8],"R":[2,10]},"k":["baden","bade"]},
+{"n":"Württemberg","c":"DE","r":"Wurtemberg","g":{"R":[1,6],"B":[1,5]},"k":["wurttemberg"]},
+{"n":"Ahr","c":"DE","r":"Ahr","g":{"R":[2,10]},"k":["ahr"]},
+{"n":"Mittelrhein","c":"DE","r":"Rhin moyen","g":{"B":[2,10]},"k":["mittelrhein"]},
+{"n":"Riesling Grosses Gewächs","c":"DE","r":"Allemagne","g":{"B":[4,20]},"k":["riesling grosses gewachs","gg","grosses gewachs"]},
+{"n":"Auslese","c":"DE","r":"Allemagne","g":{"L":[5,30]},"k":["auslese","beerenauslese","trockenbeerenauslese","eiswein","tba","ba"]},
+{"n":"Kabinett","c":"DE","r":"Allemagne","g":{"B":[2,12]},"k":["kabinett","spatlese","riesling kabinett","riesling spatlese"]},
+{"n":"Sekt","c":"DE","r":"Allemagne","g":{"E":[0,4]},"k":["sekt","winzersekt"]},
+{"n":"Wachau","c":"AT","r":"Basse-Autriche","g":{"B":[2,15]},"k":["wachau","smaragd","federspiel"]},
+{"n":"Kremstal","c":"AT","r":"Basse-Autriche","g":{"B":[2,12]},"k":["kremstal"]},
+{"n":"Kamptal","c":"AT","r":"Basse-Autriche","g":{"B":[2,12]},"k":["kamptal"]},
+{"n":"Weinviertel","c":"AT","r":"Basse-Autriche","g":{"B":[0,4]},"k":["weinviertel"]},
+{"n":"Burgenland","c":"AT","r":"Burgenland","g":{"R":[3,12],"B":[1,5],"L":[5,30]},"k":["burgenland","mittelburgenland","leithaberg","neusiedlersee","ruster ausbruch","blaufrankisch","zweigelt"]},
+{"n":"Steiermark","c":"AT","r":"Styrie","g":{"B":[1,6]},"k":["steiermark","sudsteiermark","styrie"]},
+{"n":"Thermenregion","c":"AT","r":"Basse-Autriche","g":{"R":[2,8],"B":[1,6]},"k":["thermenregion"]},
+{"n":"Carnuntum","c":"AT","r":"Basse-Autriche","g":{"R":[2,8]},"k":["carnuntum"]},
+{"n":"Grüner Veltliner","c":"AT","r":"Autriche","g":{"B":[1,6]},"k":["gruner veltliner"]},
+{"n":"Tokaji","c":"HU","r":"Tokaj","g":{"L":[5,50],"B":[1,6]},"k":["tokaji","tokaji aszu","tokaji szamorodni","tokaji furmint","tokaj"]},
+{"n":"Villány","c":"HU","r":"Hongrie","g":{"R":[3,10]},"k":["villany","eger","egri bikaver","szekszard"]},
+{"n":"Santorini","c":"GR","r":"Cyclades","g":{"B":[2,10],"L":[5,30]},"k":["santorini","assyrtiko","vinsanto"]},
+{"n":"Naoussa","c":"GR","r":"Macédoine","g":{"R":[4,15]},"k":["naoussa","xinomavro"]},
+{"n":"Nemea","c":"GR","r":"Péloponnèse","g":{"R":[2,8]},"k":["nemea","agiorgitiko"]},
+{"n":"Grèce","c":"GR","r":"Grèce","g":{"R":[1,6],"B":[0,3]},"k":["grece"]},
+{"n":"Slovénie","c":"SI","r":"Slovénie","g":{"R":[2,8],"B":[1,6]},"k":["slovenie","brda","goriska brda","vipava"]},
+{"n":"Croatie","c":"HR","r":"Croatie","g":{"R":[2,8],"B":[0,4]},"k":["croatie","dingac","plavac mali","istrie"]},
+{"n":"Liban","c":"LB","r":"Bekaa","g":{"R":[5,20],"B":[1,6]},"k":["liban","bekaa","chateau musar"]},
+{"n":"Géorgie","c":"GE","r":"Kakhétie","g":{"R":[2,10],"B":[1,8]},"k":["georgie","kakheti","saperavi","qvevri"]},
+{"n":"Angleterre","c":"GB","r":"Angleterre","g":{"E":[2,8],"B":[0,3]},"k":["angleterre","english sparkling wine","sussex"]},
+{"n":"Luxembourg","c":"LU","r":"Moselle luxembourgeoise","g":{"B":[0,5],"E":[1,4]},"k":["luxembourg","cremant de luxembourg"]},
+{"n":"Bordeaux","c":"FR","r":"Bordeaux","g":{"R":[2,7],"B":[1,4],"Ro":[0,2]},"k":["bordeaux"]},
+{"n":"Bordeaux Supérieur","c":"FR","r":"Bordeaux","g":{"R":[3,10],"B":[2,5]},"k":["bordeaux superieur"]},
+{"n":"Bordeaux Clairet","c":"FR","r":"Bordeaux","g":{"Ro":[0,2]},"k":["bordeaux clairet","clairet"]},
+{"n":"Crémant de Bordeaux","c":"FR","r":"Bordeaux","g":{"E":[1,4]},"k":["cremant de bordeaux"]},
+{"n":"Médoc","c":"FR","r":"Bordeaux","g":{"R":[4,15]},"k":["medoc"]},
+{"n":"Haut-Médoc","c":"FR","r":"Bordeaux","g":{"R":[5,18]},"k":["haut medoc"]},
+{"n":"Listrac-Médoc","c":"FR","r":"Bordeaux","g":{"R":[5,15]},"k":["listrac medoc","listrac"]},
+{"n":"Moulis-en-Médoc","c":"FR","r":"Bordeaux","g":{"R":[5,15]},"k":["moulis en medoc","moulis"]},
+{"n":"Margaux","c":"FR","r":"Bordeaux","g":{"R":[7,25]},"k":["margaux"]},
+{"n":"Saint-Julien","c":"FR","r":"Bordeaux","g":{"R":[8,25]},"k":["saint julien"]},
+{"n":"Pauillac","c":"FR","r":"Bordeaux","g":{"R":[8,30]},"k":["pauillac"]},
+{"n":"Saint-Estèphe","c":"FR","r":"Bordeaux","g":{"R":[8,25]},"k":["saint estephe"]},
+{"n":"Graves","c":"FR","r":"Bordeaux","g":{"R":[4,12],"B":[2,8]},"k":["graves"]},
+{"n":"Graves Supérieures","c":"FR","r":"Bordeaux","g":{"L":[5,20]},"k":["graves superieures"]},
+{"n":"Pessac-Léognan","c":"FR","r":"Bordeaux","g":{"R":[7,25],"B":[3,15]},"k":["pessac leognan"]},
+{"n":"Saint-Émilion","c":"FR","r":"Bordeaux","g":{"R":[4,12]},"k":["saint emilion"]},
+{"n":"Saint-Émilion Grand Cru","c":"FR","r":"Bordeaux","g":{"R":[6,20]},"k":["saint emilion grand cru"]},
+{"n":"Lussac-Saint-Émilion","c":"FR","r":"Bordeaux","g":{"R":[4,12]},"k":["lussac saint emilion","lussac saint emilion"]},
+{"n":"Montagne-Saint-Émilion","c":"FR","r":"Bordeaux","g":{"R":[4,12]},"k":["montagne saint emilion"]},
+{"n":"Puisseguin-Saint-Émilion","c":"FR","r":"Bordeaux","g":{"R":[4,12]},"k":["puisseguin saint emilion"]},
+{"n":"Saint-Georges-Saint-Émilion","c":"FR","r":"Bordeaux","g":{"R":[4,12]},"k":["saint georges saint emilion"]},
+{"n":"Pomerol","c":"FR","r":"Bordeaux","g":{"R":[6,25]},"k":["pomerol"]},
+{"n":"Lalande-de-Pomerol","c":"FR","r":"Bordeaux","g":{"R":[4,15]},"k":["lalande de pomerol"]},
+{"n":"Fronsac","c":"FR","r":"Bordeaux","g":{"R":[5,15]},"k":["fronsac"]},
+{"n":"Canon-Fronsac","c":"FR","r":"Bordeaux","g":{"R":[5,18]},"k":["canon fronsac"]},
+{"n":"Côtes de Bourg","c":"FR","r":"Bordeaux","g":{"R":[3,10],"B":[1,4]},"k":["cotes de bourg","bourg"]},
+{"n":"Blaye Côtes de Bordeaux","c":"FR","r":"Bordeaux","g":{"R":[3,10],"B":[1,4]},"k":["blaye cotes de bordeaux","blaye","cotes de blaye"]},
+{"n":"Castillon Côtes de Bordeaux","c":"FR","r":"Bordeaux","g":{"R":[4,12]},"k":["castillon cotes de bordeaux","castillon"]},
+{"n":"Francs Côtes de Bordeaux","c":"FR","r":"Bordeaux","g":{"R":[3,10],"B":[1,4]},"k":["francs cotes de bordeaux"]},
+{"n":"Cadillac Côtes de Bordeaux","c":"FR","r":"Bordeaux","g":{"R":[3,10]},"k":["cadillac cotes de bordeaux","premieres cotes de bordeaux"]},
+{"n":"Sainte-Foy Côtes de Bordeaux","c":"FR","r":"Bordeaux","g":{"R":[3,8],"B":[1,4],"L":[3,10]},"k":["sainte foy cotes de bordeaux","sainte foy bordeaux"]},
+{"n":"Côtes de Bordeaux","c":"FR","r":"Bordeaux","g":{"R":[3,10]},"k":["cotes de bordeaux"]},
+{"n":"Entre-Deux-Mers","c":"FR","r":"Bordeaux","g":{"B":[0,3]},"k":["entre deux mers"]},
+{"n":"Graves de Vayres","c":"FR","r":"Bordeaux","g":{"R":[3,8],"B":[1,3]},"k":["graves de vayres"]},
+{"n":"Sauternes","c":"FR","r":"Bordeaux","g":{"L":[8,40]},"k":["sauternes"]},
+{"n":"Barsac","c":"FR","r":"Bordeaux","g":{"L":[8,35]},"k":["barsac"]},
+{"n":"Cérons","c":"FR","r":"Bordeaux","g":{"L":[5,20]},"k":["cerons"]},
+{"n":"Loupiac","c":"FR","r":"Bordeaux","g":{"L":[4,20]},"k":["loupiac"]},
+{"n":"Cadillac","c":"FR","r":"Bordeaux","g":{"L":[4,15]},"k":["cadillac"]},
+{"n":"Sainte-Croix-du-Mont","c":"FR","r":"Bordeaux","g":{"L":[4,20]},"k":["sainte croix du mont"]},
+{"n":"Bordeaux Haut-Benauge","c":"FR","r":"Bordeaux","g":{"B":[1,3],"L":[3,8]},"k":["bordeaux haut benauge"]},
+{"n":"Côtes de Bordeaux Saint-Macaire","c":"FR","r":"Bordeaux","g":{"B":[1,3],"L":[3,10]},"k":["cotes de bordeaux saint macaire"]},
+{"n":"Bergerac","c":"FR","r":"Sud-Ouest","g":{"R":[2,6],"B":[1,3],"Ro":[0,2]},"k":["bergerac"]},
+{"n":"Côtes de Bergerac","c":"FR","r":"Sud-Ouest","g":{"R":[3,8],"L":[3,10]},"k":["cotes de bergerac"]},
+{"n":"Pécharmant","c":"FR","r":"Sud-Ouest","g":{"R":[4,12]},"k":["pecharmant"]},
+{"n":"Montravel","c":"FR","r":"Sud-Ouest","g":{"R":[3,8],"B":[1,5]},"k":["montravel"]},
+{"n":"Côtes de Montravel","c":"FR","r":"Sud-Ouest","g":{"L":[3,12]},"k":["cotes de montravel"]},
+{"n":"Haut-Montravel","c":"FR","r":"Sud-Ouest","g":{"L":[4,15]},"k":["haut montravel"]},
+{"n":"Monbazillac","c":"FR","r":"Sud-Ouest","g":{"L":[4,20]},"k":["monbazillac"]},
+{"n":"Saussignac","c":"FR","r":"Sud-Ouest","g":{"L":[4,20]},"k":["saussignac"]},
+{"n":"Rosette","c":"FR","r":"Sud-Ouest","g":{"L":[3,10]},"k":["rosette"]},
+{"n":"Côtes de Duras","c":"FR","r":"Sud-Ouest","g":{"R":[2,6],"B":[1,3],"Ro":[0,2],"L":[2,8]},"k":["cotes de duras","duras"]},
+{"n":"Côtes du Marmandais","c":"FR","r":"Sud-Ouest","g":{"R":[2,6],"Ro":[0,2]},"k":["cotes du marmandais"]},
+{"n":"Buzet","c":"FR","r":"Sud-Ouest","g":{"R":[3,8],"B":[1,3],"Ro":[0,2]},"k":["buzet"]},
+{"n":"Cahors","c":"FR","r":"Sud-Ouest","g":{"R":[5,20]},"k":["cahors"]},
+{"n":"Madiran","c":"FR","r":"Sud-Ouest","g":{"R":[6,20]},"k":["madiran"]},
+{"n":"Pacherenc du Vic-Bilh","c":"FR","r":"Sud-Ouest","g":{"B":[1,5],"L":[4,15]},"k":["pacherenc du vic bilh"]},
+{"n":"Saint-Mont","c":"FR","r":"Sud-Ouest","g":{"R":[3,10],"B":[1,4],"Ro":[0,2]},"k":["saint mont"]},
+{"n":"Tursan","c":"FR","r":"Sud-Ouest","g":{"R":[2,6],"B":[1,4],"Ro":[0,2]},"k":["tursan"]},
+{"n":"Béarn","c":"FR","r":"Sud-Ouest","g":{"R":[2,8],"B":[1,3],"Ro":[0,2]},"k":["bearn"]},
+{"n":"Jurançon","c":"FR","r":"Sud-Ouest","g":{"L":[4,20]},"k":["jurancon"]},
+{"n":"Jurançon sec","c":"FR","r":"Sud-Ouest","g":{"B":[2,8]},"k":["jurancon sec"]},
+{"n":"Irouléguy","c":"FR","r":"Sud-Ouest","g":{"R":[4,12],"B":[2,6],"Ro":[0,2]},"k":["irouleguy"]},
+{"n":"Gaillac","c":"FR","r":"Sud-Ouest","g":{"R":[2,8],"B":[1,4],"Ro":[0,2],"L":[3,12],"E":[1,4]},"k":["gaillac"]},
+{"n":"Gaillac Premières Côtes","c":"FR","r":"Sud-Ouest","g":{"B":[1,4]},"k":["gaillac premieres cotes"]},
+{"n":"Fronton","c":"FR","r":"Sud-Ouest","g":{"R":[2,6],"Ro":[0,2]},"k":["fronton"]},
+{"n":"Marcillac","c":"FR","r":"Sud-Ouest","g":{"R":[2,8]},"k":["marcillac"]},
+{"n":"Côtes de Millau","c":"FR","r":"Sud-Ouest","g":{"R":[2,5],"B":[1,3],"Ro":[0,2]},"k":["cotes de millau"]},
+{"n":"Entraygues - Le Fel","c":"FR","r":"Sud-Ouest","g":{"R":[2,5],"B":[1,3]},"k":["entraygues le fel","entraygues"]},
+{"n":"Estaing","c":"FR","r":"Sud-Ouest","g":{"R":[2,5],"B":[1,3]},"k":["estaing"]},
+{"n":"Coteaux du Quercy","c":"FR","r":"Sud-Ouest","g":{"R":[3,8],"Ro":[0,2]},"k":["coteaux du quercy"]},
+{"n":"Brulhois","c":"FR","r":"Sud-Ouest","g":{"R":[3,8]},"k":["brulhois"]},
+{"n":"Côtes de Gascogne","c":"FR","r":"Sud-Ouest","g":{"R":[1,4],"B":[0,2],"Ro":[0,2],"L":[1,4]},"k":["cotes de gascogne","cotes de gascogne igp","gascogne"]},
+{"n":"Comté Tolosan","c":"FR","r":"Sud-Ouest","g":{"R":[1,4],"B":[0,2],"Ro":[0,2]},"k":["comte tolosan"]},
+{"n":"Floc de Gascogne","c":"FR","r":"Sud-Ouest","g":{"L":[0,5]},"k":["floc de gascogne"]},
+{"n":"Bourgogne","c":"FR","r":"Bourgogne","g":{"R":[2,7],"B":[1,5],"Ro":[0,2]},"k":["bourgogne","bourgogne pinot noir","bourgogne chardonnay","coteaux bourguignons"]},
+{"n":"Bourgogne Aligoté","c":"FR","r":"Bourgogne","g":{"B":[0,4]},"k":["bourgogne aligote","aligote"]},
+{"n":"Bouzeron","c":"FR","r":"Bourgogne","g":{"B":[1,6]},"k":["bouzeron"]},
+{"n":"Bourgogne Passetoutgrain","c":"FR","r":"Bourgogne","g":{"R":[1,4]},"k":["bourgogne passetoutgrain","passetoutgrain"]},
+{"n":"Bourgogne Côte d'Or","c":"FR","r":"Bourgogne","g":{"R":[2,8],"B":[2,6]},"k":["bourgogne cote d or"]},
+{"n":"Bourgogne Hautes-Côtes de Nuits","c":"FR","r":"Bourgogne","g":{"R":[3,8],"B":[2,6]},"k":["bourgogne hautes cotes de nuits","hautes cotes de nuits"]},
+{"n":"Bourgogne Hautes-Côtes de Beaune","c":"FR","r":"Bourgogne","g":{"R":[3,8],"B":[2,6]},"k":["bourgogne hautes cotes de beaune","hautes cotes de beaune"]},
+{"n":"Bourgogne Tonnerre","c":"FR","r":"Bourgogne","g":{"B":[1,5]},"k":["bourgogne tonnerre"]},
+{"n":"Bourgogne Côte Chalonnaise","c":"FR","r":"Bourgogne","g":{"R":[2,6],"B":[1,5]},"k":["bourgogne cote chalonnaise"]},
+{"n":"Crémant de Bourgogne","c":"FR","r":"Bourgogne","g":{"E":[1,5]},"k":["cremant de bourgogne"]},
+{"n":"Mâcon","c":"FR","r":"Bourgogne","g":{"R":[1,4],"B":[1,4],"Ro":[0,2]},"k":["macon","macon villages","macon villages"]},
+{"n":"Viré-Clessé","c":"FR","r":"Bourgogne","g":{"B":[1,6]},"k":["vire clesse"]},
+{"n":"Pouilly-Fuissé","c":"FR","r":"Bourgogne","g":{"B":[2,10]},"k":["pouilly fuisse"]},
+{"n":"Pouilly-Loché","c":"FR","r":"Bourgogne","g":{"B":[1,6]},"k":["pouilly loche"]},
+{"n":"Pouilly-Vinzelles","c":"FR","r":"Bourgogne","g":{"B":[1,6]},"k":["pouilly vinzelles"]},
+{"n":"Saint-Véran","c":"FR","r":"Bourgogne","g":{"B":[1,6]},"k":["saint veran"]},
+{"n":"Chablis","c":"FR","r":"Bourgogne","g":{"B":[2,8]},"k":["chablis"]},
+{"n":"Petit Chablis","c":"FR","r":"Bourgogne","g":{"B":[0,3]},"k":["petit chablis"]},
+{"n":"Chablis Premier Cru","c":"FR","r":"Bourgogne","g":{"B":[3,12]},"k":["chablis premier cru","chablis 1er cru"]},
+{"n":"Chablis Grand Cru","c":"FR","r":"Bourgogne","g":{"B":[5,20]},"k":["chablis grand cru"]},
+{"n":"Irancy","c":"FR","r":"Bourgogne","g":{"R":[3,10]},"k":["irancy"]},
+{"n":"Saint-Bris","c":"FR","r":"Bourgogne","g":{"B":[0,3]},"k":["saint bris"]},
+{"n":"Vézelay","c":"FR","r":"Bourgogne","g":{"B":[1,4]},"k":["vezelay"]},
+{"n":"Marsannay","c":"FR","r":"Bourgogne","g":{"R":[3,10],"B":[2,6],"Ro":[0,3]},"k":["marsannay"]},
+{"n":"Fixin","c":"FR","r":"Bourgogne","g":{"R":[4,15]},"k":["fixin"]},
+{"n":"Gevrey-Chambertin","c":"FR","r":"Bourgogne","g":{"R":[5,20]},"k":["gevrey chambertin"]},
+{"n":"Chambertin","c":"FR","r":"Bourgogne","g":{"R":[8,30]},"k":["chambertin","chambertin clos de beze","chapelle chambertin","charmes chambertin","griotte chambertin","latricieres chambertin","mazis chambertin","mazoyeres chambertin","ruchottes chambertin"]},
+{"n":"Morey-Saint-Denis","c":"FR","r":"Bourgogne","g":{"R":[5,18],"B":[3,10]},"k":["morey saint denis"]},
+{"n":"Clos de la Roche","c":"FR","r":"Bourgogne","g":{"R":[8,25]},"k":["clos de la roche","clos saint denis","clos de tart","clos des lambrays"]},
+{"n":"Chambolle-Musigny","c":"FR","r":"Bourgogne","g":{"R":[5,18]},"k":["chambolle musigny"]},
+{"n":"Musigny","c":"FR","r":"Bourgogne","g":{"R":[8,30],"B":[5,20]},"k":["musigny","bonnes mares"]},
+{"n":"Vougeot","c":"FR","r":"Bourgogne","g":{"R":[5,15],"B":[3,10]},"k":["vougeot"]},
+{"n":"Clos de Vougeot","c":"FR","r":"Bourgogne","g":{"R":[7,25]},"k":["clos de vougeot","clos vougeot"]},
+{"n":"Vosne-Romanée","c":"FR","r":"Bourgogne","g":{"R":[5,20]},"k":["vosne romanee"]},
+{"n":"Flagey-Échezeaux","c":"FR","r":"Bourgogne","g":{"R":[5,18]},"k":["flagey echezeaux"]},
+{"n":"Échezeaux","c":"FR","r":"Bourgogne","g":{"R":[7,25]},"k":["echezeaux","grands echezeaux","echezeaux"]},
+{"n":"Romanée-Conti","c":"FR","r":"Bourgogne","g":{"R":[10,35]},"k":["romanee conti","la romanee","la tache","richebourg","romanee saint vivant","la grande rue"]},
+{"n":"Nuits-Saint-Georges","c":"FR","r":"Bourgogne","g":{"R":[5,18],"B":[3,10]},"k":["nuits saint georges"]},
+{"n":"Côte de Nuits-Villages","c":"FR","r":"Bourgogne","g":{"R":[3,10]},"k":["cote de nuits villages"]},
+{"n":"Ladoix","c":"FR","r":"Bourgogne","g":{"R":[3,12],"B":[2,8]},"k":["ladoix"]},
+{"n":"Aloxe-Corton","c":"FR","r":"Bourgogne","g":{"R":[4,15]},"k":["aloxe corton"]},
+{"n":"Pernand-Vergelesses","c":"FR","r":"Bourgogne","g":{"R":[3,12],"B":[2,10]},"k":["pernand vergelesses"]},
+{"n":"Corton","c":"FR","r":"Bourgogne","g":{"R":[7,25],"B":[5,15]},"k":["corton"]},
+{"n":"Corton-Charlemagne","c":"FR","r":"Bourgogne","g":{"B":[5,20]},"k":["corton charlemagne","charlemagne"]},
+{"n":"Savigny-lès-Beaune","c":"FR","r":"Bourgogne","g":{"R":[3,12],"B":[2,8]},"k":["savigny les beaune","savigny les beaune"]},
+{"n":"Chorey-lès-Beaune","c":"FR","r":"Bourgogne","g":{"R":[2,8]},"k":["chorey les beaune","chorey les beaune"]},
+{"n":"Beaune","c":"FR","r":"Bourgogne","g":{"R":[4,15],"B":[3,10]},"k":["beaune"]},
+{"n":"Côte de Beaune","c":"FR","r":"Bourgogne","g":{"R":[3,10],"B":[2,8]},"k":["cote de beaune"]},
+{"n":"Côte de Beaune-Villages","c":"FR","r":"Bourgogne","g":{"R":[3,10]},"k":["cote de beaune villages"]},
+{"n":"Pommard","c":"FR","r":"Bourgogne","g":{"R":[5,20]},"k":["pommard"]},
+{"n":"Volnay","c":"FR","r":"Bourgogne","g":{"R":[5,18]},"k":["volnay"]},
+{"n":"Monthélie","c":"FR","r":"Bourgogne","g":{"R":[3,12],"B":[2,8]},"k":["monthelie"]},
+{"n":"Auxey-Duresses","c":"FR","r":"Bourgogne","g":{"R":[3,10],"B":[2,8]},"k":["auxey duresses"]},
+{"n":"Saint-Romain","c":"FR","r":"Bourgogne","g":{"R":[3,10],"B":[2,8]},"k":["saint romain"]},
+{"n":"Meursault","c":"FR","r":"Bourgogne","g":{"R":[3,12],"B":[3,15]},"k":["meursault"]},
+{"n":"Blagny","c":"FR","r":"Bourgogne","g":{"R":[4,15]},"k":["blagny"]},
+{"n":"Puligny-Montrachet","c":"FR","r":"Bourgogne","g":{"R":[3,12],"B":[3,15]},"k":["puligny montrachet"]},
+{"n":"Chassagne-Montrachet","c":"FR","r":"Bourgogne","g":{"R":[4,15],"B":[3,15]},"k":["chassagne montrachet"]},
+{"n":"Montrachet","c":"FR","r":"Bourgogne","g":{"B":[7,30]},"k":["montrachet","batard montrachet","chevalier montrachet","bienvenues batard montrachet","criots batard montrachet","le montrachet"]},
+{"n":"Saint-Aubin","c":"FR","r":"Bourgogne","g":{"R":[3,10],"B":[2,10]},"k":["saint aubin"]},
+{"n":"Santenay","c":"FR","r":"Bourgogne","g":{"R":[3,12],"B":[2,8]},"k":["santenay"]},
+{"n":"Maranges","c":"FR","r":"Bourgogne","g":{"R":[3,10],"B":[2,6]},"k":["maranges"]},
+{"n":"Rully","c":"FR","r":"Bourgogne","g":{"R":[2,8],"B":[2,7]},"k":["rully"]},
+{"n":"Mercurey","c":"FR","r":"Bourgogne","g":{"R":[3,10],"B":[2,7]},"k":["mercurey"]},
+{"n":"Givry","c":"FR","r":"Bourgogne","g":{"R":[3,10],"B":[2,6]},"k":["givry"]},
+{"n":"Montagny","c":"FR","r":"Bourgogne","g":{"B":[2,7]},"k":["montagny"]},
+{"n":"Beaujolais","c":"FR","r":"Beaujolais","g":{"R":[0,3],"B":[0,3],"Ro":[0,2]},"k":["beaujolais"]},
+{"n":"Beaujolais Nouveau","c":"FR","r":"Beaujolais","g":{"R":[0,1]},"k":["beaujolais nouveau","beaujolais primeur","beaujolais villages nouveau"]},
+{"n":"Beaujolais-Villages","c":"FR","r":"Beaujolais","g":{"R":[1,4]},"k":["beaujolais villages"]},
+{"n":"Brouilly","c":"FR","r":"Beaujolais","g":{"R":[1,5]},"k":["brouilly"]},
+{"n":"Côte de Brouilly","c":"FR","r":"Beaujolais","g":{"R":[2,7]},"k":["cote de brouilly"]},
+{"n":"Chénas","c":"FR","r":"Beaujolais","g":{"R":[2,8]},"k":["chenas"]},
+{"n":"Chiroubles","c":"FR","r":"Beaujolais","g":{"R":[1,4]},"k":["chiroubles"]},
+{"n":"Fleurie","c":"FR","r":"Beaujolais","g":{"R":[2,7]},"k":["fleurie"]},
+{"n":"Juliénas","c":"FR","r":"Beaujolais","g":{"R":[2,8]},"k":["julienas"]},
+{"n":"Morgon","c":"FR","r":"Beaujolais","g":{"R":[3,10]},"k":["morgon"]},
+{"n":"Moulin-à-Vent","c":"FR","r":"Beaujolais","g":{"R":[3,12]},"k":["moulin a vent"]},
+{"n":"Régnié","c":"FR","r":"Beaujolais","g":{"R":[1,5]},"k":["regnie"]},
+{"n":"Saint-Amour","c":"FR","r":"Beaujolais","g":{"R":[1,5]},"k":["saint amour"]},
+{"n":"Coteaux du Lyonnais","c":"FR","r":"Beaujolais","g":{"R":[1,3],"B":[0,2],"Ro":[0,2]},"k":["coteaux du lyonnais"]},
+{"n":"Champagne","c":"FR","r":"Champagne","g":{"E":[1,6],"Ro":[0,3]},"k":["champagne","champagne brut","champagne non millesime"]},
+{"n":"Champagne millésimé","c":"FR","r":"Champagne","g":{"E":[5,20]},"k":["champagne millesime"]},
+{"n":"Coteaux Champenois","c":"FR","r":"Champagne","g":{"R":[2,8],"B":[2,8]},"k":["coteaux champenois"]},
+{"n":"Rosé des Riceys","c":"FR","r":"Champagne","g":{"Ro":[2,8]},"k":["rose des riceys"]},
+{"n":"Alsace","c":"FR","r":"Alsace","g":{"R":[1,5],"B":[1,6],"Ro":[0,2]},"k":["alsace","vin d alsace","alsace riesling","alsace gewurztraminer","alsace pinot gris","alsace sylvaner","alsace pinot blanc","alsace muscat","alsace pinot noir","edelzwicker"]},
+{"n":"Alsace Grand Cru","c":"FR","r":"Alsace","g":{"B":[4,15]},"k":["alsace grand cru"]},
+{"n":"Alsace Vendanges Tardives","c":"FR","r":"Alsace","g":{"L":[5,25]},"k":["alsace vendanges tardives","vendanges tardives"]},
+{"n":"Alsace Sélection de Grains Nobles","c":"FR","r":"Alsace","g":{"L":[8,40]},"k":["alsace selection de grains nobles","selection de grains nobles","sgn"]},
+{"n":"Crémant d'Alsace","c":"FR","r":"Alsace","g":{"E":[1,5]},"k":["cremant d alsace"]},
+{"n":"Muscadet","c":"FR","r":"Loire","g":{"B":[0,3]},"k":["muscadet"]},
+{"n":"Muscadet Sèvre et Maine","c":"FR","r":"Loire","g":{"B":[1,6]},"k":["muscadet sevre et maine","muscadet sevre et maine sur lie"]},
+{"n":"Muscadet Coteaux de la Loire","c":"FR","r":"Loire","g":{"B":[0,4]},"k":["muscadet coteaux de la loire"]},
+{"n":"Muscadet Côtes de Grandlieu","c":"FR","r":"Loire","g":{"B":[0,4]},"k":["muscadet cotes de grandlieu"]},
+{"n":"Gros Plant du Pays Nantais","c":"FR","r":"Loire","g":{"B":[0,2]},"k":["gros plant du pays nantais","gros plant"]},
+{"n":"Fiefs Vendéens","c":"FR","r":"Loire","g":{"R":[1,4],"B":[0,3],"Ro":[0,2]},"k":["fiefs vendeens"]},
+{"n":"Anjou","c":"FR","r":"Loire","g":{"R":[1,5],"B":[1,6],"Ro":[0,2]},"k":["anjou"]},
+{"n":"Anjou Villages","c":"FR","r":"Loire","g":{"R":[3,10]},"k":["anjou villages"]},
+{"n":"Anjou Villages Brissac","c":"FR","r":"Loire","g":{"R":[3,10]},"k":["anjou villages brissac"]},
+{"n":"Anjou Gamay","c":"FR","r":"Loire","g":{"R":[0,3]},"k":["anjou gamay"]},
+{"n":"Rosé d'Anjou","c":"FR","r":"Loire","g":{"Ro":[0,2]},"k":["rose d anjou"]},
+{"n":"Cabernet d'Anjou","c":"FR","r":"Loire","g":{"Ro":[0,3]},"k":["cabernet d anjou"]},
+{"n":"Rosé de Loire","c":"FR","r":"Loire","g":{"Ro":[0,2]},"k":["rose de loire"]},
+{"n":"Crémant de Loire","c":"FR","r":"Loire","g":{"E":[1,5]},"k":["cremant de loire"]},
+{"n":"Saumur","c":"FR","r":"Loire","g":{"R":[2,8],"B":[1,6],"E":[1,4]},"k":["saumur","saumur mousseux","saumur brut"]},
+{"n":"Saumur-Champigny","c":"FR","r":"Loire","g":{"R":[2,10]},"k":["saumur champigny"]},
+{"n":"Saumur Puy-Notre-Dame","c":"FR","r":"Loire","g":{"R":[3,10]},"k":["saumur puy notre dame"]},
+{"n":"Savennières","c":"FR","r":"Loire","g":{"B":[4,20]},"k":["savennieres","savennieres roche aux moines","coulee de serrant"]},
+{"n":"Coteaux du Layon","c":"FR","r":"Loire","g":{"L":[4,20]},"k":["coteaux du layon"]},
+{"n":"Quarts de Chaume","c":"FR","r":"Loire","g":{"L":[6,30]},"k":["quarts de chaume"]},
+{"n":"Bonnezeaux","c":"FR","r":"Loire","g":{"L":[6,30]},"k":["bonnezeaux"]},
+{"n":"Coteaux de l'Aubance","c":"FR","r":"Loire","g":{"L":[4,15]},"k":["coteaux de l aubance"]},
+{"n":"Coteaux de Saumur","c":"FR","r":"Loire","g":{"L":[4,15]},"k":["coteaux de saumur"]},
+{"n":"Chaume","c":"FR","r":"Loire","g":{"L":[5,20]},"k":["chaume"]},
+{"n":"Touraine","c":"FR","r":"Loire","g":{"R":[1,5],"B":[1,4],"Ro":[0,2],"E":[1,4]},"k":["touraine"]},
+{"n":"Touraine Amboise","c":"FR","r":"Loire","g":{"R":[2,6],"B":[1,5]},"k":["touraine amboise"]},
+{"n":"Touraine Azay-le-Rideau","c":"FR","r":"Loire","g":{"B":[1,5],"Ro":[0,2]},"k":["touraine azay le rideau"]},
+{"n":"Touraine Chenonceaux","c":"FR","r":"Loire","g":{"R":[2,8],"B":[1,6]},"k":["touraine chenonceaux"]},
+{"n":"Touraine Mesland","c":"FR","r":"Loire","g":{"R":[1,5],"B":[1,4]},"k":["touraine mesland"]},
+{"n":"Touraine Oisly","c":"FR","r":"Loire","g":{"B":[1,5]},"k":["touraine oisly"]},
+{"n":"Chinon","c":"FR","r":"Loire","g":{"R":[3,12],"B":[2,8],"Ro":[0,2]},"k":["chinon"]},
+{"n":"Bourgueil","c":"FR","r":"Loire","g":{"R":[3,12],"Ro":[0,2]},"k":["bourgueil"]},
+{"n":"Saint-Nicolas-de-Bourgueil","c":"FR","r":"Loire","g":{"R":[2,10],"Ro":[0,2]},"k":["saint nicolas de bourgueil"]},
+{"n":"Vouvray","c":"FR","r":"Loire","g":{"B":[2,15],"L":[5,40],"E":[2,8]},"k":["vouvray"]},
+{"n":"Montlouis-sur-Loire","c":"FR","r":"Loire","g":{"B":[2,12],"L":[5,30],"E":[2,6]},"k":["montlouis sur loire","montlouis"]},
+{"n":"Jasnières","c":"FR","r":"Loire","g":{"B":[3,15]},"k":["jasnieres"]},
+{"n":"Coteaux du Loir","c":"FR","r":"Loire","g":{"R":[2,6],"B":[2,10]},"k":["coteaux du loir"]},
+{"n":"Cheverny","c":"FR","r":"Loire","g":{"R":[1,5],"B":[1,4],"Ro":[0,2]},"k":["cheverny"]},
+{"n":"Cour-Cheverny","c":"FR","r":"Loire","g":{"B":[2,10]},"k":["cour cheverny"]},
+{"n":"Valençay","c":"FR","r":"Loire","g":{"R":[1,4],"B":[0,3]},"k":["valencay"]},
+{"n":"Orléans","c":"FR","r":"Loire","g":{"R":[1,4],"B":[0,3],"Ro":[0,2]},"k":["orleans"]},
+{"n":"Sancerre","c":"FR","r":"Loire","g":{"R":[2,8],"B":[1,6],"Ro":[0,2]},"k":["sancerre"]},
+{"n":"Pouilly-Fumé","c":"FR","r":"Loire","g":{"B":[1,8]},"k":["pouilly fume","blanc fume de pouilly"]},
+{"n":"Pouilly-sur-Loire","c":"FR","r":"Loire","g":{"B":[0,3]},"k":["pouilly sur loire"]},
+{"n":"Menetou-Salon","c":"FR","r":"Loire","g":{"R":[2,6],"B":[1,5],"Ro":[0,2]},"k":["menetou salon"]},
+{"n":"Quincy","c":"FR","r":"Loire","g":{"B":[1,4]},"k":["quincy"]},
+{"n":"Reuilly","c":"FR","r":"Loire","g":{"R":[1,5],"B":[1,4],"Ro":[0,2]},"k":["reuilly"]},
+{"n":"Coteaux du Giennois","c":"FR","r":"Loire","g":{"R":[1,4],"B":[1,4],"Ro":[0,2]},"k":["coteaux du giennois"]},
+{"n":"Châteaumeillant","c":"FR","r":"Loire","g":{"R":[1,5],"Ro":[0,2]},"k":["chateaumeillant"]},
+{"n":"Saint-Pourçain","c":"FR","r":"Loire","g":{"R":[1,5],"B":[1,4],"Ro":[0,2]},"k":["saint pourcain"]},
+{"n":"Côte Roannaise","c":"FR","r":"Loire","g":{"R":[1,5],"Ro":[0,2]},"k":["cote roannaise"]},
+{"n":"Côtes du Forez","c":"FR","r":"Loire","g":{"R":[1,4],"Ro":[0,2]},"k":["cotes du forez"]},
+{"n":"Côtes d'Auvergne","c":"FR","r":"Loire","g":{"R":[1,5],"B":[1,3],"Ro":[0,2]},"k":["cotes d auvergne"]},
+{"n":"Haut-Poitou","c":"FR","r":"Loire","g":{"R":[1,4],"B":[0,3]},"k":["haut poitou"]},
+{"n":"Val de Loire","c":"FR","r":"Loire","g":{"R":[0,3],"B":[0,3],"Ro":[0,2]},"k":["val de loire","igp val de loire","jardin de la france"]},
+{"n":"Côte-Rôtie","c":"FR","r":"Rhône","g":{"R":[6,25]},"k":["cote rotie","cote rotie"]},
+{"n":"Condrieu","c":"FR","r":"Rhône","g":{"B":[1,6]},"k":["condrieu"]},
+{"n":"Château-Grillet","c":"FR","r":"Rhône","g":{"B":[4,15]},"k":["chateau grillet"]},
+{"n":"Saint-Joseph","c":"FR","r":"Rhône","g":{"R":[3,12],"B":[2,8]},"k":["saint joseph"]},
+{"n":"Crozes-Hermitage","c":"FR","r":"Rhône","g":{"R":[2,10],"B":[1,6]},"k":["crozes hermitage"]},
+{"n":"Hermitage","c":"FR","r":"Rhône","g":{"R":[8,30],"B":[5,25],"L":[10,50]},"k":["hermitage","ermitage","vin de paille hermitage"]},
+{"n":"Cornas","c":"FR","r":"Rhône","g":{"R":[6,25]},"k":["cornas"]},
+{"n":"Saint-Péray","c":"FR","r":"Rhône","g":{"B":[1,8],"E":[1,5]},"k":["saint peray"]},
+{"n":"Collines Rhodaniennes","c":"FR","r":"Rhône","g":{"R":[1,5],"B":[1,3]},"k":["collines rhodaniennes"]},
+{"n":"Clairette de Die","c":"FR","r":"Rhône","g":{"E":[0,2]},"k":["clairette de die"]},
+{"n":"Crémant de Die","c":"FR","r":"Rhône","g":{"E":[1,4]},"k":["cremant de die"]},
+{"n":"Châtillon-en-Diois","c":"FR","r":"Rhône","g":{"R":[1,4],"B":[1,3]},"k":["chatillon en diois"]},
+{"n":"Côtes du Rhône","c":"FR","r":"Rhône","g":{"R":[1,6],"B":[0,3],"Ro":[0,2]},"k":["cotes du rhone"]},
+{"n":"Côtes du Rhône Villages","c":"FR","r":"Rhône","g":{"R":[2,8],"B":[1,4],"Ro":[0,2]},"k":["cotes du rhone villages","cotes du rhone villages","plan de dieu","massif d uchaux","seguret","sablet","valreas","visan","cairanne villages","signargues","laudun","chusclan","saint gervais","roaix","rochegude","rousset les vignes","saint maurice","saint pantaleon les vignes","puymeras","gadagne","sainte cecile","suze la rousse","vaison la romaine","nyons"]},
+{"n":"Châteauneuf-du-Pape","c":"FR","r":"Rhône","g":{"R":[5,20],"B":[2,10]},"k":["chateauneuf du pape","chateauneuf du pape"]},
+{"n":"Gigondas","c":"FR","r":"Rhône","g":{"R":[4,15],"Ro":[0,2]},"k":["gigondas"]},
+{"n":"Vacqueyras","c":"FR","r":"Rhône","g":{"R":[3,12],"B":[1,5],"Ro":[0,2]},"k":["vacqueyras"]},
+{"n":"Rasteau","c":"FR","r":"Rhône","g":{"R":[3,12],"L":[3,20]},"k":["rasteau"]},
+{"n":"Cairanne","c":"FR","r":"Rhône","g":{"R":[3,10],"B":[1,5]},"k":["cairanne"]},
+{"n":"Vinsobres","c":"FR","r":"Rhône","g":{"R":[3,10]},"k":["vinsobres"]},
+{"n":"Beaumes-de-Venise","c":"FR","r":"Rhône","g":{"R":[3,10]},"k":["beaumes de venise"]},
+{"n":"Muscat de Beaumes-de-Venise","c":"FR","r":"Rhône","g":{"L":[1,6]},"k":["muscat de beaumes de venise"]},
+{"n":"Lirac","c":"FR","r":"Rhône","g":{"R":[3,10],"B":[1,5],"Ro":[0,2]},"k":["lirac"]},
+{"n":"Tavel","c":"FR","r":"Rhône","g":{"Ro":[1,4]},"k":["tavel"]},
+{"n":"Ventoux","c":"FR","r":"Rhône","g":{"R":[1,5],"B":[0,3],"Ro":[0,2]},"k":["ventoux","cotes du ventoux"]},
+{"n":"Luberon","c":"FR","r":"Rhône","g":{"R":[1,5],"B":[0,3],"Ro":[0,2]},"k":["luberon","cotes du luberon"]},
+{"n":"Grignan-les-Adhémar","c":"FR","r":"Rhône","g":{"R":[1,4],"B":[0,3],"Ro":[0,2]},"k":["grignan les adhemar","coteaux du tricastin"]},
+{"n":"Costières de Nîmes","c":"FR","r":"Rhône","g":{"R":[2,7],"B":[1,3],"Ro":[0,2]},"k":["costieres de nimes"]},
+{"n":"Duché d'Uzès","c":"FR","r":"Rhône","g":{"R":[1,5],"B":[1,3],"Ro":[0,2]},"k":["duche d uzes"]},
+{"n":"Côtes du Vivarais","c":"FR","r":"Rhône","g":{"R":[1,4],"B":[0,3],"Ro":[0,2]},"k":["cotes du vivarais"]},
+{"n":"Clairette de Bellegarde","c":"FR","r":"Rhône","g":{"B":[0,2]},"k":["clairette de bellegarde"]},
+{"n":"Côtes de Provence","c":"FR","r":"Provence","g":{"R":[2,7],"B":[1,3],"Ro":[0,2]},"k":["cotes de provence","cotes de provence sainte victoire","cotes de provence la londe","cotes de provence frejus","cotes de provence pierrefeu","cotes de provence notre dame des anges"]},
+{"n":"Coteaux d'Aix-en-Provence","c":"FR","r":"Provence","g":{"R":[2,7],"B":[1,3],"Ro":[0,2]},"k":["coteaux d aix en provence"]},
+{"n":"Coteaux Varois en Provence","c":"FR","r":"Provence","g":{"R":[2,6],"B":[1,3],"Ro":[0,2]},"k":["coteaux varois en provence","coteaux varois"]},
+{"n":"Les Baux-de-Provence","c":"FR","r":"Provence","g":{"R":[4,12],"B":[2,6],"Ro":[0,2]},"k":["les baux de provence","baux de provence"]},
+{"n":"Bandol","c":"FR","r":"Provence","g":{"R":[6,20],"B":[2,6],"Ro":[1,4]},"k":["bandol"]},
+{"n":"Cassis","c":"FR","r":"Provence","g":{"B":[1,5],"Ro":[0,2]},"k":["cassis"]},
+{"n":"Bellet","c":"FR","r":"Provence","g":{"R":[3,10],"B":[2,8],"Ro":[0,3]},"k":["bellet"]},
+{"n":"Palette","c":"FR","r":"Provence","g":{"R":[5,20],"B":[3,15],"Ro":[1,5]},"k":["palette"]},
+{"n":"Pierrevert","c":"FR","r":"Provence","g":{"R":[1,4],"B":[0,3],"Ro":[0,2]},"k":["pierrevert"]},
+{"n":"Méditerranée","c":"FR","r":"Provence","g":{"R":[0,3],"B":[0,2],"Ro":[0,2]},"k":["mediterranee","igp mediterranee"]},
+{"n":"Corse","c":"FR","r":"Corse","g":{"R":[1,5],"B":[0,3],"Ro":[0,2]},"k":["corse","vin de corse","corse calvi","corse sartene","corse figari","corse porto vecchio","coteaux du cap corse"]},
+{"n":"Patrimonio","c":"FR","r":"Corse","g":{"R":[3,12],"B":[1,6],"Ro":[0,2]},"k":["patrimonio"]},
+{"n":"Ajaccio","c":"FR","r":"Corse","g":{"R":[3,10],"B":[1,5],"Ro":[0,2]},"k":["ajaccio"]},
+{"n":"Muscat du Cap Corse","c":"FR","r":"Corse","g":{"L":[1,8]},"k":["muscat du cap corse"]},
+{"n":"Île de Beauté","c":"FR","r":"Corse","g":{"R":[0,3],"B":[0,2],"Ro":[0,2]},"k":["ile de beaute","igp ile de beaute"]},
+{"n":"Languedoc","c":"FR","r":"Languedoc","g":{"R":[1,6],"B":[0,3],"Ro":[0,2]},"k":["languedoc","coteaux du languedoc","languedoc gres de montpellier","languedoc pezenas","languedoc cabrieres","languedoc la mejanelle","languedoc saint saturnin","languedoc montpeyroux","languedoc quatourze","languedoc saint drezery","languedoc saint georges d orques","languedoc sommieres"]},
+{"n":"Pic Saint-Loup","c":"FR","r":"Languedoc","g":{"R":[3,12]},"k":["pic saint loup","pic saint loup"]},
+{"n":"Terrasses du Larzac","c":"FR","r":"Languedoc","g":{"R":[3,12]},"k":["terrasses du larzac"]},
+{"n":"La Clape","c":"FR","r":"Languedoc","g":{"R":[3,10],"B":[2,8]},"k":["la clape"]},
+{"n":"Picpoul de Pinet","c":"FR","r":"Languedoc","g":{"B":[0,3]},"k":["picpoul de pinet","picpoul de pinet"]},
+{"n":"Saint-Chinian","c":"FR","r":"Languedoc","g":{"R":[3,10],"B":[1,4],"Ro":[0,2]},"k":["saint chinian","saint chinian berlou","saint chinian roquebrun"]},
+{"n":"Faugères","c":"FR","r":"Languedoc","g":{"R":[3,12],"B":[1,4],"Ro":[0,2]},"k":["faugeres"]},
+{"n":"Minervois","c":"FR","r":"Languedoc","g":{"R":[2,8],"B":[1,3],"Ro":[0,2]},"k":["minervois"]},
+{"n":"Minervois-La Livinière","c":"FR","r":"Languedoc","g":{"R":[4,12]},"k":["minervois la liviniere","la liviniere"]},
+{"n":"Corbières","c":"FR","r":"Languedoc","g":{"R":[2,8],"B":[1,3],"Ro":[0,2]},"k":["corbieres"]},
+{"n":"Corbières-Boutenac","c":"FR","r":"Languedoc","g":{"R":[4,12]},"k":["corbieres boutenac","boutenac"]},
+{"n":"Fitou","c":"FR","r":"Languedoc","g":{"R":[3,10]},"k":["fitou"]},
+{"n":"Cabardès","c":"FR","r":"Languedoc","g":{"R":[2,7],"Ro":[0,2]},"k":["cabardes"]},
+{"n":"Malepère","c":"FR","r":"Languedoc","g":{"R":[2,7],"Ro":[0,2]},"k":["malepere"]},
+{"n":"Limoux","c":"FR","r":"Languedoc","g":{"R":[2,7],"B":[1,6]},"k":["limoux"]},
+{"n":"Blanquette de Limoux","c":"FR","r":"Languedoc","g":{"E":[0,3]},"k":["blanquette de limoux","blanquette"]},
+{"n":"Crémant de Limoux","c":"FR","r":"Languedoc","g":{"E":[1,4]},"k":["cremant de limoux"]},
+{"n":"Clairette du Languedoc","c":"FR","r":"Languedoc","g":{"B":[0,3],"L":[2,10]},"k":["clairette du languedoc"]},
+{"n":"Muscat de Frontignan","c":"FR","r":"Languedoc","g":{"L":[1,8]},"k":["muscat de frontignan","frontignan"]},
+{"n":"Muscat de Lunel","c":"FR","r":"Languedoc","g":{"L":[1,6]},"k":["muscat de lunel"]},
+{"n":"Muscat de Mireval","c":"FR","r":"Languedoc","g":{"L":[1,6]},"k":["muscat de mireval"]},
+{"n":"Muscat de Saint-Jean-de-Minervois","c":"FR","r":"Languedoc","g":{"L":[1,6]},"k":["muscat de saint jean de minervois"]},
+{"n":"Pays d'Oc","c":"FR","r":"Languedoc","g":{"R":[0,4],"B":[0,2],"Ro":[0,2]},"k":["pays d oc","igp pays d oc","pays d herault","cevennes","pays cathare","aude","herault","gard"]},
+{"n":"Roussillon","c":"FR","r":"Roussillon","g":{"R":[1,5],"B":[0,3],"Ro":[0,2]},"k":["roussillon","cotes du roussillon"]},
+{"n":"Côtes du Roussillon Villages","c":"FR","r":"Roussillon","g":{"R":[3,10]},"k":["cotes du roussillon villages","caramany","latour de france","lesquerde","tautavel","les aspres"]},
+{"n":"Collioure","c":"FR","r":"Roussillon","g":{"R":[3,10],"B":[1,5],"Ro":[0,2]},"k":["collioure"]},
+{"n":"Maury sec","c":"FR","r":"Roussillon","g":{"R":[3,12]},"k":["maury sec"]},
+{"n":"Maury","c":"FR","r":"Roussillon","g":{"L":[5,40]},"k":["maury"]},
+{"n":"Banyuls","c":"FR","r":"Roussillon","g":{"L":[3,30]},"k":["banyuls"]},
+{"n":"Banyuls Grand Cru","c":"FR","r":"Roussillon","g":{"L":[8,50]},"k":["banyuls grand cru"]},
+{"n":"Rivesaltes","c":"FR","r":"Roussillon","g":{"L":[5,40]},"k":["rivesaltes","rivesaltes ambre","rivesaltes tuile","rivesaltes hors d age"]},
+{"n":"Muscat de Rivesaltes","c":"FR","r":"Roussillon","g":{"L":[1,6]},"k":["muscat de rivesaltes"]},
+{"n":"Côtes Catalanes","c":"FR","r":"Roussillon","g":{"R":[1,5],"B":[0,3],"Ro":[0,2]},"k":["cotes catalanes","igp cotes catalanes"]},
+{"n":"Côtes du Jura","c":"FR","r":"Jura","g":{"R":[2,8],"B":[2,12],"Ro":[0,3]},"k":["cotes du jura"]},
+{"n":"Arbois","c":"FR","r":"Jura","g":{"R":[2,10],"B":[3,15]},"k":["arbois","arbois pupillin"]},
+{"n":"Château-Chalon","c":"FR","r":"Jura","g":{"B":[10,60]},"k":["chateau chalon"]},
+{"n":"L'Étoile","c":"FR","r":"Jura","g":{"B":[3,15]},"k":["l etoile","l etoile"]},
+{"n":"Vin jaune","c":"FR","r":"Jura","g":{"B":[10,50]},"k":["vin jaune","arbois vin jaune","cotes du jura vin jaune","l etoile vin jaune"]},
+{"n":"Vin de paille","c":"FR","r":"Jura","g":{"L":[8,40]},"k":["vin de paille","arbois vin de paille","cotes du jura vin de paille"]},
+{"n":"Macvin du Jura","c":"FR","r":"Jura","g":{"L":[1,10]},"k":["macvin du jura","macvin"]},
+{"n":"Crémant du Jura","c":"FR","r":"Jura","g":{"E":[1,5]},"k":["cremant du jura"]},
+{"n":"Savoie","c":"FR","r":"Savoie","g":{"R":[1,6],"B":[0,4],"Ro":[0,2],"E":[1,3]},"k":["savoie","vin de savoie","apremont","abymes","chignin","jongieux","cruet","arbin","saint jean de la porte","montmelian","ripaille","marignan","marin","crepy","ayze"]},
+{"n":"Chignin-Bergeron","c":"FR","r":"Savoie","g":{"B":[1,8]},"k":["chignin bergeron","bergeron"]},
+{"n":"Roussette de Savoie","c":"FR","r":"Savoie","g":{"B":[1,6]},"k":["roussette de savoie","roussette","altesse"]},
+{"n":"Seyssel","c":"FR","r":"Savoie","g":{"B":[1,4],"E":[1,4]},"k":["seyssel"]},
+{"n":"Crémant de Savoie","c":"FR","r":"Savoie","g":{"E":[1,4]},"k":["cremant de savoie"]},
+{"n":"Bugey","c":"FR","r":"Bugey","g":{"R":[1,5],"B":[0,3],"Ro":[0,2],"E":[0,3]},"k":["bugey","vin du bugey","roussette du bugey","bugey manicle","bugey montagnieu"]},
+{"n":"Bugey Cerdon","c":"FR","r":"Bugey","g":{"E":[0,2]},"k":["bugey cerdon","cerdon"]},
+{"n":"Pineau des Charentes","c":"FR","r":"Charentes","g":{"L":[0,10]},"k":["pineau des charentes","pineau"]},
+{"n":"Charentais","c":"FR","r":"Charentes","g":{"R":[0,3],"B":[0,2],"Ro":[0,2]},"k":["charentais","igp charentais"]},
+{"n":"Val de Loire IGP","c":"FR","r":"Loire","g":{"R":[0,3],"B":[0,2]},"k":["val de loire igp"]},
+{"n":"Vin de France","c":"FR","r":"France","g":{"R":[0,4],"B":[0,3],"Ro":[0,2]},"k":["vin de france","vin de table","vdf"]},
+{"n":"Lorraine","c":"FR","r":"Lorraine","g":{"R":[1,3],"B":[0,3],"Ro":[0,2]},"k":["lorraine","cotes de toul","moselle"]},
+{"n":"Napa Valley","c":"US","r":"Californie","g":{"R":[4,20],"B":[1,6]},"k":["napa valley","napa","oakville","rutherford","stags leap district","howell mountain","mount veeder","spring mountain district","st helena","calistoga","atlas peak","diamond mountain district"]},
+{"n":"Sonoma","c":"US","r":"Californie","g":{"R":[3,12],"B":[1,6]},"k":["sonoma","sonoma county","sonoma coast","russian river valley","alexander valley","dry creek valley","sonoma valley","knights valley"]},
+{"n":"Santa Cruz Mountains","c":"US","r":"Californie","g":{"R":[5,20],"B":[2,10]},"k":["santa cruz mountains"]},
+{"n":"Paso Robles","c":"US","r":"Californie","g":{"R":[2,10]},"k":["paso robles"]},
+{"n":"Santa Barbara","c":"US","r":"Californie","g":{"R":[2,10],"B":[1,6]},"k":["santa barbara","santa rita hills","sta rita hills","santa maria valley","santa ynez valley"]},
+{"n":"Carneros","c":"US","r":"Californie","g":{"R":[2,8],"B":[1,5]},"k":["carneros","los carneros"]},
+{"n":"Anderson Valley","c":"US","r":"Californie","g":{"R":[2,8],"B":[1,5],"E":[1,6]},"k":["anderson valley","mendocino"]},
+{"n":"Lodi","c":"US","r":"Californie","g":{"R":[1,6]},"k":["lodi"]},
+{"n":"Californie","c":"US","r":"Californie","g":{"R":[1,8],"B":[0,4],"Ro":[0,2]},"k":["californie","california","central coast","north coast"]},
+{"n":"Willamette Valley","c":"US","r":"Oregon","g":{"R":[3,12],"B":[1,6]},"k":["willamette valley","oregon","dundee hills","eola amity hills","ribbon ridge","chehalem mountains"]},
+{"n":"Washington","c":"US","r":"Washington","g":{"R":[3,12],"B":[1,5]},"k":["washington","columbia valley","walla walla valley","red mountain","yakima valley","horse heaven hills"]},
+{"n":"New York","c":"US","r":"New York","g":{"R":[2,6],"B":[1,8]},"k":["new york","finger lakes","long island"]},
+{"n":"Canada","c":"CA","r":"Canada","g":{"R":[2,8],"B":[1,6],"L":[2,15]},"k":["canada","niagara peninsula","okanagan valley","icewine","ice wine"]},
+{"n":"Mendoza","c":"AR","r":"Mendoza","g":{"R":[2,10],"B":[0,3]},"k":["mendoza","lujan de cuyo","valle de uco","uco valley","malbec"]},
+{"n":"Salta","c":"AR","r":"Salta","g":{"R":[2,8],"B":[0,3]},"k":["salta","cafayate","torrontes"]},
+{"n":"Patagonie","c":"AR","r":"Patagonie","g":{"R":[2,8]},"k":["patagonie","patagonia","neuquen","rio negro"]},
+{"n":"Argentine","c":"AR","r":"Argentine","g":{"R":[1,8],"B":[0,3]},"k":["argentine","argentina"]},
+{"n":"Maipo","c":"CL","r":"Valle Central","g":{"R":[3,12]},"k":["maipo","maipo valley","alto maipo","valle del maipo"]},
+{"n":"Colchagua","c":"CL","r":"Valle Central","g":{"R":[2,10]},"k":["colchagua","apalta","cachapoal","rapel"]},
+{"n":"Casablanca","c":"CL","r":"Aconcagua","g":{"B":[0,3],"R":[1,5]},"k":["casablanca","san antonio","leyda"]},
+{"n":"Aconcagua","c":"CL","r":"Aconcagua","g":{"R":[3,12]},"k":["aconcagua"]},
+{"n":"Maule","c":"CL","r":"Valle Central","g":{"R":[2,8]},"k":["maule","itata","bio bio"]},
+{"n":"Chili","c":"CL","r":"Chili","g":{"R":[1,8],"B":[0,3]},"k":["chili","chile","valle central"]},
+{"n":"Uruguay","c":"UY","r":"Uruguay","g":{"R":[2,8]},"k":["uruguay","tannat","canelones"]},
+{"n":"Brésil","c":"BR","r":"Brésil","g":{"R":[1,5],"E":[0,3]},"k":["bresil","serra gaucha"]},
+{"n":"Barossa Valley","c":"AU","r":"Australie-Méridionale","g":{"R":[4,15]},"k":["barossa valley","barossa","eden valley"]},
+{"n":"McLaren Vale","c":"AU","r":"Australie-Méridionale","g":{"R":[3,12]},"k":["mclaren vale"]},
+{"n":"Coonawarra","c":"AU","r":"Australie-Méridionale","g":{"R":[4,15]},"k":["coonawarra"]},
+{"n":"Clare Valley","c":"AU","r":"Australie-Méridionale","g":{"B":[2,12],"R":[3,10]},"k":["clare valley"]},
+{"n":"Adelaide Hills","c":"AU","r":"Australie-Méridionale","g":{"B":[1,6],"R":[2,8]},"k":["adelaide hills"]},
+{"n":"Margaret River","c":"AU","r":"Australie-Occidentale","g":{"R":[4,15],"B":[2,8]},"k":["margaret river"]},
+{"n":"Hunter Valley","c":"AU","r":"Nouvelle-Galles du Sud","g":{"B":[4,20],"R":[3,12]},"k":["hunter valley","hunter semillon"]},
+{"n":"Yarra Valley","c":"AU","r":"Victoria","g":{"R":[2,10],"B":[2,8]},"k":["yarra valley","mornington peninsula","geelong"]},
+{"n":"Rutherglen","c":"AU","r":"Victoria","g":{"L":[0,30]},"k":["rutherglen","rutherglen muscat"]},
+{"n":"Tasmanie","c":"AU","r":"Tasmanie","g":{"R":[2,8],"B":[1,6],"E":[2,8]},"k":["tasmanie","tasmania"]},
+{"n":"Australie","c":"AU","r":"Australie","g":{"R":[1,8],"B":[0,4]},"k":["australie","australia","south eastern australia"]},
+{"n":"Marlborough","c":"NZ","r":"Marlborough","g":{"B":[0,3],"R":[2,8]},"k":["marlborough"]},
+{"n":"Central Otago","c":"NZ","r":"Otago","g":{"R":[2,10]},"k":["central otago"]},
+{"n":"Hawke's Bay","c":"NZ","r":"Hawke's Bay","g":{"R":[3,12],"B":[1,6]},"k":["hawke s bay","gimblett gravels"]},
+{"n":"Martinborough","c":"NZ","r":"Wairarapa","g":{"R":[3,10]},"k":["martinborough","wairarapa"]},
+{"n":"Nouvelle-Zélande","c":"NZ","r":"Nouvelle-Zélande","g":{"R":[1,8],"B":[0,4]},"k":["nouvelle zelande","new zealand"]},
+{"n":"Stellenbosch","c":"ZA","r":"Cap","g":{"R":[3,15],"B":[1,6]},"k":["stellenbosch"]},
+{"n":"Paarl","c":"ZA","r":"Cap","g":{"R":[2,10],"B":[1,5]},"k":["paarl","franschhoek"]},
+{"n":"Swartland","c":"ZA","r":"Cap","g":{"R":[2,10],"B":[2,8]},"k":["swartland"]},
+{"n":"Constantia","c":"ZA","r":"Cap","g":{"B":[1,6],"L":[5,30]},"k":["constantia","vin de constance"]},
+{"n":"Hemel-en-Aarde","c":"ZA","r":"Cap","g":{"R":[2,10],"B":[2,8]},"k":["hemel en aarde","walker bay","elgin"]},
+{"n":"Afrique du Sud","c":"ZA","r":"Afrique du Sud","g":{"R":[1,8],"B":[0,4],"E":[1,5]},"k":["afrique du sud","south africa","western cape","cap classique","methode cap classique"]},
+{"n":"Israël","c":"IL","r":"Israël","g":{"R":[2,10],"B":[0,4]},"k":["israel","golan heights","galilee"]},
+{"n":"Maroc","c":"MA","r":"Maroc","g":{"R":[1,6],"Ro":[0,2]},"k":["maroc","guerrouane","meknes"]},
+{"n":"Chine","c":"CN","r":"Chine","g":{"R":[2,8]},"k":["chine","ningxia"]},
+{"n":"Japon","c":"JP","r":"Japon","g":{"B":[0,4],"R":[1,6]},"k":["japon","koshu"]}
+]}
+</script>
+<script>
+// Tout le code est dans une IIFE : ses noms ne peuvent pas entrer en conflit avec ceux du SDK.
+(() => {
+    // ---------- Réglages ----------
+    const KEEP_RANGE = [10, 13];     // garde : de 10 à 13 °C
+    const CALC = 1;                  // à augmenter quand le calcul des températures change : l'ancien conseil est alors refait
+    const SHIFT = 5;                 // en °C : ce que « coûte » une bouteille à déplacer, dans le choix des températures
+    const MOVE_FROM = 3, MOVE_GAIN = 2.5;   // un déplacement n'est conseillé que si l'écart, en °C, est net et vraiment corrigé
+    const SOON = 0.25;               // en années : ce qui commence dans moins de 3 mois compte comme commencé
+    const FAR = 2;                   // un vin déjà buvable reste « à garder » si son apogée est à 2 ans ou plus
+    // L'apogée commence au quart de la garde, et au plus 3 ans après que le vin devient buvable ; il finit aux quatre cinquièmes.
+    // Réglé sur le tableau de maturité du magazine Vinum et sur 19 repères de marchands et de guides.
+    const PEAK = { start: 0.25, wait: 3, end: 0.8 };
+    // Grandes (+) et petites (-) années de 2000 à 2025, là où plusieurs cotations s'accordent. Un point : année normale, ou avis partagés.
+    const VINTAGES = {
+        "Bordeaux R": "+.-.-+.-.++-.-.++.+++-+.-.", "Bordeaux L": "-+..-...-.+.-...-.-.-.....",
+        "Bourgogne R": "--+.-+.-.++-.-.+...++-+.-.", "Bourgogne B": ".-+-.+....+-..+.....+.+...",
+        "Beaujolais": "....-+---+..-..+..+++-+.-.", "Champagne": ".-+-.-.-+..-....--+++-+.-.",
+        "Rhône": "..-..+..-.+..-.++..+....-.", "Loire": ".....+-....-.-++..++.-+.-.",
+        "Alsace": "...-...+.....-......+-....", "Languedoc": "................+.......-.",
+        "Sud-Ouest": "..-.-...-.+...............", "Provence": "..-....+-.......+..+......", "Jura": ".-.-.+--.+...-.+..+.+-+.-."
+    };
+    const MIN_TEMP = 5, MAX_TEMP = 18;
+    const MIN_CHANGE = 2;            // en dessous de 2 °C d'écart, on ne propose rien
+    const ROLE_PENALTY = 3;          // « coût » en °C d'un vin de garde en zone de service, et inversement
+    const ROW_BONUS = 2;             // à 2 °C près, une ligne réservée passe avant une ligne ouverte à tous
+    const MAX_ZONES = 4;
+    // Formes de bouteilles et diamètres courants chez les verriers, en mm. Une case est taillée pour une bordelaise.
+    const SHAPES = {
+        bordelaise: { names: ["bordelaise", "bordelaises"], width: 77 },
+        bourguignonne: { names: ["bourguignonne", "bourguignonnes"], width: 82 },
+        champenoise: { names: ["champenoise", "champenoises"], width: 88 },
+        flute: { names: ["flûte", "flûtes"], width: 75 },
+        magnum: { names: ["magnum", "magnums"], width: 100 },
+        large: { names: ["bouteille large", "bouteilles larges"], width: 82 }
+    };
+    const POLL_MS = 60000;
+    const STORE_KEY = "zones-cave.config";
+    const UNDO_KEY = "zones-cave.apogees";   // ce que la mini-app a écrit, pour pouvoir l'annuler
+    const ROLES = { service: "Plutôt à boire", garde: "Plutôt à garder, à 12 °C", mixte: "Les deux" };
+    const USES = [[null, "Tous"], ["service", "À boire"], ["garde", "À garder"]];   // vins acceptés par une ligne
+    const USE_TEXT = { service: "à boire", garde: "à garder" };
+    const STAGES = [
+        ["late", "En priorité", "Leur apogée est passé ou s'achève : à ouvrir en premier."],
+        ["peak", "À l'apogée", "C'est le meilleur moment pour les ouvrir."],
+        ["young", "Déjà bons", "Vous pouvez les ouvrir, mais ils gagneront à attendre."],
+        ["wait", "À attendre", "Encore trop jeunes : leur période n'a pas commencé."],
+        ["none", "Sans date", "Complétez le millésime ou l'appellation dans PLOC pour obtenir une estimation."]
+    ];
+
+    const inPloc = typeof sdk !== "undefined" && !sdk.isMock;
+    const $ = id => document.getElementById(id);
+    const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+    let config = null;
+    let cellar = null;   // { racks: [{ id, name, rows, columns, direction, slots }], wines: [...] }
+    let plan = null;
+    let picked = null;
+    let guide = null;    // ce que l'on suit sur le plan : { kind: "store" | "move" | "find", id, spots, order }
+    let openStage = null;   // l'étape affichée dans l'onglet Apogées
+    const letters = new Map();
+    let busy = false;
+    let undoLog = [], undoLoaded = false;
+
+    function el(tag, props = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(props)) {
+            if (key === "style") node.style.cssText = value;
+            else if (key === "aria") node.setAttribute("aria-label", value);
+            else if (key === "pressed") node.setAttribute("aria-pressed", value);
+            else node[key] = value;
+        }
+        node.append(...children.filter(child => child !== null));
+        return node;
+    }
+
+    // ---------- Que veut chaque vin ? ----------
+    function guessRange(text) {
+        const t = text.toLowerCase();
+        if (/champagne|cr[ée]mant|mousseux|p[ée]tillant|prosecco|cava|sparkling/.test(t)) return [8, 10];
+        if (/liquoreux|sauternes|doux/.test(t)) return [8, 10];
+        if (/ros[ée]/.test(t)) return [9, 11];
+        if (/blanc|white|jaune|orange/.test(t)) return [9, 12];
+        if (/rouge|red/.test(t)) return [15, 17];
+        return null;
+    }
+
+    const toYear = (value, vintage) => {
+        if (typeof value !== "number" || value <= 0) return null;
+        return value >= 1900 ? value : (vintage ? vintage + value : null);
+    };
+
+    // ---------- Estimation de la garde ----------
+    const plain = text => (text ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").trim();
+    const ageing = new Map();
+    for (const entry of JSON.parse($("garde").textContent).entries) for (const key of entry.k) ageing.set(key, entry);
+
+    // L'appellation dans la table de garde. Le nom du vin la remplace si elle manque, et la précise : « Grand Cru », « Vendanges tardives »,
+    // « Gran Reserva »… Un champagne qui porte une année est un « champagne millésimé ».
+    function entryOf(raw) {
+        const clean = text => plain(text).replace(/\b(appellation|aoc|aop|igp|docg|doc)\b/g, " ").replace(/ +/g, " ").trim();
+        const best = (test, rank) => [...ageing.keys()].filter(test).sort((a, b) => rank(b) - rank(a) || b.length - a.length)[0];
+        // Le nom le plus précis vient en dernier : « Coteaux du Languedoc Pic Saint-Loup ».
+        const inside = text => best(key => key.length > 4 && ` ${text} `.includes(` ${key} `), key => ` ${text} `.lastIndexOf(` ${key} `) + key.length);
+        const given = clean(raw.appellation), title = clean(raw.name);
+        const name = !given ? inside(title) : ageing.has(given) ? given : inside(given);
+        const words = new Set(`${given} ${title} ${raw.vintage >= 1900 ? "millesime" : ""}`.split(" "));
+        return ageing.get(best(key => key.startsWith(`${name} `) && key.split(" ").every(word => words.has(word)), key => key.length) ?? name);
+    }
+    const isPremier = text => /\b(1er|premier) cru\b/.test(text);
+    const isSparkling = raw => /champagne|cremant|mousseux|petillant|effervescent|sparkling|prosecco|\bcava\b/.test(plain(`${raw.colorName} ${raw.appellation} ${raw.name}`));
+
+    // La contenance en litres, d'après le nom du format ou son volume (en l, cl ou ml). 0 : inconnue.
+    function litersOf({ volume, format }) {
+        const name = plain(format);
+        if (/magnum|jeroboam|mathusalem/.test(name)) return 1.5;
+        if (/\bdemi\b/.test(name)) return 0.375;
+        return !(volume > 0) ? 0 : volume < 20 ? volume : volume < 500 ? volume / 100 : volume / 1000;
+    }
+
+    // La forme probable d'une bouteille, d'après son format et sa région. null : on ne sait pas.
+    function guessShape(raw) {
+        if (litersOf(raw) >= 1.4) return "magnum";
+        if (isSparkling(raw)) return "champenoise";
+        const region = plain(`${entryOf(raw)?.r ?? ""} ${raw.region ?? ""}`);
+        if (/\b(alsace|lorraine|moselle|mosel|rheingau|palatinat|pfalz|nahe|hesse|rheinhessen)\b/.test(region)) return "flute";
+        if (/\b(bourgogne|beaujolais|rhone|loire|jura|savoie|bugey|piemont|piemonte|oregon)\b/.test(region)) return "bourguignonne";
+        if (/\b(bordeaux|sud ouest|toscane|toscana|rioja|navarre|mendoza|chili)\b/.test(region)) return "bordelaise";
+        return null;
+    }
+
+    // La garde moyenne, [début, fin] en années, ou null si l'appellation ou la couleur ne permet pas de conclure.
+    function ageingOf(raw) {
+        const entry = entryOf(raw) ?? { n: "Rosé", r: "", g: { Ro: [0, 2] }, k: [] };
+        const color = plain(raw.colorName), all = plain(`${raw.colorName} ${raw.name} ${raw.appellation}`);
+        const kinds = [];
+        if (/rose/.test(color)) kinds.push("Ro");
+        if (isSparkling(raw)) kinds.push("E");
+        if (/\b(liquoreux|moelleux)\b/.test(all)) kinds.push("L");
+        if (/blanc|white|jaune|orange/.test(color)) kinds.push("B");
+        if (/rouge|red/.test(color)) kinds.push("R");
+        // Un « blanc » de Sauternes ou de Champagne : la table ne connaît que le liquoreux ou l'effervescent.
+        const others = ["L", "E"].filter(k => entry.g[k]);
+        const kind = kinds.find(k => entry.g[k]) ?? (kinds.includes("B") && others.length === 1 ? others[0] : null);
+        return kind ? { range: entry.g[kind], kind, entry } : null;
+    }
+
+    const peakOf = ({ from, to }) => ({ from: Math.floor(from + Math.min(PEAK.start * (to - from), PEAK.wait) + 1e-9), to: Math.round(from + PEAK.end * (to - from)) });
+
+    // Quand boire un vin dont la fiche ne le dit pas. « basis » explique l'estimation, en phrases.
+    function estimate(raw) {
+        if (!(raw.vintage >= 1900)) {
+            // Un effervescent sans année sort prêt à boire : on compte à partir de l'achat.
+            if (!raw.bought || !isSparkling(raw)) return null;
+            const span = /rose/.test(plain(raw.colorName)) ? 2 : 3;
+            return { drink: { from: raw.bought, to: raw.bought + span }, peak: { from: raw.bought, to: raw.bought + span - 1 },
+                basis: [`Effervescent sans millésime : à boire dans les ${span} ans après l'achat (${raw.bought}).`] };
+        }
+        const found = ageingOf(raw);
+        if (!found) return null;
+        const { range: [start, end], kind, entry } = found, liters = litersOf(raw), basis = [`${entry.n} : ${start} à ${end} ans après la récolte en moyenne.`];
+        let factor = 1;
+        const adjust = (by, why) => { factor *= by; basis.push(why); };
+        if (entry.r === "Bourgogne" && isPremier(plain(`${raw.appellation} ${raw.name} ${raw.classification}`)) && !entry.k.some(isPremier)) adjust(1.25, "Premier cru : garde allongée.");
+        const mark = end < 8 ? "" : (VINTAGES[`${entry.r} ${kind}`] ?? VINTAGES[entry.r] ?? "").charAt(raw.vintage - 2000);
+        if (mark === "+") adjust(1.2, `${raw.vintage}, grande année : garde allongée.`);
+        if (mark === "-") adjust(0.9, `${raw.vintage}, année plus légère : à boire plus tôt.`);
+        const price = raw.price / (liters ? liters / 0.75 : 1);
+        if (price >= 100) adjust(1.25, "Cuvée haut de gamme, d'après son prix : garde allongée.");
+        else if (price > 0 && price < 12 && end >= 12) adjust(0.8, "Petit prix pour l'appellation : à boire plus tôt.");
+        if (liters >= 1.4) adjust(1.25, "Magnum : il vieillit plus lentement.");
+        else if (liters > 0 && liters < 0.5) adjust(0.75, "Demi-bouteille : elle vieillit plus vite.");
+        factor = Math.min(1.5, Math.max(0.6, factor));   // plusieurs raisons ne s'ajoutent pas sans fin
+        const exact = { from: raw.vintage + start * factor, to: raw.vintage + end * factor };
+        return { drink: { from: Math.round(exact.from), to: Math.round(exact.to) }, peak: peakOf(exact), basis };
+    }
+
+    const isBlank = period => !(period?.from > 0) && !(period?.to > 0);
+    const years = (period, vintage) => isBlank(period) ? null : { from: toYear(period.from, vintage), to: toYear(period.to, vintage) };
+    const within = (inner, outer) => (inner.from ?? Infinity) >= (outer.from ?? -Infinity) && (inner.to ?? -Infinity) <= (outer.to ?? Infinity);
+
+    // La mini-app a-t-elle elle-même écrit cette période ? (« was » : celle qu'elle était en train de remplacer.)
+    const wrote = (id, field, period) => {
+        const entry = undoLog.find(e => e.id === id);
+        return !isBlank(period) && [entry?.[field], entry?.was?.[field]].some(p => p && samePeriod(p, period));
+    };
+
+    // Vos dates passent toujours avant l'estimation. Celles que la mini-app avait écrites suivent la nouvelle estimation.
+    // « fill » : ce qu'il faudrait écrire dans la fiche.
+    function agePlan(raw) {
+        const guess = estimate(raw);
+        const yours = field => guess && wrote(raw.id, field, raw[field]) ? null : years(raw[field], raw.vintage);
+        const drink = yours("drinkPeriod"), peak = yours("apogee");
+        const newDrink = !drink && guess && (!peak || within(peak, guess.drink)) ? guess.drink : null;
+        // Une période donnée par vous ou par le marchand vaut mieux qu'une moyenne : l'apogée s'en déduit.
+        const newPeak = peak ? null : !drink ? guess?.peak ?? null : drink.from && drink.to >= drink.from ? peakOf(drink) : null;
+        const change = (field, value) => value && !samePeriod(raw[field], value) ? value : null;
+        const fill = { drinkPeriod: change("drinkPeriod", newDrink), apogee: change("apogee", newPeak) };
+        return {
+            drink: drink ?? newDrink, peak: peak ?? newPeak, guessed: { drink: !drink, peak: !peak },
+            basis: newDrink ? ["Estimation.", ...guess.basis] : newPeak && drink ? ["Apogée estimé d'après la période donnée par la fiche."] : [],
+            fill: fill.drinkPeriod || fill.apogee ? fill : null,
+            missing: drink || peak || guess ? null : raw.vintage >= 1900 ? "appellation" : "vintage"
+        };
+    }
+
+    // L'année en cours, avec sa fraction : le 23 décembre 2026 vaut 2026,98.
+    function clock() {
+        const now = new Date(), year = now.getFullYear(), start = new Date(year, 0, 1);
+        return year + (now - start) / (new Date(year + 1, 0, 1) - start);
+    }
+    const opensAt = ({ drink, peak }) => drink?.from ?? peak?.from, closesAt = ({ drink, peak }) => drink?.to ?? peak?.to;
+
+    // Où en est un vin aujourd'hui : "wait", "young", "peak", "late", "over", ou null sans date.
+    function stateOf(age) {
+        const now = clock(), opens = opensAt(age), closes = closesAt(age), { peak } = age;
+        if (!opens && !closes) return null;
+        if (opens - now > SOON) return "wait";
+        if (closes && now >= closes + 1) return "over";
+        if (peak?.from - now > SOON) return "young";
+        if ((closes && closes - now <= SOON) || (peak?.to && peak.to + 1 - now <= SOON)) return "late";
+        return "peak";
+    }
+
+    // Ce que l'on sait d'un vin : quand le boire, à quelle température le servir, sa forme.
+    function describe(raw) {
+        // Une fiche peut n'avoir qu'une des deux températures, et PLOC peut noter 0 pour l'autre.
+        const served = [raw.service?.from, raw.service?.to].filter(temp => temp > 0), known = served.length > 0;
+        const range = known ? [Math.min(...served), Math.max(...served)] : guessRange(`${raw.colorName} ${raw.name} ${raw.appellation}`);
+        const age = agePlan(raw), state = stateOf(age), now = clock();
+        // « À garder » : pas buvable avant plus de 6 mois, ou encore loin de son apogée.
+        const far = (state === "wait" && opensAt(age) - now > 0.5) || (state === "young" && age.peak.from - now >= FAR);
+        return {
+            id: raw.id, name: raw.name || "Vin sans nom", vintage: raw.vintage, bottles: raw.bottles || 0,
+            color: raw.color || "#b5bdc9", far, state, age, estimated: !known, range, guess: guessShape(raw)
+        };
+    }
+
+    // Ce qu'il lui faut. Votre choix, à boire ou à garder, passe avant le calcul.
+    function settle(wine) {
+        const goal = config.goals[wine.id];
+        wine.keep = goal ? goal === "garde" : wine.far;
+        wine.either = !goal && wine.state === "young" && !wine.far;   // déjà bon, meilleur plus tard : la garde et le service lui vont
+        wine.want = wine.keep ? KEEP_RANGE : wine.range;
+    }
+
+    // ---------- Calcul ----------
+    const gap = (temp, range) => temp < range[0] ? range[0] - temp : temp > range[1] ? temp - range[1] : 0;
+
+    // Une ligne réservée n'accepte que les vins prévus. Sinon, le rôle de la zone n'est qu'une préférence.
+    const zoneIdAt = (rackId, row) => config.rows[rackId]?.[row] ?? null;
+    const useAt = (rackId, row) => config.uses[rackId]?.[row] ?? null;
+    const suits = (use, wine) => !use || wine.either || (use === "garde") === wine.keep;
+
+    // « Ça bloque » : les lignes où ce vin ne passe pas.
+    const lineKey = ({ rack, slot }) => `${rack.id}|${slot.row}`;
+    const stuck = (wine, place) => config.jams[wine.id]?.includes(lineKey(place)) === true;
+    const roomFor = (area, wine) => area.free.some(place => !stuck(wine, place));
+
+    // La forme choisie dans la mini-app passe avant l'estimation. Une bouteille ordinaire qui bloque est sans doute plus large que prévu.
+    const guessOf = wine => config.jams[wine.id]?.length && [null, "bordelaise"].includes(wine.guess) ? "large" : wine.guess;
+    const shapeOf = wine => config.shapes[wine.id] ?? guessOf(wine);
+    const widthOf = wine => (SHAPES[shapeOf(wine)] ?? SHAPES.bordelaise).width;
+    const odd = wine => ![null, "bordelaise"].includes(shapeOf(wine));
+
+    // Une aire réunit les lignes d'une zone qui acceptent les mêmes bouteilles.
+    function listAreas() {
+        const areas = new Map();
+        for (const rack of cellar.racks) config.rows[rack.id].forEach((zoneId, row) => {
+            const zone = config.zones.find(z => z.id === zoneId), use = useAt(rack.id, row), key = `${zoneId}|${use}`;
+            if (zone && !areas.has(key)) areas.set(key, { zone, use, free: [], left: 0 });
+        });
+        return areas;
+    }
+    const areaAt = (areas, rackId, row) => areas.get(`${zoneIdAt(rackId, row)}|${useAt(rackId, row)}`);
+
+    // L'écart qui gêne vraiment ce vin, en °C. Un vin à garder ne craint pas le frais, il y vieillit plus lentement : c'est la chaleur qui l'use.
+    function discomfort(wine, temp) {
+        if (!wine.want || temp === null) return 0;
+        const aging = gap(temp, KEEP_RANGE) * (temp < KEEP_RANGE[0] ? 0.25 : 1);
+        return wine.keep ? aging : wine.either ? Math.min(aging, gap(temp, wine.want)) : gap(temp, wine.want);
+    }
+
+    function cost(wine, { zone, use }, temp) {
+        if (!wine.want || temp === null) return 0;
+        const role = use ?? zone.role;
+        return discomfort(wine, temp) + (role === "mixte" || suits(role, wine) ? 0 : ROLE_PENALTY);
+    }
+    const rankOf = (wine, area, temp) => cost(wine, area, temp) - (area.use ? ROW_BONUS : 0);
+
+    // Essaie toutes les combinaisons de températures et garde celle qui convient au plus grand nombre de bouteilles, là où elles sont :
+    // en déplacer une compte comme un écart de SHIFT degrés. Sinon, la page ferait bouger dix bouteilles pour gagner un ou deux degrés.
+    function bestTemps() {
+        const areas = listAreas(), all = [...areas.values()];
+        const zones = config.zones.filter(zone => all.some(a => a.zone === zone));
+        const result = Object.fromEntries(config.zones.map(z => [z.id, z.role === "garde" ? 12 : z.current]));
+
+        const groups = new Map();
+        const add = (wine, count, area) => {
+            if (!wine?.want || count <= 0) return;
+            const key = [wine.want, wine.keep, wine.either, area?.zone.id, area?.use].join("|");
+            const group = groups.get(key) ?? { wine, area, count: 0 };
+            group.count += count;
+            groups.set(key, group);
+        };
+        for (const rack of cellar.racks) for (const slot of rack.slots) {
+            const area = areaAt(areas, rack.id, slot.row);
+            if (area) add(slot.wine, 1, area);
+        }
+        for (const wine of cellar.wines) add(wine, wine.waiting, null);
+        if (!groups.size || !zones.length) return result;
+
+        // Une zone de garde, ou dont toutes les lignes sont réservées à la garde, reste à 12 °C.
+        const choices = zones.map(zone => zone.role === "garde" || all.every(a => a.zone !== zone || a.use === "garde")
+            ? [12] : Array.from({ length: MAX_TEMP - MIN_TEMP + 1 }, (_, i) => MIN_TEMP + i));
+        // Coût de chaque groupe de bouteilles, par zone et par température.
+        const table = [...groups.values()].map(({ wine, area, count }) => ({ count, cells: zones.map((zone, z) => choices[z].map(temp => ({
+            best: Math.min(...all.filter(a => a.zone === zone && suits(a.use, wine)).map(a => rankOf(wine, a, temp))),
+            here: area?.zone !== zone ? Infinity : suits(area.use, wine) ? rankOf(wine, area, temp) : cost(wine, area, temp)
+        }))) }));
+
+        const pick = zones.map(() => 0);
+        let lowest = Infinity;
+        const explore = z => {
+            if (z < zones.length) {
+                for (let i = 0; i < choices[z].length; i++) { pick[z] = i; explore(z + 1); }
+                return;
+            }
+            let total = 0;
+            for (const { count, cells } of table) {
+                let best = Infinity, here = Infinity;
+                for (let k = 0; k < pick.length; k++) {
+                    const cell = cells[k][pick[k]];
+                    if (cell.best < best) best = cell.best;
+                    if (cell.here < here) here = cell.here;
+                }
+                if (here < Infinity) best = Math.min(here, best + SHIFT);
+                if (best < Infinity) total += count * best;
+            }
+            // À égalité, on reste près du réglage actuel, sinon près de 12 °C.
+            zones.forEach((zone, k) => { total += 0.01 * Math.abs(choices[k][pick[k]] - (zone.current ?? 12)); });
+            if (total < lowest) {
+                lowest = total;
+                zones.forEach((zone, k) => { result[zone.id] = choices[k][pick[k]]; });
+            }
+        };
+        explore(0);
+        return result;
+    }
+
+    // Température retenue : le réglage actuel si l'écart est trop faible pour valoir un changement.
+    function usedTemp(zone) {
+        const advised = config.temps[zone.id] ?? null;
+        if (zone.current === null || advised === null) return advised ?? zone.current;
+        return Math.abs(advised - zone.current) < MIN_CHANGE ? zone.current : advised;
+    }
+
+    // Près d'une zone voisine, la température tend sans doute vers la sienne. Sans mesure, on n'en tire qu'un ordre de
+    // préférence : un vin qui aimerait un peu plus chaud va du côté de la voisine chaude, les autres s'en éloignent.
+    function borderScore(wine, zone, { rack, slot }, temps) {
+        const lean = (wine.want[0] + wine.want[1]) / 2 - temps[zone.id];
+        if (Math.abs(lean) < 0.5) return 0;
+        let score = 0;
+        for (const other of config.zones) {
+            if (other === zone || temps[other.id] === null) continue;
+            const rows = config.rows[rack.id].flatMap((id, row) => id === other.id ? [Math.abs(row - slot.row)] : []);
+            if (rows.length) score += lean * Math.sign(temps[other.id] - temps[zone.id]) * Math.min(...rows);
+        }
+        return score;
+    }
+
+    // De combien de millimètres une bouteille déborde sur ses voisines de ligne, si les cases sont taillées pour des bordelaises.
+    // Tête-bêche, elles s'emboîtent mieux : on compte la moitié. « held » : les cases déjà promises.
+    let grid = new Map();
+    function squeeze(wine, { rack, slot }, held) {
+        let total = 0;
+        for (const step of [-1, 1]) {
+            const side = grid.get(`${rack.id}|${slot.row}|${slot.column + step}`), other = side && (side.wine ?? held.get(side));
+            if (other) total += Math.max(0, (widthOf(wine) + widthOf(other)) / 2 - SHAPES.bordelaise.width) * (side.neck === slot.neck ? 1 : 0.5);
+        }
+        return total;
+    }
+
+    function makePlan() {
+        const temps = Object.fromEntries(config.zones.map(z => [z.id, usedTemp(z)]));
+        const areas = listAreas(), held = new Map();
+        grid = new Map(cellar.racks.flatMap(rack => rack.slots.map(slot => [keyOf({ rack, slot }), slot])));
+        const homes = new Map();   // les cases occupées par chaque vin
+        for (const rack of cellar.racks) for (const slot of rack.slots) {
+            if (!slot.wine) { if (slot.id) areaAt(areas, rack.id, slot.row)?.free.push({ rack, slot }); continue; }
+            if (!homes.has(slot.wine.id)) homes.set(slot.wine.id, []);
+            homes.get(slot.wine.id).push(slot);
+        }
+
+        // Les aires ouvertes à ce vin, de la mieux à la moins bien adaptée.
+        // À égalité, celle où ce vin se trouve déjà.
+        const optionsFor = wine => {
+            const present = new Set((homes.get(wine.id) ?? []).map(s => areaAt(areas, s.rackId, s.row)));
+            return [...areas.values()].filter(a => suits(a.use, wine))
+                .map(area => ({ area, cost: cost(wine, area, temps[area.zone.id]), rank: rankOf(wine, area, temps[area.zone.id]) }))
+                .sort((a, b) => a.rank - b.rank || present.has(b.area) - present.has(a.area));
+        };
+
+        // Prend dans une aire la case la plus proche du même vin et la moins serrée : un millimètre de trop compte comme une case d'écart.
+        // À égalité, la mieux placée par rapport à la zone voisine.
+        function take(wine, area, near) {
+            const distance = ({ slot }) => near.length
+                ? Math.min(...near.map(n => (n.rackId === slot.rackId ? 0 : 100) + Math.abs(n.row - slot.row) * 2 + Math.abs(n.column - slot.column)))
+                : 0;
+            let index = -1, best;
+            area.free.forEach((place, j) => {
+                if (stuck(wine, place)) return;
+                const far = distance(place) + squeeze(wine, place, held), border = borderScore(wine, area.zone, place, temps);
+                if (index < 0 || far < best[0] || (far === best[0] && border < best[1])) { index = j; best = [far, border]; }
+            });
+            const place = { ...area.free.splice(index, 1)[0], area };
+            held.set(place.slot, wine);
+            return place;
+        }
+
+        // Les vins les plus exigeants choisissent leur place en premier.
+        const queue = cellar.wines.filter(w => w.waiting > 0).map(wine => {
+            const options = optionsFor(wine);
+            const elsewhere = options.find(o => o.area.zone !== options[0].area.zone);
+            return { wine, options, regret: elsewhere ? elsewhere.cost - options[0].cost : 0 };
+        }).sort((a, b) => b.regret - a.regret);
+
+        const items = queue.map(({ wine, options }) => {
+            const places = [];
+            while (wine.want && places.length < wine.waiting) {
+                const option = options.find(o => roomFor(o.area, wine));
+                if (!option) break;
+                const place = take(wine, option.area, [...(homes.get(wine.id) ?? []), ...places.map(p => p.slot)]);
+                places.push({ ...place, second: option.rank > options[0].rank });
+            }
+            return { wine, places, homeless: wine.waiting - places.length };
+        });
+        for (const area of areas.values()) area.left = area.free.length;
+
+        // Un déplacement se mérite : la bouteille occupe une ligne réservée à d'autres vins, ou sa zone est franchement loin de ce qu'il
+        // lui faut et une autre lui convient vraiment. Le rôle d'une zone ou d'une ligne ne suffit pas à déclencher un conseil, mais il
+        // peut l'empêcher : on ne propose jamais une place que la page n'aurait pas choisie elle-même.
+        const moves = [];
+        for (const rack of cellar.racks) for (const slot of rack.slots) {
+            const here = areaAt(areas, rack.id, slot.row);
+            if (!slot.wine?.want || !here) continue;
+            const now = discomfort(slot.wine, temps[here.zone.id]), intruder = !suits(here.use, slot.wine);
+            if (!intruder && now < MOVE_FROM) continue;
+            const rank = rankOf(slot.wine, here, temps[here.zone.id]);
+            const better = optionsFor(slot.wine).map(o => ({ ...o, left: discomfort(slot.wine, temps[o.area.zone.id]) }))
+                .filter(o => intruder ? o.left <= now + 1 : o.rank < rank && now - o.left >= MOVE_GAIN);
+            if (better.length) moves.push({ rack, slot, here, better, to: null, intruder, gain: now - Math.min(...better.map(o => o.left)) });
+        }
+        moves.sort((a, b) => b.intruder - a.intruder || b.gain - a.gain);
+        const leaving = new Set(moves.map(m => m.slot));
+        for (const move of moves) {
+            const { wine } = move.slot, option = move.better.find(o => roomFor(o.area, wine));
+            if (!option) continue;
+            const staying = (homes.get(wine.id) ?? []).filter(s => !leaving.has(s));
+            const arrived = moves.filter(m => m.to && m.slot.wine.id === wine.id).map(m => m.to.slot);
+            move.to = take(wine, option.area, [...staying, ...arrived]);
+        }
+        return { temps, areas, items, moves: moves.filter(m => m.to) };   // sans case libre, rien à conseiller
+    }
+
+    // ---------- Accès à PLOC ----------
+    async function readPloc() {
+        const { currency } = await sdk.cellar.getInfo();   // première lecture seule : une seule demande d'autorisation
+        if (!undoLoaded) {
+            const saved = await sdk.storage.get(UNDO_KEY, []);
+            undoLog = Array.isArray(saved) ? saved.filter(entry => entry?.id) : [];
+            undoLoaded = true;
+        }
+        const colors = new Map((await sdk.cellar.color.getAll()).toArray().map(c => [c.id, c]));
+        const appellations = new Map((await sdk.cellar.appellation.getAll()).toArray().map(a => [a.id, a.name]));
+        // Utiles pour deviner la forme et la garde, mais pas indispensables : sans eux, ou s'ils tardent plus de 5 s, la page fonctionne quand même.
+        const optional = async list => {
+            const late = new Promise(resolve => setTimeout(resolve, 5000));
+            try { return (await Promise.race([list.getAll(), late]))?.toArray() ?? []; }
+            catch (error) { return []; }
+        };
+        const regions = new Map((await optional(sdk.cellar.region)).map(r => [r.id, r.name]));
+        const formats = new Map((await optional(sdk.cellar.bottleFormat)).map(f => [f.id, f]));
+        const classes = new Map((await optional(sdk.cellar.classification)).map(c => [c.id, c.name]));
+        // Le dernier achat de chaque vin : l'année et le prix.
+        const bought = new Map(), priced = !currency || /^(EUR|CHF|USD|GBP|CAD)$/.test(currency);
+        for (const order of await optional(sdk.cellar.order)) {
+            const year = yearOf(order.date), last = bought.get(order.wineId);
+            if (order.purchases > 0 && (!last || year >= last.year)) bought.set(order.wineId, { year, price: order.unitPrice });
+        }
+        const allWines = (await sdk.cellar.wine.getAll()).toArray();
+        const allRacks = (await sdk.cellar.rack.getAll()).toArray();
+        const wines = allWines.map(w => describe({
+            id: w.id, name: w.name, vintage: w.vintage, bottles: w.bottles, service: w.service, drinkPeriod: w.drinkPeriod, apogee: w.apogee,
+            color: colors.get(w.colorId)?.hex, colorName: colors.get(w.colorId)?.name ?? "", appellation: appellations.get(w.appellationId) ?? "",
+            region: regions.get(w.regionId), format: formats.get(w.bottleFormatId)?.name, volume: formats.get(w.bottleFormatId)?.volume,
+            classification: classes.get(w.classificationId) ?? "", bought: bought.get(w.id)?.year ?? yearOf(w.timeCreated),
+            price: !priced ? null : w.estimatePrice > 0 ? w.estimatePrice : bought.get(w.id)?.price
+        }));
+        const byId = new Map(wines.map(w => [w.id, w]));
+        const racks = allRacks.map(r => ({
+            id: r.id, name: r.name || "Casier", rows: r.rows ?? 0, columns: r.columns ?? 0, direction: r.gridDirection,
+            slots: [...(r.rackItems ?? [])].map(s => ({
+                id: s.id, rackId: r.id, row: s.row, column: s.column, neck: s.display === 1,   // 1 : petit disque, goulot devant
+                wine: s.wine ? byId.get(s.wine.id) ?? describe({ id: s.wine.id, name: s.wine.name, colorName: "", appellation: "" }) : null
+            }))
+        }));
+        // PLOC attend des années (2030). Des valeurs comme « 5 » trahiraient un autre format : on n'écrirait alors rien.
+        const oddDates = allWines.some(w => [w.drinkPeriod, w.apogee].some(p => [p?.from, p?.to].some(v => v > 0 && v < 1000)));
+        return { racks, wines, oddDates };
+    }
+
+    // Tout ce que contient une fiche, sauf ce que l'on modifie, pour vérifier qu'un enregistrement n'a rien changé d'autre.
+    function fingerprint(wine) {
+        const { drinkPeriod, apogee, timestamp, timeLastModified, image, coverImage, ...rest } = wine.toJSON();
+        return JSON.stringify([rest, image?.id ?? null, coverImage?.id ?? null]);
+    }
+    const samePeriod = (a, b) => (a?.from ?? null) === (b?.from ?? null) && (a?.to ?? null) === (b?.to ?? null);
+
+    // PLOC donne une date, ou un nombre de secondes.
+    function yearOf(value) {
+        const date = value instanceof Date ? value : value > 0 ? new Date(value < 1e11 ? value * 1000 : value) : null;
+        return date && !isNaN(date) ? date.getFullYear() : null;
+    }
+
+    // PLOC demande lui-même votre accord à la première modification. Avant cela, getPermissions() répond « write: false » :
+    // ce n'est pas un refus. On tente donc d'écrire, et on explique la réponse de PLOC.
+    async function write(action) {
+        try { return await action(); }
+        catch (error) {
+            if (error.code === "PERMISSION_DENIED") throw Object.assign(new Error("PLOC n'a pas autorisé la modification : elle n'est pas enregistrée. Réessayez et acceptez la demande de PLOC. S'il ne vous demande rien, retirez la mini-app de PLOC puis ajoutez-la de nouveau."), { refused: true });
+            if (error.code === "TIMEOUT") throw new Error("PLOC n'a pas répondu à temps. Regardez dans PLOC si la modification est faite avant de recommencer.");
+            throw error;
+        }
+    }
+
+    async function savePeriods(fresh, values) {
+        const before = fingerprint(fresh);
+        Object.assign(fresh, values);
+        await write(() => fresh.save());
+        const after = await sdk.cellar.wine.get(fresh.id);
+        if (!after || fingerprint(after) !== before) throw new Error(`Arrêt par prudence : la fiche « ${fresh.name} » a changé au-delà des dates. Vérifiez-la dans PLOC.`);
+        for (const [field, value] of Object.entries(values)) {
+            const ok = value ? samePeriod(after[field], value) : isBlank(after[field]);
+            if (!ok) throw new Error(`Arrêt par prudence : PLOC n'a pas enregistré les dates prévues pour « ${fresh.name} ».`);
+        }
+    }
+
+    async function fillPloc(wines) {
+        if (cellar.oddDates) throw new Error("Certaines fiches contiennent des dates dans un format inattendu. Par prudence, rien n'a été écrit.");
+        const ok = await sdk.dialog.confirm({
+            title: "Remplir dans PLOC ?",
+            message: `${plural(wines.length, "fiche")} : la période de consommation et l'apogée estimés seront écrits dans les champs vides, ou à la place de ceux que la mini-app avait écrits. Vos propres dates ne changent pas.`
+        });
+        if (!ok) return 0;
+        let done = 0;
+        for (const { id, age } of wines) {
+            const fresh = await sdk.cellar.wine.get(id);
+            if (!fresh) continue;
+            const values = {};
+            for (const field of ["drinkPeriod", "apogee"]) if (age.fill[field] && (isBlank(fresh[field]) || wrote(id, field, fresh[field]))) values[field] = { ...age.fill[field] };
+            if (!Object.keys(values).length) continue;
+            // Noté avant d'écrire : l'annulation reste possible même si l'enregistrement s'interrompt.
+            const at = undoLog.findIndex(e => e.id === id), old = undoLog[at];
+            const entry = { ...old, id, ...values, was: { drinkPeriod: old?.drinkPeriod, apogee: old?.apogee } };
+            if (old) undoLog[at] = entry; else undoLog.push(entry);
+            await write(() => sdk.storage.set(UNDO_KEY, undoLog));
+            try { await savePeriods(fresh, values); }
+            catch (error) {
+                // Refusé : rien n'a été écrit, on revient à la note précédente.
+                if (error.refused) { if (old) undoLog[at] = old; else undoLog.pop(); await sdk.storage.set(UNDO_KEY, undoLog); }
+                throw error;
+            }
+            delete entry.was;
+            done++;
+            $("peakInfo").textContent = `${done} sur ${wines.length}…`;
+        }
+        if (done) await sdk.storage.set(UNDO_KEY, undoLog);
+        return done;
+    }
+
+    async function undoPloc() {
+        const ok = await sdk.dialog.confirm({
+            title: "Annuler le remplissage ?",
+            message: `Les dates écrites par cette mini-app seront effacées de ${plural(undoLog.length, "fiche")}. Celles que vous avez modifiées depuis sont conservées.`
+        });
+        if (!ok) return 0;
+        let done = 0;
+        while (undoLog.length) {
+            const { id } = undoLog[undoLog.length - 1];
+            const fresh = await sdk.cellar.wine.get(id);
+            const values = {};
+            if (fresh) for (const field of ["drinkPeriod", "apogee"]) if (wrote(id, field, fresh[field])) values[field] = null;
+            if (Object.keys(values).length) { await savePeriods(fresh, values); done++; }
+            undoLog.pop();
+            await sdk.storage.set(UNDO_KEY, undoLog);
+        }
+        return done;
+    }
+
+    async function storePloc(places) {
+        const total = places.reduce((n, p) => n + p.spots.length, 0);
+        const ok = await sdk.dialog.confirm({
+            title: "Ranger dans PLOC ?",
+            message: places.length > 1 ? `${total} bouteilles : chacune sera enregistrée à la place proposée.` : `${title(places[0].wine)} : ${whereAre(places[0].spots)}.`
+        });
+        if (!ok) return 0;
+        let done = 0;
+        for (const { wine, spots } of places) {
+            for (const { rack, slot } of spots) {
+                // On relit tout juste avant d'écrire : la cave a pu changer entre-temps.
+                const freshRack = await sdk.cellar.rack.get(rack.id);
+                const freshSlot = freshRack?.getRackItem(slot.row, slot.column);
+                const freshWine = await sdk.cellar.wine.get(wine.id);
+                if (!freshWine || !freshSlot || !freshSlot.isEmpty()) throw new Error(`La cave a changé. ${plural(done, "bouteille")} rangée(s), relancez le calcul.`);
+                const before = freshWine.bottles;
+                await write(() => freshSlot.store(freshWine));
+                done++;
+                const after = (await sdk.cellar.wine.get(wine.id))?.bottles;
+                if (after !== before) throw new Error(`Arrêt par prudence : le stock de « ${wine.name} » est passé de ${before} à ${after}. Vérifiez sa fiche.`);
+            }
+        }
+        return done;
+    }
+
+    // ---------- Cave fictive ----------
+    const demoWine = (id, name, vintage, colorName, color, from, to, appellation = name) => ({
+        id, name, vintage, colorName, color, appellation, bottles: 0, service: { from, to }, drinkPeriod: null, apogee: null, bought: 2025
+    });
+    const demo = {
+        wines: [
+            demoWine("a", "Champagne brut", null, "Blanc", "#9dc2c7", 8, 10, "Champagne"),
+            demoWine("b", "Chablis", 2019, "Blanc", "#fcd279", 10, 12),
+            demoWine("c", "Sancerre", 2023, "Blanc", "#fcd279", 9, 11),
+            demoWine("d", "Bandol rosé", 2024, "Rosé", "#de8890", 9, 11, "Bandol"),
+            demoWine("e", "Fronsac", 2020, "Rouge", "#c31b3a", 15, 17),
+            demoWine("f", "Saint-Joseph", 2020, "Rouge", "#c31b3a", 15, 17),
+            demoWine("g", "Pauillac", 2019, "Rouge", "#c31b3a", 16, 18),
+            demoWine("h", "Médoc", 2017, "Rouge", "#c31b3a", 16, 18)
+        ],
+        rack: { id: "frigo", name: "Frigo à vin", rows: 8, columns: 8, direction: 1, slots: [] }
+    };
+    const demoRows = ["aaabb...", "bccc....", "dd.cc...", "h.......", "eee.ff..", "ffhh....", "hhe.....", "gg......"];
+    demoRows.forEach((line, row) => [...line].forEach((id, column) => {
+        const wine = demo.wines.find(w => w.id === id);
+        if (wine) wine.bottles++;
+        demo.rack.slots.push({ id: `${row}-${column}`, rackId: "frigo", row, column, neck: row % 2 === 1, wineId: wine ? id : null });
+    }));
+    const demoReceive = () => { for (const [id, n] of [["g", 3], ["c", 2], ["f", 1]]) demo.wines.find(w => w.id === id).bottles += n; };
+    demoReceive();
+
+    function readDemo() {
+        const wines = demo.wines.map(describe);
+        return { wines, racks: [{ ...demo.rack, slots: demo.rack.slots.map(s => ({ ...s, wine: wines.find(w => w.id === s.wineId) ?? null })) }] };
+    }
+
+    // ---------- Configuration ----------
+    async function loadConfig() {
+        try {
+            return inPloc ? await sdk.storage.get(STORE_KEY, null) : null;
+        } catch (error) {
+            if (error.code === "PERMISSION_DENIED") throw error;
+            return null;
+        }
+    }
+    async function saveConfig() {
+        try {
+            if (inPloc) await sdk.storage.set(STORE_KEY, config);
+        } catch (error) { toast("Réglages non enregistrés."); }
+    }
+
+    // Du haut vers le bas de l'écran, selon le sens du casier dans PLOC (3 et 4 : lignes inversées, 2 et 4 : colonnes).
+    const order = (count, reversed) => Array.from({ length: count }, (_, i) => reversed ? count - 1 - i : i);
+    const rowOrder = rack => order(rack.rows, rack.direction === 3 || rack.direction === 4);
+    const columnOrder = rack => order(rack.columns, rack.direction === 2 || rack.direction === 4);
+
+    function completeConfig(saved) {
+        const valid = Array.isArray(saved?.zones) && saved.zones.length;
+        const next = valid ? saved : {
+            zones: [
+                { id: "z1", name: "Zone du haut", role: "service", current: inPloc ? null : 8 },
+                { id: "z2", name: "Zone du bas", role: "mixte", current: inPloc ? null : 14 }
+            ],
+            rows: {}, uses: inPloc ? {} : { frigo: [null, null, null, null, null, null, null, "garde"] }, temps: {}, loop: true
+        };
+        next.rows ??= {};
+        next.uses ??= {};
+        next.temps ??= {};
+        delete next.slim;   // ancien réglage « bordelaises seulement »
+        next.jams = Object.fromEntries(Object.entries(next.jams ?? {}).filter(([id, lines]) => Array.isArray(lines) && lines.length && cellar.wines.some(w => w.id === id)));
+        const shapes = Object.entries(next.shapes ?? {}).filter(([id, shape]) => Object.keys(SHAPES).includes(shape) && cellar.wines.some(w => w.id === id));
+        next.shapes = Object.fromEntries(shapes);
+        next.goals = Object.fromEntries(Object.entries(next.goals ?? {}).filter(([id, goal]) => (goal === "service" || goal === "garde") && cellar.wines.some(w => w.id === id)));
+        const ids = next.zones.map(z => z.id);
+        for (const rack of cellar.racks) {
+            const reserved = next.uses[rack.id] ?? [];
+            next.uses[rack.id] = Array.from({ length: rack.rows }, (_, row) => USES.some(([use]) => use === reserved[row]) ? reserved[row] : null);
+            const known = next.rows[rack.id];
+            const rows = Array(rack.rows).fill(null);
+            // Par défaut, le casier est partagé en parts égales entre les zones.
+            rowOrder(rack).forEach((row, i) => { rows[row] = ids[Math.floor(i * ids.length / rack.rows)]; });
+            next.rows[rack.id] = known ? rows.map((zoneId, row) => row in known ? (ids.includes(known[row]) ? known[row] : null) : zoneId) : rows;
+        }
+        return next;
+    }
+
+    // ---------- Affichage ----------
+    let toastTimer;
+    function toast(text) {
+        if (inPloc) return void sdk.dialog.toast(text).catch(() => {});
+        $("toast").textContent = text;
+        $("toast").hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3500);
+    }
+
+    const tint = temp => temp === null ? "plain" : temp <= 10 ? "cool" : temp <= 13 ? "mild" : "warm";
+    const degrees = temp => temp === null ? "–" : `${temp} °C`;
+    const title = wine => wine.vintage ? `${wine.name} ${wine.vintage}` : wine.name;
+// Mêmes numéros que dans PLOC : lignes et colonnes comptées à partir de 1.
+    const rackPrefix = rack => cellar.racks.length > 1 ? `${rack.name}, ` : "";
+    const spot = (rack, slot) => `${rackPrefix(rack)}ligne ${slot.row + 1}, colonne ${slot.column + 1}`;
+
+    // « ligne 2, colonnes 5 et 6 »
+    function spots(rack, slots) {
+        const rows = new Map();
+        for (const slot of slots) rows.set(slot.row, [...(rows.get(slot.row) ?? []), slot.column + 1]);
+        const lines = [...rows].sort((a, b) => a[0] - b[0]).map(([row, columns]) => {
+            columns.sort((a, b) => a - b);
+            const list = columns.length > 1 ? `${columns.slice(0, -1).join(", ")} et ${columns[columns.length - 1]}` : columns[0];
+            return `ligne ${row + 1}, colonne${columns.length > 1 ? "s" : ""} ${list}`;
+        });
+        return rackPrefix(rack) + lines.join(" ; ");
+    }
+
+    const icon = name => $("icons").content.querySelector(`[data-icon=${name}]`).cloneNode(true);
+
+    // Une bouteille vue de face, avec le nombre de bouteilles, comme sur les cartes de PLOC.
+    function ring(wine, count = 0) {
+        const node = el("span", { className: "slot ring" }, count ? el("b", { textContent: count }) : null);
+        node.style.setProperty("--wine", wine.color);
+        if (count) {
+            node.setAttribute("role", "img");
+            node.setAttribute("aria-label", plural(count, "bouteille"));
+        }
+        return node;
+    }
+
+    // Le millésime en bleu, puis le nom.
+    const wineTitle = (tag, wine, id = "") => el(tag, { id },
+        wine.vintage ? el("span", { className: "year", textContent: wine.vintage }) : null, `${wine.vintage ? " " : ""}${wine.name}`);
+
+    // Où en est le vin, en quelques mots. Une date estimée s'annonce par « vers ». « brief » : pour une liste déjà titrée.
+    function stage({ age, state }, brief = false) {
+        const { drink, peak, guessed } = age, opens = opensAt(age), closes = closesAt(age), past = peak?.to && clock() >= peak.to + 1;
+        const from = (year, unsure) => `${unsure ? "vers" : "dès"} ${year}`, until = (year, unsure) => `${unsure ? "jusque vers" : "jusqu'en"} ${year}`;
+        const text = state === "wait" ? `${brief ? "" : "à attendre, "}buvable ${from(opens, drink?.from ? guessed.drink : guessed.peak)}${peak?.from > opens ? `, au mieux ${from(peak.from, guessed.peak)}` : ""}`
+            : state === "young" ? `${brief ? "" : "déjà bon, "}au mieux ${from(peak.from, guessed.peak)}`
+            : state === "peak" ? [brief ? "" : peak ? "à son apogée" : "à boire", peak?.to ? until(peak.to, guessed.peak) : closes && until(closes, guessed.drink)].filter(Boolean).join(" ")
+            : state === "late" ? `${past ? "apogée passé, " : ""}à boire avant fin ${closes}`
+            : state === "over" ? `${drink?.to ? "période terminée" : "apogée passé"} depuis fin ${closes}` : "";
+        return text && capital(text);
+    }
+
+    function serving({ range, estimated }) {
+        if (!range) return "Température de service inconnue : complétez la fiche dans PLOC";
+        return `Se sert ${between(range)}${estimated ? ", d'après sa couleur" : ""}`;
+    }
+    const between = ([from, to]) => (from === to ? `à ${from} °C` : `entre ${from} et ${to} °C`).replace(/\./g, ",");
+
+    const reason = wine => `${[stage(wine), wine.keep ? "À garder au frais, vers 12 °C" : serving(wine)].filter(Boolean).join(". ")}.`;
+
+    // Une case du plan : une bouteille, une place proposée, ou un trou.
+    function slotNode(rack, slot, { next, from, found, storing }) {
+        if (!slot) return el("span", { className: "slot hole" });
+        const { wine } = slot, item = next.get(slot), neck = slot.neck ? " neck" : "", where = `ligne ${slot.row + 1}, colonne ${slot.column + 1}`;
+        const choosing = storing && slot.id && !wine;
+        if (!wine && !item && !choosing) return el("span", { className: "slot free" });
+        const node = wine || storing || !guide ? el("button", { type: "button", id: `slot-${keyOf({ rack, slot })}` }) : el("span");
+        if (wine) {
+            node.className = `slot${neck}${from.has(slot) ? " from" : ""}${found.has(slot) ? " found" : ""}`;
+            node.setAttribute("aria-label", `${title(wine)}, ${where}`);
+            node.onclick = () => { picked = { rack, slot, wine }; drawPicked(); };
+        } else {
+            node.className = item ? `slot${neck} next${guide ? " on" : ""}` : "slot free pick";
+            node.setAttribute("aria-label", item ? `Place proposée pour ${title(item.wine)}, ${where}` : `Choisir la ${where}`);
+            if (node.type) node.onclick = () => storing ? choose(storing, { rack, slot }) : follow({ kind: "store", id: item.id });
+            else node.setAttribute("role", "img");
+            if (item?.letter) node.append(el("b", { textContent: item.letter }));
+        }
+        if (wine || item) node.style.setProperty("--wine", (wine ?? item.wine).color);
+        return node;
+    }
+
+    function drawCabinets() {
+        const item = followed();
+        const storing = guide?.kind === "store" ? item : null, moving = guide?.kind === "move" ? item : null;
+        const targets = storing ? chosen(storing) : moving ? moving.dest : [];
+        const next = new Map(item ? targets.map(p => [p.slot, item]) : plan.tray.flatMap(entry => entry.places.map(p => [p.slot, entry])));
+        const shown = [...(moving?.from ?? []), ...(item?.found ?? [])];
+        const view = { next, storing, from: new Set((moving?.from ?? []).map(p => p.slot)), found: new Set((item?.found ?? []).map(p => p.slot)) };
+        // Les numéros de ligne et de colonne des places suivies ressortent aussi.
+        const mark = (rack, key, value) => [...targets, ...shown].some(p => p.rack === rack && p.slot[key] === value) ? " on" : "";
+        $("cabinets").className = item ? "focus" : "";
+        $("cabinets").replaceChildren(...cellar.racks.map(rack => {
+            const bays = [];
+            const at = new Map(rack.slots.map(s => [`${s.row}|${s.column}`, s]));
+            const narrow = rack.columns > 10;
+            const tracks = `--stroke:${narrow ? 2 : 3}px;--letter:${narrow ? .85 : 1.1}rem;grid-template-columns:30px repeat(${rack.columns},minmax(0,46px))`;
+            rowOrder(rack).forEach(row => {
+                const zone = config.zones.find(z => z.id === zoneIdAt(rack.id, row)) ?? null;
+                if (!bays.length || bays[bays.length - 1].zone !== zone) {
+                    const temp = zone ? plan.temps[zone.id] : null;
+                    const first = zone && !bays.some(b => b.zone === zone);
+                    bays.push({ zone, node: el("section", { className: `bay ${tint(temp)}` },
+                        el("header", {}, el("h4", { textContent: zone?.name ?? "Hors zone" }), el("strong", { textContent: !zone ? "" : temp === null ? "–" : `${temp}°`, aria: degrees(temp) }),
+                            ...(first ? zoneStatus(zone) : []))) });
+                }
+                const use = zone && useAt(rack.id, row);
+                bays[bays.length - 1].node.append(el("div", { className: use ? "shelf tagged" : "shelf", style: tracks },
+                    el("button", { type: "button", id: `rank-${rack.id}-${row}`, className: `rank${mark(rack, "row", row)}`, textContent: row + 1, aria: `Ligne ${row + 1}${use ? `, réservée aux vins ${USE_TEXT[use]}` : ""} : choisir ses vins`,
+                        onclick: () => { picked = { rack, row }; drawPicked(); } }),
+                    ...columnOrder(rack).map(column => slotNode(rack, at.get(`${row}|${column}`), view)),
+                    use ? el("div", { className: "tags" }, el("span", { className: `tag ${use}`, textContent: use === "garde" ? "À garder" : "À boire" })) : null));
+            });
+            return el("section", { className: narrow ? "cabinet narrow" : "cabinet" }, el("h3", { textContent: rack.name }),
+                el("div", { className: "ranks", style: tracks }, el("span"), ...columnOrder(rack).map(column => {
+                    const on = mark(rack, "column", column);
+                    return el("span", { className: `rank${on}`, textContent: rack.columns <= 14 || column % 2 === 0 || on ? column + 1 : "" });
+                })),
+                el("div", { className: "frame" }, ...bays.map(b => b.node)));
+        }));
+    }
+
+    function drawPicked() {
+        if (!picked) return closeSheet();
+        $("picked").replaceChildren(...(picked.wine ? bottleSheet : picked.jam ? jamSheet : rowSheet)(picked).filter(Boolean));
+        sheet.style.setProperty("--wine", picked.wine?.color ?? "var(--yellow)");
+        if (sheet.hasAttribute("open")) return;
+        // iOS 15.0 à 15.3 ne connaît pas <dialog> : la feuille s'ouvre alors comme un simple panneau.
+        if (sheet.showModal) sheet.showModal();
+        else sheet.setAttribute("open", "");
+    }
+
+    const sheet = $("sheet");
+    function closeSheet() {
+        if (sheet.close) { if (sheet.open) sheet.close(); }
+        else sheet.removeAttribute("open");
+        picked = null;
+    }
+
+    // La mini-app a-t-elle déjà écrit des dates dans cette fiche ?
+    const filled = wine => undoLog.some(entry => entry.id === wine.id);
+
+    // Les cases où ce vin est rangé.
+    const placesOf = wine => cellar.racks.flatMap(rack => rack.slots.filter(s => s.wine?.id === wine.id).map(slot => ({ rack, slot })));
+
+    function findWine(wine) {
+        closeSheet();
+        show("cave");
+        follow({ kind: "find", id: wine.id });
+    }
+
+    function bottleSheet({ rack, slot, wine }) {
+        const homes = placesOf(wine), { age } = wine;
+        const stored = homes.length ? `${homes.length > 1 ? "Rangées" : "Rangée"} ${whereAre(homes)}` : "", waiting = wine.waiting ? `${count(wine, wine.waiting)} à ranger` : "";
+        const action = (text, onclick, soft = true) => el("button", { type: "button", className: soft ? "soft wide" : "wide", textContent: text, onclick });
+        const goal = el("select", { id: "goal" }, el("option", { value: "", textContent: `Automatique : ${wine.far ? "à garder" : wine.state === "young" ? "à boire ou à garder" : "à boire"}` }), ...USES.slice(1).map(([value, label]) => el("option", { value, textContent: label })));
+        goal.value = config.goals[wine.id] ?? "";
+        goal.onchange = () => { if (goal.value) config.goals[wine.id] = goal.value; else delete config.goals[wine.id]; settle(wine); commit(true); };
+        const group = slot && plan.groups.find(g => g.from.some(p => p.slot === slot));
+        const shape = el("select", { id: "shape" }, el("option", { value: "", textContent: `Automatique${guessOf(wine) ? ` : ${SHAPES[guessOf(wine)].names[0]}` : ""}` }),
+            ...Object.entries(SHAPES).map(([value, { names }]) => el("option", { value, textContent: capital(names[0]) })));
+        shape.value = config.shapes[wine.id] ?? "";
+        shape.onchange = () => { if (shape.value) config.shapes[wine.id] = shape.value; else delete config.shapes[wine.id]; commit(); };
+        return [
+            el("div", { className: "head" }, ring(wine), el("div", {},
+                wineTitle("h2", wine, "sheetTitle"),
+                el("p", { className: "muted", textContent: slot ? `Rangée ${spot(rack, slot)}${mixed(rack) ? `, ${facing(slot)}` : ""}` : [stored, waiting].filter(Boolean).join(". ") }))),
+            el("p", { textContent: reason(wine), style: "margin-top:14px" }),
+            ageBar(age), age.basis.length && el("p", { className: "muted", style: "margin-top:10px", textContent: age.basis.join(" ") }),
+            el("label", { className: "inline" }, el("span", { textContent: "Usage" }), goal), el("label", { className: "inline" }, el("span", { textContent: "Forme" }), shape),
+            jammedLines(wine) && el("div", { className: "split", style: "margin-top:10px" }, el("span", { className: "muted", textContent: `Ça bloque ${jammedLines(wine)}` }),
+                el("button", { type: "button", className: "soft", id: "unjam", textContent: "Oublier", onclick: () => { delete config.jams[wine.id]; commit(); } })),
+            !slot && homes.length && action("Voir sur le plan", () => findWine(wine), false),
+            !inPloc && slot && action("Ouvrir la bouteille", () => demoDrink(slot), false),
+            group && action("Voir une meilleure place", () => followMove(group)),
+            (inPloc || age.fill) && el("div", { className: "pair" }, inPloc ? action("Voir la fiche", () => sdk.ui.openWine({ id: wine.id })) : null, age.fill ? action(filled(wine) ? "Mettre à jour la fiche" : "Remplir la fiche", () => fillWines([wine])) : null)];
+    }
+
+    function rowSheet({ rack, row }) {
+        const zone = config.zones.find(z => z.id === zoneIdAt(rack.id, row)) ?? null;
+        const use = useAt(rack.id, row);
+        const wrong = plan.moves.filter(m => m.rack === rack && m.slot.row === row && !suits(m.here.use, m.slot.wine)).length;
+        const help = use === "garde" ? "Seuls les vins qui gagnent à attendre y seront proposés."
+            : use === "service" ? "Seuls les vins déjà bons, ou sans date d'apogée, y seront proposés."
+            : "Tous les vins peuvent y aller, selon la température et le rôle de la zone.";
+        return [
+            el("h2", { id: "sheetTitle", textContent: `Ligne ${row + 1}` }),
+            el("p", { className: "muted", textContent: `${rackPrefix(rack)}${zone ? `${zone.name}, ${degrees(plan.temps[zone.id])}` : "Hors zone : rien n'y est proposé."}` }),
+            zone && el("div", { className: "choices" }, ...USES.map(([value, label]) => el("button", {
+                type: "button", id: `use-${value}`, pressed: value === use,
+                onclick: () => { config.uses[rack.id][row] = value; commit(true); }
+            }, icon(value === "garde" ? "peak-drinking" : value === "service" ? "tasting" : "bottle"), label))),
+            zone && el("p", { id: "useHelp", textContent: help }),
+            wrong && el("button", { type: "button", className: "wide", textContent: wrong > 1 ? `Voir les ${wrong} bouteilles à déplacer` : "Voir la bouteille à déplacer",
+                onclick: () => followMove(plan.groups.find(g => g.intruder && g.from[0].rack === rack && g.from[0].slot.row === row)) }),
+            el("label", { className: "field" }, el("span", { textContent: "Zone" }), zoneSelect(rack, row, "sheet-zone"))];
+    }
+
+    // Plusieurs lignes proposées : laquelle bloque ?
+    const jamSheet = ({ jam, item }) => [el("h2", { id: "sheetTitle", textContent: "Où est-ce que ça bloque ?" }),
+        el("p", { className: "muted", textContent: "Ce vin n'y sera plus proposé. Pour changer d'avis, touchez le « i » à côté de sa place." }),
+        ...jam.map(place => el("button", { type: "button", className: "soft wide", textContent: capital(`${rackPrefix(place.rack)}ligne ${place.slot.row + 1}`), onclick: () => avoid(item.wine, place) }))];
+
+
+    // Frise : période de consommation en clair, apogée en plein, trait pour l'année en cours.
+    function ageBar({ drink, peak }) {
+        const dates = [drink?.from, drink?.to, peak?.from, peak?.to].filter(Boolean);
+        if (dates.length < 2) return null;
+        const year = new Date().getFullYear();
+        const low = Math.min(...dates, year), high = Math.max(...dates, year) + 1;
+        const at = value => (value - low) / (high - low) * 100;
+        const band = (period, className) => {
+            if (!period) return null;
+            const from = period.from ?? Math.min(...dates), to = period.to ?? Math.max(...dates);
+            return el("i", { className, style: `left:${at(from)}%;width:${at(to + 1) - at(from)}%` });
+        };
+        return el("div", { className: "age" },
+            el("div", { className: "track" }, band(drink, ""), band(peak, "peak"), el("i", { className: "now", title: year, style: `left:${at(year + 0.5)}%` })),
+            el("div", {}, el("span", { textContent: drink?.from ?? "" }), peak ? el("b", { textContent: `Apogée ${span(peak)}` }) : null, el("span", { textContent: drink?.to ?? "" })));
+    }
+
+    const views = [...document.querySelectorAll("[data-view]")];
+    function show(name) {
+        current = name;
+        for (const view of views) view.hidden = view.dataset.view !== name;
+        for (const tab of tabs) {
+            if (tab.dataset.go === name) tab.setAttribute("aria-current", "page");
+            else tab.removeAttribute("aria-current");
+        }
+        drawHead();
+        if (plan) drawDock();
+        scrollTo(0, 0);
+    }
+
+    // L'en-tête reprend l'icône et le sujet de l'onglet ouvert.
+    const heads = {
+        cave: ["Zones de cave", ""],
+        apogees: ["Apogées", "Quand ouvrir chaque bouteille"], reglages: ["Réglages", "Vos zones, vos lignes, vos préférences"]
+    };
+    const tabs = [...document.querySelectorAll("#tabs button")];
+    let current = "cave";
+    function drawHead() {
+        $("heroTitle").textContent = heads[current][0];
+        $("heroIcon").replaceChildren(icon(tabs.find(t => t.dataset.go === current).dataset.icon));
+        if (cellar) $("summary").textContent = heads[current][1];
+    }
+    for (const tab of tabs) {
+        tab.prepend(icon(tab.dataset.icon));
+        tab.onclick = () => show(tab.dataset.go);
+    }
+    $("closeGuide").onclick = () => follow(null);
+    $("aboutWine").onclick = () => { const { wine, from } = followed(); picked = { ...from?.[0], wine }; drawPicked(); };
+    $("showMoves").onclick = () => followMove(plan.groups[0]);
+    addEventListener("resize", () => measure());
+    $("closeSheet").onclick = closeSheet;
+    sheet.onclick = event => { if (event.target === sheet) closeSheet(); };
+    sheet.addEventListener("close", () => { picked = null; });
+    show("cave");
+
+    // Sous le nom de la zone : faut-il toucher au réglage ?
+    function zoneStatus(zone) {
+        const advised = config.temps[zone.id] ?? null;
+        const used = plan.temps[zone.id];
+        let text;
+        if (used === null) text = "Pas encore assez d'informations.";
+        else if (zone.current === null) text = "Température conseillée";
+        else if (used === zone.current) text = advised === used ? "Votre réglage convient." : `Votre réglage convient (idéal : ${advised} °C).`;
+        else text = `${used > zone.current ? "Montez" : "Baissez"} de ${Math.abs(used - zone.current)}\u00a0°C (réglé à ${zone.current}\u00a0°C)`;
+        const change = used !== null && used !== zone.current;
+        return [el("p", { textContent: text }), ...(change ? [el("button", { type: "button", textContent: `C'est réglé à ${used} °C`,
+            onclick: () => { zone.current = used; commit(false); } })] : [])];
+    }
+
+    function drawAdvice() {
+        $("loop").checked = config.loop;
+        $("loopText").textContent = config.loop
+            ? "Les conseils évoluent quand la cave se vide ou se remplit, tant que cette page est ouverte."
+            : "Les températures conseillées restent figées jusqu'au prochain calcul.";
+        $("recompute").hidden = config.loop;
+    }
+
+    // ---------- Rangement, directement sur le plan ----------
+    // Sans vin suivi, chaque place proposée porte la lettre d'un vin de la barre du bas.
+    // Avec un vin suivi, seules ses places ressortent, et on peut en toucher d'autres.
+    const keyOf = ({ rack, slot }) => `${rack.id}|${slot.row}|${slot.column}`;
+    const zoneOf = ({ rack, slot }) => config.zones.find(z => z.id === zoneIdAt(rack.id, slot.row)) ?? null;
+    const whereAre = places => [...new Set(places.map(p => p.rack))].map(rack => spots(rack, places.filter(p => p.rack === rack).map(p => p.slot))).join(" ; ");
+    const capital = text => text[0].toUpperCase() + text.slice(1);
+    const count = (wine, n) => shapeOf(wine) ? `${n} ${SHAPES[shapeOf(wine)].names[n > 1 ? 1 : 0]}` : plural(n, "bouteille");
+
+    // Le sens n'est rappelé que si le casier mélange les deux.
+    const mixed = rack => rack.slots.some(s => s.neck) && rack.slots.some(s => !s.neck);
+    const facing = slot => slot.neck ? "goulot devant" : "culot devant";
+
+    // Les vins à ranger, de haut en bas du plan. Chacun garde sa lettre tant qu'il en reste à ranger.
+    function listTray() {
+        if (!plan.items.length) letters.clear();
+        const rank = ({ rack, slot }) => cellar.racks.indexOf(rack) * 1e6 + rowOrder(rack).indexOf(slot.row) * 1e3 + columnOrder(rack).indexOf(slot.column);
+        const first = new Map(plan.items.map(item => [item, Math.min(...item.places.map(rank))]));
+        for (const item of plan.items.filter(i => i.places.length).sort((a, b) => first.get(a) - first.get(b)))
+            if (!letters.has(item.wine.id)) letters.set(item.wine.id, letters.size);
+        return plan.items.map(item => {
+            const n = letters.get(item.wine.id);
+            return { ...item, id: item.wine.id, order: n ?? 1e6, letter: n === undefined ? "?" : String.fromCharCode(65 + n % 26) + (n > 25 ? Math.floor(n / 26) : "") };
+        }).sort((a, b) => a.order - b.order);
+    }
+
+    // Les bouteilles d'un même vin qui quittent la même ligne pour la même destination vont ensemble.
+    function groupMoves() {
+        const groups = new Map();
+        for (const { rack, slot, here, to, intruder } of plan.moves) {
+            const id = [slot.wine.id, rack.id, slot.row, to.rack.id, to.area.zone.id, to.area.use].join("|");
+            if (!groups.has(id)) groups.set(id, { id, wine: slot.wine, here, intruder, from: [], dest: [] });
+            groups.get(id).from.push({ rack, slot });
+            groups.get(id).dest.push({ rack: to.rack, slot: to.slot });
+        }
+        return [...groups.values()];
+    }
+
+    const guideList = () => guide?.kind === "move" ? plan.groups
+        : guide?.kind === "find" ? cellar.wines.filter(w => w.id === guide.id).map(wine => ({ id: wine.id, wine, places: [], found: placesOf(wine) })).filter(e => e.found.length)
+        : plan.tray;
+    const followed = () => guide ? guideList().find(entry => entry.id === guide.id) : null;
+
+    // Après un calcul, on reste sur le même vin s'il est toujours là. Sinon, on passe au suivant.
+    function keepGuide() {
+        if (!guide) return;
+        const ids = guideList().map(entry => entry.id), order = guide.order ?? ids;
+        if (!ids.includes(guide.id)) {
+            const at = order.indexOf(guide.id);
+            const id = [...order.slice(at + 1), ...order.slice(0, at)].find(other => ids.includes(other));
+            guide = id === undefined ? null : { kind: guide.kind, id };
+        }
+        if (guide) guide.order = ids;
+    }
+
+    function follow(next) {
+        guide = next;
+        keepGuide();
+        drawPlan();
+        showTarget();
+    }
+    function followMove(group) {
+        closeSheet();
+        follow({ kind: "move", id: group.id });
+    }
+
+    // Amène à l'écran les places suivies, au-dessus de la barre, et leur vin au milieu de la barre.
+    function showTarget() {
+        const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        const tray = $("tray"), tab = tray.querySelector("[aria-pressed=true]");
+        tray.scrollTo({ left: tab ? tab.offsetLeft - (tray.clientWidth - tab.offsetWidth) / 2 : 0, behavior });
+        const boxes = [...document.querySelectorAll("#cabinets .slot.on, #cabinets .slot.from, #cabinets .slot.found")].map(node => node.getBoundingClientRect());
+        if (!boxes.length) return;
+        const top = Math.min(...boxes.map(b => b.top)) - 70, bottom = Math.max(...boxes.map(b => b.bottom)) + 34 - (innerHeight - $("bottom").offsetHeight);
+        scrollBy({ top: top < 0 ? top : bottom > 0 ? Math.min(bottom, top) : 0, behavior });
+    }
+
+    // Les places suivies : celles du plan, ou celles que l'on a touchées.
+    function chosen(item) {
+        if (!guide?.spots) return item.places;
+        const free = new Map(cellar.racks.flatMap(rack => rack.slots.filter(s => s.id && !s.wine).map(slot => [keyOf({ rack, slot }), { rack, slot }])));
+        return guide.spots.map(key => free.get(key)).filter(Boolean);
+    }
+
+    function choose(item, place) {
+        const key = keyOf(place), proposed = item.places.map(keyOf);
+        let keys = chosen(item).map(keyOf);
+        if (keys.includes(key)) keys = keys.filter(k => k !== key);
+        else {
+            // Chaque bouteille a déjà une place : l'une des places proposées laisse la sienne à la case touchée.
+            if (keys.length >= item.wine.waiting) keys.splice(Math.max(0, keys.findIndex(k => proposed.includes(k))), 1);
+            keys.push(key);
+        }
+        guide.spots = keys.length === proposed.length && keys.every(k => proposed.includes(k)) ? null : keys;
+        drawPlan();
+        showTarget();
+    }
+
+    // Ce qui cloche avec une place pour ce vin, ou null.
+    function remark(wine, place) {
+        const zone = zoneOf(place), line = place.slot.row + 1, use = useAt(place.rack.id, place.slot.row);
+        if (!zone) return `La ligne ${line} est hors zone : sa température n'est pas connue.`;
+        if (!suits(use, wine)) return `Attention : la ligne ${line} est réservée aux vins ${USE_TEXT[use]}.`;
+        if (stuck(wine, place)) return `Vous avez noté que ça bloque ligne ${line}.`;
+        const temp = plan.temps[zone.id];
+        if (!wine.want || temp === null) return null;
+        const far = Math.round(discomfort(wine, temp) * 10) / 10;
+        const here = `${zone.name} ${zone.current === temp ? "est" : "serait"} à ${temp} °C`;
+        if (far >= MIN_CHANGE) return wine.keep ? `${here}, un peu chaud pour une longue garde.`
+            : temp > wine.want[1] ? `${here} : rafraîchissez ce vin avant de le servir.` : `${here} : sortez ce vin ${far < 5 ? "un peu" : "bien"} avant de le servir.`;
+        if (!use && zone.role !== "mixte" && !suits(zone.role, wine)) return `${zone.name} sert plutôt aux vins ${USE_TEXT[zone.role]}.`;
+        return null;
+    }
+
+    function noRoom(wine, n) {
+        const left = test => [...plan.areas.values()].filter(test).reduce((sum, a) => sum + a.left, 0);
+        // Une case libre qui conviendrait mais n'est pas proposée est forcément sur une ligne où ça bloque.
+        const reserved = left(a => !suits(a.use, wine)), jammed = left(a => suits(a.use, wine)), whom = `aux vins ${wine.keep ? "à boire" : "à garder"}`;
+        const why = jammed ? ` : ça bloque ${jammedLines(wine)}${reserved ? `, et le reste est réservé ${whom}` : ""}`
+            : reserved > 1 ? ` : les ${reserved} cases libres sont réservées ${whom}` : reserved ? ` : la seule case libre est réservée ${whom}` : "";
+        return `Pas de place pour ${count(wine, n)}${why}.`;
+    }
+
+    // Les lignes où ce vin bloque, en toutes lettres : « ligne 3 et ligne 5 ».
+    function jammedLines(wine) {
+        const lines = cellar.racks.flatMap(rack => rowOrder(rack).filter(row => config.jams[wine.id]?.includes(`${rack.id}|${row}`)).map(row => `${rackPrefix(rack)}ligne ${row + 1}`));
+        return lines.length > 1 ? `${lines.slice(0, -1).join(", ")} et ${lines[lines.length - 1]}` : lines[0] ?? "";
+    }
+
+    // La forme de la bouteille et ses voisines : est-ce que ça passe ? null : rien à signaler.
+    function fit(wine, places) {
+        const many = places.length > 1, held = new Map(places.map(p => [p.slot, wine])), tight = Math.max(0, ...places.map(p => squeeze(wine, p, held)));
+        if (shapeOf(wine) === "flute") return `${many ? "Bouteilles longues" : "Bouteille longue"} : vérifiez que rien ne coince au fond.`;
+        if (!odd(wine)) return tight < 5 ? null : "Place serrée, entre des bouteilles larges.";
+        return `${many ? "Bouteilles larges" : "Bouteille large"} : ${tight < 1 ? `ici, rien ne ${many ? "les" : "la"} serre` : tight < 5 ? "ici, ce sera juste" : "ici, ça risque de bloquer"}.`;
+    }
+
+    // « Ça bloque » : ce vin ne sera plus proposé sur cette ligne.
+    function jam(item) {
+        const lines = [...new Map(chosen(item).map(place => [lineKey(place), place])).values()].sort((a, b) => a.slot.row - b.slot.row);
+        if (lines.length === 1) return avoid(item.wine, lines[0]);
+        picked = { jam: lines, item };
+        drawPicked();
+    }
+    function avoid(wine, place) {
+        closeSheet();
+        if (guide) guide.spots = null;
+        config.jams[wine.id] = [...new Set([...(config.jams[wine.id] ?? []), lineKey(place)])];
+        commit();
+        showTarget();
+        toast(`Noté : ça bloque ${rackPrefix(place.rack)}ligne ${place.slot.row + 1}.`);
+    }
+
+    // Un vin de la barre du bas.
+    function chip(entry) {
+        const { id, wine, letter, places, from, found } = entry, on = guide?.id === id, label = count(wine, (from ?? found)?.length ?? wine.waiting);
+        const mark = from || found ? ring(wine) : el("span", { className: `slot token ${places.length ? "next" : "none"}${on && places.length ? " on" : ""}` }, el("b", { textContent: letter }));
+        mark.style.setProperty("--wine", wine.color);
+        return el("button", { type: "button", className: "chip", id: `chip-${id}`, pressed: on, onclick: () => follow(on ? null : { kind: from ? "move" : "store", id }) },
+            mark, el("span", {}, wineTitle("strong", wine), el("small", { textContent: from ? `${label}, ligne ${from[0].slot.row + 1}` : places.length || found ? label : `${label}, sans place` })));
+    }
+
+    function setButton(id, text, action, disabled = false) {
+        const button = $(id);
+        button.hidden = !text;
+        button.textContent = text;
+        button.onclick = action;
+        button.disabled = busy || disabled;
+    }
+
+    function storeDetail(item) {
+        const { wine, homeless } = item, places = chosen(item), n = places.length, own = Boolean(guide.spots);
+        const holes = cellar.racks.some(rack => rack.slots.some(s => s.id && !s.wine));
+        const doubt = [places.map(p => remark(wine, p)).find(Boolean), n && fit(wine, places)].filter(Boolean).join(" ");
+        // Le sens de chaque bouteille, si le casier mélange les deux.
+        const necks = places.filter(p => p.slot.neck), bases = places.filter(p => !p.slot.neck), turned = places.some(p => mixed(p.rack));
+        $("placeTitle").textContent = n ? capital(whereAre(places)) + (turned && !(necks.length && bases.length) ? `, ${facing(places[0].slot)}` : "") : own ? "Touchez une case vide" : "Pas de place proposée";
+        $("placeWhy").textContent = (turned && necks.length && bases.length ? `Goulot devant : ${whereAre(necks)}. Culot devant : ${whereAre(bases)}. ` : "") + reason(wine);
+        $("placeNote").textContent = own ? doubt || (n > 1 ? "Ces places conviennent." : n ? "Cette place convient." : "")
+            : homeless ? [wine.want && noRoom(wine, homeless), holes && "Pour choisir vous-même, touchez une case vide."].filter(Boolean).join(" ")
+            : doubt || (item.places.some(p => p.second) ? "Les meilleures places sont déjà prises." : "Vous préférez ailleurs ? Touchez une autre case vide.");
+        const some = n < wine.waiting && n ? `Ranger ${plural(n, "bouteille")} sur ${wine.waiting}` : n > 1 ? `Ranger les ${n} bouteilles` : "Ranger la bouteille";
+        setButton("placeGo", some, () => storeItems([{ wine, spots: places }]), !n);
+        setButton("placeMore", n ? "Ça bloque" : "", () => jam(item));
+    }
+
+    // Pourquoi cette bouteille serait mieux ailleurs, avec les températures en clair.
+    function misfit({ wine, here: { zone, use }, intruder, from, dest }) {
+        const line = capital(`${rackPrefix(from[0].rack)}ligne ${from[0].slot.row + 1}`), better = zoneOf(dest[0]);
+        if (intruder) return `${line} : réservée aux vins ${USE_TEXT[use]}, celui-ci est ${wine.keep ? "à garder" : "à boire"}.`;
+        const at = zone => `${plan.temps[zone.id]} °C${zone.current === plan.temps[zone.id] ? "" : " conseillés"}`;
+        const why = wine.keep || wine.either ? "trop chaud pour vieillir" : `trop ${plan.temps[zone.id] > wine.want[1] ? "chaud" : "froid"}, il se sert ${between(wine.want)}`;
+        return `${line}, ${at(zone)} : ${why}. Mieux : ${better.name}, ${at(better)}.`;
+    }
+
+    function moveDetail(group) {
+        const { wine, intruder, from, dest } = group;
+        const the = places => `${cellar.racks.length > 1 ? "" : "la "}${whereAre(places)}`;
+        $("placeTitle").textContent = `De ${the(from)} à ${the(dest)}`;
+        $("placeWhy").textContent = [misfit(group), (intruder || wine.keep) && stage(wine) && `${stage(wine)}.`].filter(Boolean).join(" ");
+        $("placeNote").textContent = inPloc ? "À faire dans PLOC : touchez la bouteille, « copier », la nouvelle case, puis le bouton de déplacement." : "";
+        setButton("placeGo", inPloc ? "C'est déplacé" : from.length > 1 ? `Déplacer les ${from.length} bouteilles` : "Déplacer la bouteille", () => moveItems(group));
+        setButton("placeMore", inPloc ? "Ouvrir le casier" : "", () => sdk.ui.openRack({ id: from[0].rack.id }));
+    }
+
+    function findDetail({ wine, found }) {
+        const necks = found.filter(p => p.slot.neck).length, turned = found.some(p => mixed(p.rack)) && (!necks || necks === found.length);
+        $("placeTitle").textContent = capital(whereAre(found)) + (turned ? `, ${facing(found[0].slot)}` : "");
+        $("placeWhy").textContent = reason(wine);
+        $("placeNote").textContent = "";
+        setButton("placeGo", inPloc ? "Voir la fiche" : "Ouvrir une bouteille", () => inPloc ? sdk.ui.openWine({ id: wine.id }) : demoDrink(found[0].slot));
+        setButton("placeMore", "");
+    }
+
+    function drawDock() {
+        const list = guideList(), item = followed(), waiting = plan.tray.reduce((n, i) => n + i.wine.waiting, 0), placed = plan.tray.reduce((n, i) => n + i.places.length, 0), misplaced = plan.moves.length;
+        $("dock").hidden = current !== "cave" || !list.length;
+        $("trayTitle").hidden = Boolean(item);
+        $("trayTitle").textContent = "Touchez un vin pour voir sa place.";
+        $("tray").setAttribute("aria-label", guide?.kind === "move" ? "Bouteilles à déplacer" : "Bouteilles à ranger");
+        $("tray").replaceChildren(...list.slice(0, 50).map(chip), ...(list.length > 50 ? [el("p", { className: "muted", textContent: `et ${list.length - 50} autres` })] : []));
+        $("legend").hidden = !cellar.racks.some(mixed);
+        $("place").hidden = !item;
+        if (item) (item.found ? findDetail : item.from ? moveDetail : storeDetail)(item);
+        $("badge").hidden = !waiting;
+        $("badge").textContent = waiting;
+        $("storeAll").hidden = Boolean(guide) || placed < 2;
+        $("storeAll").disabled = busy;
+        $("storeAll").textContent = `Tout ranger (${placed} bouteilles)`;
+        $("movesBlock").hidden = guide?.kind === "move" || !misplaced;
+        $("movesTitle").textContent = `${plural(misplaced, "bouteille")} ${misplaced > 1 ? "seraient" : "serait"} mieux ailleurs`;
+        const more = plan.groups.length - 3;
+        $("movesWhy").replaceChildren(...plan.groups.slice(0, 3).map(group => el("p", {}, wineTitle("strong", group.wine), group.from.length > 1 ? ` (${plural(group.from.length, "bouteille")})` : null, el("br"), misfit(group))),
+            ...(more > 0 ? [el("p", { className: "muted", textContent: `Et ${more} autre${more > 1 ? "s" : ""}.` })] : []));
+        measure();
+    }
+
+    // La hauteur du bas de l'écran varie : la page et les places suivies restent visibles au-dessus.
+    function measure() { document.documentElement.style.setProperty("--bottom", `${$("bottom").offsetHeight}px`); }
+
+    function drawPlan() {
+        const used = document.activeElement?.id;
+        drawCabinets();
+        drawDock();
+        if (used && document.activeElement?.id !== used) $(used)?.focus({ preventScroll: true });
+    }
+
+    const span = ({ from, to }) => !from ? `jusqu'en ${to}` : !to ? `dès ${from}` : from === to ? `${from}` : `${from} à ${to}`;
+
+    // L'onglet Apogées : toute la cave, rangée par maturité.
+    const stageOf = wine => wine.state === "over" ? "late" : wine.state ?? "none";
+    function drawPeaks() {
+        const owned = cellar.wines.filter(w => w.bottles > 0), groups = new Map(STAGES.map(([id]) => [id, owned.filter(w => stageOf(w) === id)]));
+        if (!groups.get(openStage)?.length) openStage = STAGES.find(([id]) => groups.get(id).length)?.[0] ?? "peak";
+        const total = wines => wines.reduce((n, w) => n + w.bottles, 0);
+        const focused = document.activeElement?.id;
+        $("stages").replaceChildren(...STAGES.filter(([id]) => id !== "none" || groups.get(id).length).map(([id, label]) => el("button", {
+            type: "button", id: `stage-${id}`, pressed: id === openStage, disabled: !groups.get(id).length, aria: `${label} : ${plural(total(groups.get(id)), "bouteille")}`, onclick: () => { openStage = id; drawPeaks(); }
+        }, el("strong", { textContent: total(groups.get(id)) }), label)));
+        const list = groups.get(openStage);
+        $("stageHelp").textContent = list.length ? STAGES.find(([id]) => id === openStage)[2] : "Aucune bouteille ici.";
+        // Les plus pressés d'abord.
+        const when = ({ age }) => (openStage === "late" ? closesAt(age) : openStage === "peak" ? age.peak?.to ?? closesAt(age) : openStage === "young" ? age.peak.from : opensAt(age)) ?? 9999;
+        const lack = { vintage: "Sans millésime", appellation: "Appellation ou couleur à compléter" };
+        const cards = [...list].sort((a, b) => when(a) - when(b) || a.name.localeCompare(b.name)).slice(0, 60).map(wine => {
+            const text = stage(wine, true) || lack[wine.age.missing] || "Dates à compléter";
+            return el("button", { type: "button", className: "card wine", id: `wine-${wine.id}`, aria: `${title(wine)}, ${plural(wine.bottles, "bouteille")}. ${text}`, onclick: () => { picked = { wine }; drawPicked(); } },
+                el("span", { className: "head" }, ring(wine, wine.bottles), el("span", {}, wineTitle("strong", wine), el("span", { className: wine.state === "over" ? "alert" : "", textContent: text }))), ageBar(wine.age));
+        });
+        if (list.length > 60) cards.push(el("p", { className: "muted", style: "margin-top:12px", textContent: `Et ${list.length - 60} autres.` }));
+        $("stageList").replaceChildren(...cards);
+
+        const todo = owned.filter(w => w.age.fill), many = todo.length > 1, renewed = todo.filter(filled).length, all = renewed === todo.length;
+        $("fillBlock").hidden = !todo.length && !undoLog.length;
+        $("peakInfo").textContent = !todo.length ? "Vos fiches PLOC sont à jour."
+            : `${plural(todo.length, "fiche")} ${!renewed ? "à compléter avec ces estimations" : all ? "à mettre à jour avec le nouveau calcul" : `à compléter, dont ${renewed} déjà remplie${renewed > 1 ? "s" : ""} avec l'ancien calcul`}. Vos propres dates ne changent pas.`;
+        setButton("fillAll", !todo.length ? "" : `${all ? "Mettre à jour" : "Remplir"} ${many ? `les ${todo.length} fiches` : "la fiche"}`, () => fillWines(todo));
+        setButton("undoFill", undoLog.length ? `Annuler le remplissage (${plural(undoLog.length, "fiche")})` : "", undoFill);
+        if (focused && document.activeElement?.id !== focused) $(focused)?.focus({ preventScroll: true });
+    }
+
+    function zoneSelect(rack, row, id) {
+        const select = el("select", { id, aria: `Zone de la ligne ${row + 1}` }, ...config.zones.map(z => el("option", { value: z.id, textContent: z.name })), el("option", { value: "", textContent: "Hors zone" }));
+        select.value = zoneIdAt(rack.id, row) ?? "";
+        select.onchange = () => { config.rows[rack.id][row] = select.value || null; commit(true); };
+        return select;
+    }
+
+    function useSelect(rack, row) {
+        const select = el("select", { id: `use-${rack.id}-${row}`, aria: `Vins acceptés sur la ligne ${row + 1}`, disabled: !zoneIdAt(rack.id, row) },
+            ...USES.map(([value, label]) => el("option", { value: value ?? "", textContent: label })));
+        select.value = useAt(rack.id, row) ?? "";
+        select.onchange = () => { config.uses[rack.id][row] = select.value || null; commit(true); };
+        return select;
+    }
+
+    function drawZones() {
+        $("zones").replaceChildren(...config.zones.map((zone, i) => {
+            const name = el("input", { type: "text", id: `name-${zone.id}`, value: zone.name, maxLength: 30 });
+            name.onchange = () => { zone.name = name.value.trim() || `Zone ${i + 1}`; commit(false); };
+            const role = el("select", { id: `role-${zone.id}` }, ...Object.entries(ROLES).map(([value, textContent]) => el("option", { value, textContent })));
+            role.value = zone.role;
+            role.onchange = () => { zone.role = role.value; commit(true); };
+            const step = delta => () => {
+                zone.current = zone.current === null ? 12 : Math.min(22, Math.max(3, zone.current + delta));
+                commit(config.loop);
+            };
+            return el("div", { className: "card" },
+                el("label", { className: "field", style: "margin-top:0" }, el("span", { textContent: "Nom" }), name),
+                el("label", { className: "field" }, el("span", { textContent: "Rôle" }), role),
+                el("div", { className: "field split" }, el("span", { textContent: "Réglage actuel" }),
+                    el("div", { className: "stepper" },
+                        el("button", { type: "button", className: "soft", id: `down-${zone.id}`, textContent: "−", aria: `Baisser le réglage, ${zone.name}`, onclick: step(-1) }),
+                        el("output", { textContent: zone.current === null ? "inconnu" : degrees(zone.current) }),
+                        el("button", { type: "button", className: "soft", id: `up-${zone.id}`, textContent: "+", aria: `Monter le réglage, ${zone.name}`, onclick: step(1) }))),
+                config.zones.length > 1 ? el("button", { type: "button", className: "soft", style: "margin-top:12px", textContent: "Supprimer cette zone",
+                    onclick: () => removeZone(zone) }) : null);
+        }));
+        $("addZone").hidden = config.zones.length >= MAX_ZONES;
+
+        const open = new Set([...document.querySelectorAll("#shelves details[open]")].map(d => d.dataset.rack));
+        $("shelves").replaceChildren(...cellar.racks.map(rack => {
+            const options = () => [...config.zones.map(z => el("option", { value: z.id, textContent: z.name })), el("option", { value: "", textContent: "Hors zone" })];
+            const rows = [
+                el("div", { className: "shelfRow muted" }, el("span"), el("span", { textContent: "Zone" }), el("span", { textContent: "Vins acceptés" })),
+                ...rowOrder(rack).map(row => el("div", { className: "shelfRow" }, el("span", { textContent: `Ligne ${row + 1}` }), zoneSelect(rack, row, `row-${rack.id}-${row}`), useSelect(rack, row)))];
+            const all = el("select", {}, el("option", { value: "-", textContent: "Choisir…" }), ...options());
+            all.onchange = () => { if (all.value !== "-") { config.rows[rack.id] = Array(rack.rows).fill(all.value || null); commit(true); } };
+            const details = el("details", { className: "card", open: cellar.racks.length === 1 || open.has(rack.id) },
+                el("summary", { textContent: rack.name, style: "cursor:pointer;min-height:32px;font-weight:600" }),
+                el("p", { className: "muted", textContent: "Dans l'ordre du plan, de haut en bas. Une ligne réservée n'accueille que les vins prévus." }),
+                el("label", { className: "shelfRow" }, el("span", { textContent: "Tout le casier" }), all), ...rows);
+            details.dataset.rack = rack.id;
+            return details;
+        }));
+    }
+
+    function draw() {
+        plan = makePlan();
+        plan.tray = listTray();
+        plan.groups = groupMoves();
+        keepGuide();
+        const bottles = cellar.wines.reduce((n, w) => n + w.bottles, 0);
+        const waiting = cellar.wines.reduce((n, w) => n + w.waiting, 0);
+        const hasFree = cellar.racks.some(r => r.slots.some(s => !s.wine && s.id));
+        let text = `${plural(bottles, "bouteille")}${waiting ? `, dont ${waiting} à ranger` : bottles ? ", tout est rangé" : ""}${inPloc ? "" : " (cave fictive)"}`;
+        if (!cellar.racks.length) text = "Aucun casier dans PLOC : dessinez d'abord votre cave, puis revenez ici.";
+        else if (waiting && !hasFree) text += ". PLOC n'indique aucune case libre : vérifiez vos casiers.";
+        heads.cave[1] = text;
+        drawHead();
+        $("app").hidden = !cellar.racks.length;
+        $("demoBlock").hidden = inPloc;
+        // Les boutons sont redessinés : on rend le focus à celui qui vient de servir.
+        const used = document.activeElement?.tagName === "BUTTON" ? document.activeElement.id : "";
+        setTimeout(() => { if (used) $(used)?.focus({ preventScroll: true }); });
+        drawPlan(); drawPicked(); drawAdvice(); drawPeaks(); drawZones();
+    }
+
+    // ---------- Actions ----------
+    async function commit(recompute) {
+        if (recompute) config.temps = bestTemps();
+        draw();
+        await saveConfig();
+    }
+
+    async function refresh(force = false) {
+        const next = inPloc ? await readPloc() : readDemo();
+        for (const wine of next.wines) {
+            const stored = next.racks.reduce((n, r) => n + r.slots.filter(s => s.wine?.id === wine.id).length, 0);
+            wine.waiting = Math.max(0, wine.bottles - stored);
+        }
+        cellar = next;
+        config = completeConfig(config ?? await loadConfig());
+        for (const wine of cellar.wines) settle(wine);
+        picked = null;
+        const state = () => JSON.stringify([config.calc, config.temps]), before = state();
+        const stale = config.calc !== CALC || config.zones.some(z => config.temps[z.id] === undefined);
+        if (force || config.loop || stale) config.temps = bestTemps();
+        config.calc = CALC;
+        draw();
+        if (before !== state()) await saveConfig();
+    }
+
+    async function guarded(action) {
+        if (busy) return;
+        busy = true;
+        for (const button of document.querySelectorAll("#placeGo, #storeAll, #recompute, #fillBlock button")) button.disabled = true;
+        try { await action(); }
+        catch (error) { await fail(error); }
+        finally {
+            busy = false;
+            $("recompute").disabled = false;
+            if (cellar) { drawDock(); drawPeaks(); }
+        }
+    }
+
+    async function fail(error) {
+        // Accès refusé : on ferme, sans jamais redemander en boucle.
+        if (error.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
+        if (!cellar) { $("summary").textContent = `Lecture impossible : ${error.message}`; return; }
+        if (inPloc) await sdk.dialog.alert(error.message);
+        else toast(error.message);
+    }
+
+    const storeItems = places => guarded(async () => {
+        let done = 0;
+        try {
+            if (inPloc) done = await storePloc(places);
+            else for (const { wine, spots } of places) for (const { slot } of spots) {
+                demo.rack.slots.find(s => s.id === slot.id).wineId = wine.id;
+                done++;
+            }
+        } finally { await refresh(); }
+        if (done) toast(!plan.tray.length ? "Tout est rangé." : done > 1 ? `${done} bouteilles rangées.` : "Bouteille rangée.");
+        if (guide) showTarget();
+    });
+
+    // PLOC ne permet pas à une mini-app de déplacer une bouteille : on relit la cave pour voir si c'est fait.
+    const moveItems = ({ wine, from, dest }) => guarded(async () => {
+        if (!inPloc) from.forEach(({ slot }, i) => {
+            demo.rack.slots.find(s => s.id === slot.id).wineId = null;
+            demo.rack.slots.find(s => s.id === dest[i].slot.id).wineId = wine.id;
+        });
+        await refresh();
+        const left = from.filter(({ rack, slot }) => cellar.racks.find(r => r.id === rack.id)?.slots.some(s => s.row === slot.row && s.column === slot.column && s.wine?.id === wine.id)).length;
+        toast(left ? `PLOC indique encore ${left > 1 ? `${left} bouteilles` : "la bouteille"} à l'ancienne place.` : from.length > 1 ? `${from.length} bouteilles déplacées.` : "Bouteille déplacée.");
+        if (guide) showTarget();
+    });
+
+    const fillWines = wines => guarded(async () => {
+        let done = 0;
+        try {
+            if (inPloc) done = await fillPloc(wines);
+            else for (const { id, age } of wines) {
+                const values = Object.fromEntries(Object.entries(age.fill).filter(([, value]) => value));
+                Object.assign(demo.wines.find(w => w.id === id), values);
+                const old = undoLog.find(e => e.id === id);
+                if (old) Object.assign(old, values); else undoLog.push({ id, ...values });
+                done++;
+            }
+        } finally { await refresh(); }
+        if (done) toast(done > 1 ? `${done} fiches remplies.` : "Fiche remplie.");
+    });
+
+    const undoFill = () => guarded(async () => {
+        let done = 0;
+        try {
+            if (inPloc) done = await undoPloc();
+            else while (undoLog.length) {
+                const { id, ...written } = undoLog.pop();
+                for (const field of Object.keys(written)) demo.wines.find(w => w.id === id)[field] = null;
+                done++;
+            }
+        } finally { await refresh(); }
+        if (done) toast(done > 1 ? `Dates effacées de ${done} fiches.` : "Dates effacées d'une fiche.");
+    });
+
+    function demoDrink(slot) {
+        const real = demo.rack.slots.find(s => s.id === slot.id);
+        demo.wines.find(w => w.id === real.wineId).bottles--;
+        real.wineId = null;
+        const before = { ...config.temps };
+        guarded(async () => {
+            await refresh();
+            const changed = config.zones.find(z => before[z.id] !== config.temps[z.id]);
+            toast(changed ? `Santé ! ${changed.name} : nouvel idéal, ${config.temps[changed.id]} °C.` : "Santé ! Les températures conseillées ne changent pas.");
+        });
+    }
+
+    async function removeZone(zone) {
+        if (inPloc && !await sdk.dialog.confirm({ title: "Supprimer cette zone ?", message: `Les lignes de « ${zone.name} » passeront hors zone.` })) return;
+        config.zones = config.zones.filter(z => z !== zone);
+        delete config.temps[zone.id];
+        for (const rackId of Object.keys(config.rows)) config.rows[rackId] = config.rows[rackId].map(id => id === zone.id ? null : id);
+        commit(true);
+    }
+
+    $("addZone").onclick = () => {
+        config.zones.push({ id: `z${Date.now()}`, name: `Zone ${config.zones.length + 1}`, role: "mixte", current: null });
+        commit(true);
+        toast("Zone ajoutée. Attribuez-lui des lignes juste en dessous.");
+    };
+    $("loop").onchange = () => { config.loop = $("loop").checked; commit(config.loop); };
+    $("recompute").onclick = () => guarded(() => refresh(true));
+    $("storeAll").onclick = () => storeItems(plan.items.filter(i => i.places.length).map(i => ({ wine: i.wine, spots: i.places })));
+    $("demoOrder").onclick = () => { demoReceive(); guarded(() => refresh()); toast("6 bouteilles reçues."); };
+
+    // ---------- Boucle : au retour sur la page, puis chaque minute tant qu'elle est visible ----------
+    if (inPloc) {
+        let known = null;
+        const check = async always => {
+            // Au retour sur la page, on relit toujours la cave. Sans la boucle, seules les températures restent figées.
+            if (document.hidden || busy || !cellar || !(always || config?.loop)) return;
+            const { counts } = await sdk.cellar.getInfo();
+            const now = `${counts.bottles}|${counts.wines}|${counts.racks}`;
+            if (always || (known !== null && known !== now)) await guarded(() => refresh());
+            known = now;
+        };
+        document.addEventListener("visibilitychange", () => check(true).catch(fail));
+        setInterval(() => check(false).catch(error => error.code === "PERMISSION_DENIED" && fail(error)), POLL_MS);
+    }
+
+    guarded(() => refresh());
+})();
+</script>
+</body>
+</html>
