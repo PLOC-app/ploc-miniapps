@@ -10,7 +10,7 @@
 <meta name="ploc:icon" content="wine-rack">
 <meta name="description" content="Conseille la température de chaque zone de la cave, montre sur le plan où ranger chaque bouteille et estime son apogée.">
 <meta name="author" content="kbnnf">
-<meta name="ploc:version" content="0.10.0">
+<meta name="ploc:version" content="0.11.0">
 <meta name="ploc:category" content="organization">
 <meta name="ploc:permissions" content="write">
 <!-- Polices : Overpass (© The Overpass Project Authors) et Baloo 2 (© The Baloo 2 Project Authors), licence SIL OFL 1.1 (polices-OFL.txt).
@@ -945,12 +945,13 @@ SOFTWARE.
 // Tout le code est dans une IIFE : ses noms ne peuvent pas entrer en conflit avec ceux du SDK.
 (() => {
     // ---------- Réglages ----------
-    const KEEP_RANGE = [10, 13];     // garde : de 10 à 13 °C
-    const CALC = 1;                  // à augmenter quand le calcul des températures change : l'ancien conseil est alors refait
+    const KEEP_RANGE = [10, 14];     // garde : de 10 à 14 °C (guide d'achat de l'UFC-Que Choisir)
+    const CALC = 2;                  // à augmenter quand le calcul des températures change : l'ancien conseil est alors refait
     const SHIFT = 5;                 // en °C : ce que « coûte » une bouteille à déplacer, dans le choix des températures
     const MOVE_FROM = 3, MOVE_GAIN = 2.5;   // un déplacement n'est conseillé que si l'écart, en °C, est net et vraiment corrigé
     const SOON = 0.25;               // en années : ce qui commence dans moins de 3 mois compte comme commencé
     const FAR = 2;                   // un vin déjà buvable reste « à garder » si son apogée est à 2 ans ou plus
+    const SPARE = 2;                 // un vin prêt peut encore attendre s'il lui reste au moins 2 ans
     // L'apogée commence au quart de la garde, et au plus 3 ans après que le vin devient buvable ; il finit aux quatre cinquièmes.
     // Réglé sur le tableau de maturité du magazine Vinum et sur 19 repères de marchands et de guides.
     const PEAK = { start: 0.25, wait: 3, end: 0.8 };
@@ -1037,6 +1038,9 @@ SOFTWARE.
     const plain = text => (text ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").trim();
     const ageing = new Map();
     for (const entry of JSON.parse($("garde").textContent).entries) for (const key of entry.k) ageing.set(key, entry);
+    // Moins long que dans la table : 37 fenêtres de dégustation publiées par Decanter pour le Rhône nord 2020.
+    ageing.get("cote rotie").g.R = [5, 16];
+    ageing.get("cornas").g.R = [6, 19];
 
     // L'appellation dans la table de garde. Le nom du vin la remplace si elle manque, et la précise : « Grand Cru », « Vendanges tardives »,
     // « Gran Reserva »… Un champagne qui porte une année est un « champagne millésimé ».
@@ -1110,6 +1114,8 @@ SOFTWARE.
         if (mark === "-") adjust(0.9, `${raw.vintage}, année plus légère : à boire plus tôt.`);
         const price = raw.price / (liters ? liters / 0.75 : 1);
         if (price >= 100) adjust(1.25, "Cuvée haut de gamme, d'après son prix : garde allongée.");
+        // D'après 111 fenêtres publiées par The Wine Cellar Insider pour des Haut-Médoc et des Saint-Émilion Grand Cru de 2020.
+        else if (price > 0 && price < 30 && end >= 15) adjust(0.7, "Prix modeste pour une appellation de longue garde : à boire plus tôt.");
         else if (price > 0 && price < 12 && end >= 12) adjust(0.8, "Petit prix pour l'appellation : à boire plus tôt.");
         if (liters >= 1.4) adjust(1.25, "Magnum : il vieillit plus lentement.");
         else if (liters > 0 && liters < 0.5) adjust(0.75, "Demi-bouteille : elle vieillit plus vite.");
@@ -1173,9 +1179,13 @@ SOFTWARE.
         const age = agePlan(raw), state = stateOf(age), now = clock();
         // « À garder » : pas buvable avant plus de 6 mois, ou encore loin de son apogée.
         const far = (state === "wait" && opensAt(age) - now > 0.5) || (state === "young" && age.peak.from - now >= FAR);
+        // Il peut encore attendre : sa période finit dans 2 ans ou plus, ou l'on ne connaît pas ses dates.
+        const lasts = !state || state === "wait" || (["young", "peak"].includes(state) && (closesAt(age) ?? Infinity) + 1 - now >= SPARE);
+        // Le millésime s'affiche à part : on l'enlève du nom s'il y est aussi.
+        const name = (raw.name ?? "").replace(raw.vintage ? new RegExp(`[\\s,(–-]*\\b${raw.vintage}\\b\\)?`) : "", "").trim();
         return {
-            id: raw.id, name: raw.name || "Vin sans nom", vintage: raw.vintage, bottles: raw.bottles || 0,
-            color: raw.color || "#b5bdc9", far, state, age, estimated: !known, range, guess: guessShape(raw)
+            id: raw.id, name: name || raw.name || "Vin sans nom", vintage: raw.vintage, bottles: raw.bottles || 0,
+            color: raw.color || "#b5bdc9", far, lasts, state, age, estimated: !known, range, guess: guessShape(raw)
         };
     }
 
@@ -1184,6 +1194,7 @@ SOFTWARE.
         const goal = config.goals[wine.id];
         wine.keep = goal ? goal === "garde" : wine.far;
         wine.either = !goal && wine.state === "young" && !wine.far;   // déjà bon, meilleur plus tard : la garde et le service lui vont
+        wine.patient = goal ? goal === "garde" : wine.lasts;          // il peut rester là où il attend, même s'il est prêt
         wine.want = wine.keep ? KEEP_RANGE : wine.range;
     }
 
@@ -1194,6 +1205,9 @@ SOFTWARE.
     const zoneIdAt = (rackId, row) => config.rows[rackId]?.[row] ?? null;
     const useAt = (rackId, row) => config.uses[rackId]?.[row] ?? null;
     const suits = (use, wine) => !use || wine.either || (use === "garde") === wine.keep;
+    // Une bouteille déjà en place n'est signalée que si sa ligne la contredit vraiment : à ouvrir avant 2 ans dans une ligne « À garder »,
+    // ou pas encore buvable dans une ligne « À boire ». Votre propre choix, lui, est suivi à la lettre.
+    const belongs = (use, wine) => suits(use, wine) || (!config.goals[wine.id] && (use === "garde" ? wine.patient : wine.state !== "wait"));
 
     // « Ça bloque » : les lignes où ce vin ne passe pas.
     const lineKey = ({ rack, slot }) => `${rack.id}|${slot.row}`;
@@ -1217,19 +1231,28 @@ SOFTWARE.
     }
     const areaAt = (areas, rackId, row) => areas.get(`${zoneIdAt(rackId, row)}|${useAt(rackId, row)}`);
 
-    // L'écart qui gêne vraiment ce vin, en °C. Un vin à garder ne craint pas le frais, il y vieillit plus lentement : c'est la chaleur qui l'use.
-    function discomfort(wine, temp) {
+    // L'écart qui gêne vraiment ce vin, en °C. À garder, il ne craint pas le frais, il y vieillit plus lentement : c'est la chaleur qui l'use,
+    // et 2 à 3 °C de trop se tolèrent. À boire, un rouge qui a encore des années devant lui accepte 14 °C dans une zone mixte : il se
+    // réchauffe dans le verre. « settled » : la bouteille est déjà à cet endroit.
+    const almost = range => [Math.min(range[0], KEEP_RANGE[1]), range[1]];
+    const roleOf = area => area?.use ?? area?.zone.role;
+    const ages = (wine, area, settled) => wine.keep || (settled && wine.patient && roleOf(area) === "garde");
+    function discomfort(wine, temp, area = null, settled = false) {
         if (!wine.want || temp === null) return 0;
-        const aging = gap(temp, KEEP_RANGE) * (temp < KEEP_RANGE[0] ? 0.25 : 1);
-        return wine.keep ? aging : wine.either ? Math.min(aging, gap(temp, wine.want)) : gap(temp, wine.want);
+        const aging = gap(temp, KEEP_RANGE) * (temp < KEEP_RANGE[0] ? 0.25 : 0.75);
+        if (ages(wine, area, settled)) return aging;
+        const serving = gap(temp, wine.patient && roleOf(area) === "mixte" ? almost(wine.want) : wine.want);
+        return wine.either ? Math.min(aging, serving) : serving;
     }
 
-    function cost(wine, { zone, use }, temp) {
+    function cost(wine, area, temp, settled = false) {
         if (!wine.want || temp === null) return 0;
-        const role = use ?? zone.role;
-        return discomfort(wine, temp) + (role === "mixte" || suits(role, wine) ? 0 : ROLE_PENALTY);
+        const role = roleOf(area);
+        return discomfort(wine, temp, area, settled) + (role === "mixte" || suits(role, wine) ? 0 : ROLE_PENALTY);
     }
-    const rankOf = (wine, area, temp) => cost(wine, area, temp) - (area.use ? ROW_BONUS : 0);
+    // Un vin qui attend va de préférence là où on le servira, les rouges avec les rouges, sauf s'il y fait trop chaud ou si une place de garde existe.
+    const astray = (wine, area, temp) => (wine.keep || wine.either) && wine.range && temp !== null && roleOf(area) !== "garde" ? 0.6 * gap(temp, almost(wine.range)) : 0;
+    const rankOf = (wine, area, temp, settled = false) => cost(wine, area, temp, settled) + astray(wine, area, temp) - (area.use ? ROW_BONUS : 0);
 
     // Essaie toutes les combinaisons de températures et garde celle qui convient au plus grand nombre de bouteilles, là où elles sont :
     // en déplacer une compte comme un écart de SHIFT degrés. Sinon, la page ferait bouger dix bouteilles pour gagner un ou deux degrés.
@@ -1241,7 +1264,7 @@ SOFTWARE.
         const groups = new Map();
         const add = (wine, count, area) => {
             if (!wine?.want || count <= 0) return;
-            const key = [wine.want, wine.keep, wine.either, area?.zone.id, area?.use].join("|");
+            const key = [wine.range, wine.keep, wine.either, wine.patient, area?.zone.id, area?.use].join("|");
             const group = groups.get(key) ?? { wine, area, count: 0 };
             group.count += count;
             groups.set(key, group);
@@ -1253,13 +1276,18 @@ SOFTWARE.
         for (const wine of cellar.wines) add(wine, wine.waiting, null);
         if (!groups.size || !zones.length) return result;
 
-        // Une zone de garde, ou dont toutes les lignes sont réservées à la garde, reste à 12 °C.
-        const choices = zones.map(zone => zone.role === "garde" || all.every(a => a.zone !== zone || a.use === "garde")
-            ? [12] : Array.from({ length: MAX_TEMP - MIN_TEMP + 1 }, (_, i) => MIN_TEMP + i));
+        // Une zone de garde, ou dont toutes les lignes sont réservées à la garde, reste à 12 °C. Une seule ligne réservée à la garde suffit
+        // à limiter sa zone à 14 °C : la chaleur use un vin pour de bon, alors qu'un rouge un peu frais se réchauffe dans le verre.
+        const choices = zones.map(zone => {
+            const mine = all.filter(a => a.zone === zone);
+            if (zone.role === "garde" || mine.every(a => a.use === "garde")) return [12];
+            const most = mine.some(a => a.use === "garde") ? KEEP_RANGE[1] : MAX_TEMP;
+            return Array.from({ length: most - MIN_TEMP + 1 }, (_, i) => MIN_TEMP + i);
+        });
         // Coût de chaque groupe de bouteilles, par zone et par température.
         const table = [...groups.values()].map(({ wine, area, count }) => ({ count, cells: zones.map((zone, z) => choices[z].map(temp => ({
             best: Math.min(...all.filter(a => a.zone === zone && suits(a.use, wine)).map(a => rankOf(wine, a, temp))),
-            here: area?.zone !== zone ? Infinity : suits(area.use, wine) ? rankOf(wine, area, temp) : cost(wine, area, temp)
+            here: area?.zone !== zone ? Infinity : cost(wine, area, temp, true) - (area.use && belongs(area.use, wine) ? ROW_BONUS : 0)
         }))) }));
 
         const pick = zones.map(() => 0);
@@ -1387,10 +1415,10 @@ SOFTWARE.
         for (const rack of cellar.racks) for (const slot of rack.slots) {
             const here = areaAt(areas, rack.id, slot.row);
             if (!slot.wine?.want || !here) continue;
-            const now = discomfort(slot.wine, temps[here.zone.id]), intruder = !suits(here.use, slot.wine);
+            const now = discomfort(slot.wine, temps[here.zone.id], here, true), intruder = !belongs(here.use, slot.wine);
             if (!intruder && now < MOVE_FROM) continue;
-            const rank = rankOf(slot.wine, here, temps[here.zone.id]);
-            const better = optionsFor(slot.wine).map(o => ({ ...o, left: discomfort(slot.wine, temps[o.area.zone.id]) }))
+            const rank = rankOf(slot.wine, here, temps[here.zone.id], true);
+            const better = optionsFor(slot.wine).map(o => ({ ...o, left: discomfort(slot.wine, temps[o.area.zone.id], o.area) }))
                 .filter(o => intruder ? o.left <= now + 1 : o.rank < rank && now - o.left >= MOVE_GAIN);
             if (better.length) moves.push({ rack, slot, here, better, to: null, intruder, gain: now - Math.min(...better.map(o => o.left)) });
         }
@@ -1808,7 +1836,7 @@ SOFTWARE.
         const homes = placesOf(wine), { age } = wine;
         const stored = homes.length ? `${homes.length > 1 ? "Rangées" : "Rangée"} ${whereAre(homes)}` : "", waiting = wine.waiting ? `${count(wine, wine.waiting)} à ranger` : "";
         const action = (text, onclick, soft = true) => el("button", { type: "button", className: soft ? "soft wide" : "wide", textContent: text, onclick });
-        const goal = el("select", { id: "goal" }, el("option", { value: "", textContent: `Automatique : ${wine.far ? "à garder" : wine.state === "young" ? "à boire ou à garder" : "à boire"}` }), ...USES.slice(1).map(([value, label]) => el("option", { value, textContent: label })));
+        const goal = el("select", { id: "goal" }, el("option", { value: "", textContent: `Automatique : ${wine.far ? "à garder" : wine.state && wine.lasts ? "à boire ou à garder" : "à boire"}` }), ...USES.slice(1).map(([value, label]) => el("option", { value, textContent: label })));
         goal.value = config.goals[wine.id] ?? "";
         goal.onchange = () => { if (goal.value) config.goals[wine.id] = goal.value; else delete config.goals[wine.id]; settle(wine); commit(true); };
         const group = slot && plan.groups.find(g => g.from.some(p => p.slot === slot));
@@ -1834,8 +1862,8 @@ SOFTWARE.
     function rowSheet({ rack, row }) {
         const zone = config.zones.find(z => z.id === zoneIdAt(rack.id, row)) ?? null;
         const use = useAt(rack.id, row);
-        const wrong = plan.moves.filter(m => m.rack === rack && m.slot.row === row && !suits(m.here.use, m.slot.wine)).length;
-        const help = use === "garde" ? "Seuls les vins qui gagnent à attendre y seront proposés."
+        const wrong = plan.moves.filter(m => m.rack === rack && m.slot.row === row && m.intruder).length;
+        const help = use === "garde" ? "Seuls les vins qui gagnent à attendre y seront proposés, et la zone restera à 14 °C au plus."
             : use === "service" ? "Seuls les vins déjà bons, ou sans date d'apogée, y seront proposés."
             : "Tous les vins peuvent y aller, selon la température et le rôle de la zone.";
         return [
@@ -1916,11 +1944,12 @@ SOFTWARE.
     function zoneStatus(zone) {
         const advised = config.temps[zone.id] ?? null;
         const used = plan.temps[zone.id];
+        const kept = cellar.racks.flatMap(rack => order(rack.rows).filter(row => zoneIdAt(rack.id, row) === zone.id && useAt(rack.id, row) === "garde").map(row => row + 1));
         let text;
         if (used === null) text = "Pas encore assez d'informations.";
         else if (zone.current === null) text = "Température conseillée";
         else if (used === zone.current) text = advised === used ? "Votre réglage convient." : `Votre réglage convient (idéal : ${advised} °C).`;
-        else text = `${used > zone.current ? "Montez" : "Baissez"} de ${Math.abs(used - zone.current)}\u00a0°C (réglé à ${zone.current}\u00a0°C)`;
+        else text = `${used > zone.current ? "Montez" : "Baissez"} de ${Math.abs(used - zone.current)}\u00a0°C (réglé à ${zone.current}\u00a0°C)${used < zone.current && used === KEEP_RANGE[1] && kept.length ? `, pour les vins à garder ${kept.length > 1 || cellar.racks.length > 1 ? "de vos lignes réservées" : `de la ligne ${kept[0]}`}.` : ""}`;
         const change = used !== null && used !== zone.current;
         return [el("p", { textContent: text }), ...(change ? [el("button", { type: "button", textContent: `C'est réglé à ${used} °C`,
             onclick: () => { zone.current = used; commit(false); } })] : [])];
@@ -2120,12 +2149,17 @@ SOFTWARE.
         setButton("placeMore", n ? "Ça bloque" : "", () => jam(item));
     }
 
-    // Pourquoi cette bouteille serait mieux ailleurs, avec les températures en clair.
-    function misfit({ wine, here: { zone, use }, intruder, from, dest }) {
+    // Pourquoi cette bouteille serait mieux ailleurs, avec les températures et les dates en clair.
+    function misfit({ wine, here, intruder, from, dest }) {
+        const { zone, use } = here, { drink, guessed } = wine.age, goal = config.goals[wine.id];
         const line = capital(`${rackPrefix(from[0].rack)}ligne ${from[0].slot.row + 1}`), better = zoneOf(dest[0]);
-        if (intruder) return `${line} : réservée aux vins ${USE_TEXT[use]}, celui-ci est ${wine.keep ? "à garder" : "à boire"}.`;
+        if (intruder) {
+            const source = (drink?.to ? guessed.drink : guessed.peak) ? "selon l'estimation" : "d'après sa fiche";
+            const due = wine.state === "peak" ? `à boire avant fin ${closesAt(wine.age)}` : stage(wine).replace(/^./, letter => letter.toLowerCase());
+            return `${line}, réservée aux vins ${USE_TEXT[use]}. ${goal ? `Vous avez classé celui-ci « ${USE_TEXT[goal]} »` : `Celui-ci : ${due}${wine.state === "wait" ? "" : `, ${source}`}`}.`;
+        }
         const at = zone => `${plan.temps[zone.id]} °C${zone.current === plan.temps[zone.id] ? "" : " conseillés"}`;
-        const why = wine.keep || wine.either ? "trop chaud pour vieillir" : `trop ${plan.temps[zone.id] > wine.want[1] ? "chaud" : "froid"}, il se sert ${between(wine.want)}`;
+        const why = wine.either || ages(wine, here, true) ? "trop chaud pour une longue garde" : `trop ${plan.temps[zone.id] > wine.want[1] ? "chaud" : "froid"}, il se sert ${between(wine.want)}`;
         return `${line}, ${at(zone)} : ${why}. Mieux : ${better.name}, ${at(better)}.`;
     }
 
@@ -2133,7 +2167,7 @@ SOFTWARE.
         const { wine, intruder, from, dest } = group;
         const the = places => `${cellar.racks.length > 1 ? "" : "la "}${whereAre(places)}`;
         $("placeTitle").textContent = `De ${the(from)} à ${the(dest)}`;
-        $("placeWhy").textContent = [misfit(group), (intruder || wine.keep) && stage(wine) && `${stage(wine)}.`].filter(Boolean).join(" ");
+        $("placeWhy").textContent = [misfit(group), !intruder && wine.keep && stage(wine) && `${stage(wine)}.`].filter(Boolean).join(" ");
         $("placeNote").textContent = inPloc ? "À faire dans PLOC : touchez la bouteille, « copier », la nouvelle case, puis le bouton de déplacement." : "";
         setButton("placeGo", inPloc ? "C'est déplacé" : from.length > 1 ? `Déplacer les ${from.length} bouteilles` : "Déplacer la bouteille", () => moveItems(group));
         setButton("placeMore", inPloc ? "Ouvrir le casier" : "", () => sdk.ui.openRack({ id: from[0].rack.id }));
@@ -2291,6 +2325,15 @@ SOFTWARE.
         setTimeout(() => { if (used) $(used)?.focus({ preventScroll: true }); });
         drawPlan(); drawPicked(); drawAdvice(); drawPeaks(); drawZones();
     }
+
+    // Espaces insécables : « : », « ? » ou « °C » ne passent jamais seuls à la ligne.
+    const tight = text => text.replace(/ (?=[:;?!»]|°C)/g, "\u00a0").replace(/« /g, "«\u00a0");
+    new MutationObserver(() => {
+        for (const root of document.querySelectorAll("main, #bottom, #sheet, #toast")) {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) if (tight(walker.currentNode.data) !== walker.currentNode.data) walker.currentNode.data = tight(walker.currentNode.data);
+        }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
     // ---------- Actions ----------
     async function commit(recompute) {
