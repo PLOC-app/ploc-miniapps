@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="checklist">
 <meta name="description" content="Contrôle chaque emplacement : bonne bouteille, oui ou non. Table des écarts, bouteilles déplacées, puis correction des casiers et du stock après confirmation.">
 <meta name="author" content="projet88ai">
-<meta name="ploc:version" content="0.14.1">
+<meta name="ploc:version" content="0.14.2">
 <meta name="ploc:category" content="cellar">
 <meta name="ploc:permissions" content="write">
 <title>Inventaire de cave</title>
@@ -1269,7 +1269,6 @@
             }
             if (!demo) await rack.save();
         },
-        manual: async id => !demo && (await sdk.cellar.wine.get(id))?.inventoryMode === 0,
         /** One inventory movement. */
         async move(id, why, purchases, consumptions) {
             if (demo) { DEMO.wines.find(w => w.id === id).bottles += purchases - consumptions; return; }
@@ -1351,10 +1350,8 @@
         let reason = "", direct = false;
         await io.lock();
         try {
-            // A bottle found is not a purchase: on a sheet with a manual quantity (mode 0), only the quantity changes. Elsewhere
-            // the quantity comes from the movements, so one is needed.
-            if (diff > 0 && await io.manual(id)) { direct = true; await setBottles(id, target); }
-            else if (diff > 0) await io.move(id, REASONS[0][0], diff, 0);
+            // PLOC computes the stock from the racks and the movements: a quantity written on the sheet is not kept.
+            if (diff > 0) await io.move(id, REASONS[0][0], diff, 0);
             for (const [why, n] of byReason) await io.move(id, why, 0, n);
             if (await settledStock(id, target) !== target) {
                 direct = true;
