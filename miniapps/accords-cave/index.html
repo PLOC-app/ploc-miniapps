@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="food-pairing">
 <meta name="description" content="Dis ce que tu cuisines : la mini-app choisit dans ta cave le vin de chaque plat, à son apogée, dans ton budget, en soignant l'enchaînement du menu.">
 <meta name="author" content="projet88ai">
-<meta name="ploc:version" content="0.7.0">
+<meta name="ploc:version" content="0.7.2">
 <meta name="ploc:category" content="tasting">
 <meta name="ploc:permissions" content="read">
 <title>Accords de ma cave</title>
@@ -111,6 +111,7 @@
     .size { display: inline-block; font: 700 .88rem/1.35 -apple-system, system-ui, Arial, sans-serif; color: var(--muted); white-space: nowrap; }
     .size.other { background: var(--main); color: var(--on); border-radius: 12px; padding: 1px 9px; }
     .choice .size { margin-top: 5px; }
+    .colors { display: flex; gap: 6px; padding: 0 12px 12px; overflow-x: auto; scrollbar-width: none; } .colors button { flex: 1 0 auto; padding: 8px 10px; border-radius: 22px; font-size: .92rem; }
     .own { background: var(--main); color: var(--on); border-radius: 12px; padding: 0 9px; }
     .choice > div:nth-child(2) { font-family: var(--serif); font-size: 1.05rem; font-weight: 600; line-height: 1.2; }
     .choice small { display: block; color: var(--muted); font: 400 .88rem/1.35 -apple-system, system-ui, Arial, sans-serif; margin-top: 2px; }
@@ -950,7 +951,7 @@
     // ---- Les accords notés par l'utilisateur ----  Tags, commentaires et dégustations de sa fiche passent devant la table.
     const CUE = /\b(avec|accords?|accompagn\w*|mets|plats?|ideale?|parfaite?|servir|sert|sur (?:un|une|des|du|de la|les|le|la))\b/;
     const AROMA = /\b(notes? de|aromes?|nez|bouche|finale|parfums?|bouquet|touche|robe|tanins?|elevage)\b/, REFUSAL = /\b(eviter|evite|pas|jamais|sauf|deconseille\w*|mauvais)\b/;
-    const PLAIN = ["avec", "sauce", "plat", "maison", "petit", "petite", "four", "roti", "rotie", "farci", "farcie", "grille", "facon", "puree", "frite", "pomme de terre", "sans", "chaud", "froid"];
+    const PLAIN = ["avec", "sauce", "plat", "maison", "petit", "petite", "four", "roti", "rotie", "farci", "farcie", "grille", "facon", "puree", "frite", "pomme de terre", "sans", "chaud", "froid", "simple", "leger", "legere", "rapide", "facile", "bon", "bonne", "amis", "ami", "famille", "fete", "soir", "soiree", "noel", "repas", "menu", "entre", "pour", "dans", "aperitif", "entree", "dessert", "fromage", "vin", "rouge", "blanc", "rose", "cuisine", "cuisson", "saison", "frais", "fraiche", "gourmand", "classique", "divers", "quelque", "chose"];
     /** [{ from, text, seen }] : d'où vient la note, son texte, et la partie où chercher un plat. */
     function notesOf({ tags, comments, meals }) {
         const list = String(tags || "").split(/[,;|#\n]/).map(t => ({ from: "tag", text: t.trim(), seen: single(t) }));
@@ -967,9 +968,10 @@
         dish.keys ||= (() => {
             const typed = single(dish.text), keys = LEXICON.filter(k => dish.ids.includes(k.id) && typed.includes(k.key)).map(k => k.key);
             const own = typed.trim().split(" ").filter(x => x.length > 3 && !PLAIN.includes(x) && !LEXICON.some(k => k.key.includes(" " + x + " "))).map(x => " " + x + " ");
-            return [...keys, ...own];
+            return { keys, own };
         })();
-        const same = w.notes.find(n => dish.keys.some(k => n.seen.includes(k)));
+        // Un mot hors du lexique (« mafé ») ne compte que dans un tag ou une dégustation : une phrase contient trop de mots courants.
+        const same = w.notes.find(n => [...dish.keys.keys, ...(n.from === "commentaire" ? [] : dish.keys.own)].some(k => n.seen.includes(k)));
         if (same) return { level: 2, note: same };
         const near = w.notes.find(n => {
             let rest = n.seen;
@@ -1221,8 +1223,11 @@
             try {
                 for (const o of (await sdk.cellar.order.getAll()).toArray()) {
                     if (!(o.purchases > 0) || !o.wineId) continue;
-                    const time = o.date ? o.date.getTime() : 0, known = bought.get(o.wineId) || { time: -1, price: 0 };
-                    if (time >= known.time) bought.set(o.wineId, { time, price: o.unitPrice > 0 && (!o.currency || /^(eur|€)$/i.test(o.currency)) ? o.unitPrice : known.price });
+                    // L'ordre de lecture n'est pas garanti : la date du dernier achat et celle du dernier prix en euros se suivent à part.
+                    const time = o.date ? o.date.getTime() : 0, known = bought.get(o.wineId) || { time: 0, price: 0, priced: -1 };
+                    known.time = Math.max(known.time, time);
+                    if (o.unitPrice > 0 && (!o.currency || /^(eur|€)$/i.test(o.currency)) && time >= known.priced) { known.price = o.unitPrice; known.priced = time; }
+                    bought.set(o.wineId, known);
                 }
             } catch (e) { /* facultatif : sert au prix et à l'âge des vins sans millésime */ }
             try {
@@ -1383,7 +1388,7 @@
         const text = "« " + (note.text.length > 110 ? note.text.slice(0, 110) + "…" : note.text) + " »";
         return (note.from === "tag" ? "Tu as mis le tag " + text + " sur sa fiche" : note.from === "commentaire" ? "Ta fiche dit : " + text : "Ta dégustation l'associe à " + text) + (level === 1 ? ", un plat proche" : "") + ".";
     }
-    function card(w, verdict, reason, need, when, panels, remove, own) {
+    function card(w, verdict, reason, need, when, panels, remove, own, palette) {
         const c = el("article", "wineCard"), id = el("div", "id"), robe = el("div", "robe"), what = el("div", "what"), marks = el("div", "marks"), facts = el("ul", "facts"), acts = el("div", "acts");
         const s = serviceOf(w, last.from), places = placesOf(w.id);
         robe.style.background = softOf(w);
@@ -1391,7 +1396,7 @@
         marks.append(el("span", verdict[1], verdict[0] === "Faute de mieux" ? verdict[0] : "Accord " + verdict[0].toLowerCase()), el("span", TONE[w.maturity.state], MARK[w.maturity.state]));
         what.append(el("h3", "", when), el("div", "name", title(w)), el("p", "", [w.appellation || w.region, STYLES[w.style[0]].name.toLowerCase()].filter(Boolean).join(", ")),
             el("p", w.bottles < need ? "careful" : "", (w.price ? euros(w.price) : "Prix inconnu") + ", " + (w.bottles < need ? "il en faut " + need + ", tu en as " + w.bottles : need + " à ouvrir sur " + w.bottles)), marks);
-        if (own) marks.prepend(el("span", "own", "Ton accord"));
+        if (own) marks.prepend(el("span", "own", own.note.from === "commentaire" ? "Dans ta fiche" : "Ton accord"));
         marks.append(sizeTag(w));
         id.append(robe, what);
         const fact = (value, name) => { const li = el("li"); li.append(el("b", "", value), el("span", "", name)); facts.append(li); };
@@ -1399,7 +1404,7 @@
         if (s.fridge) fact(span(s.fridge), "au frigo avant"); else if (s.warm) fact(span(s.warm), "hors de la cave"); else fact("Prêt", "température");
         fact(s.decant ? span(s.decant) : s.open ? span(s.open) : "Non", s.open ? "ouvert avant" : "carafe");
         fact(places.length ? places[0].spot : "?", places.length ? places[0].rack + (places.length > 1 ? " +" + (places.length - 1) : "") : "non rangé");
-        c.append(id, facts, acts);
+        c.append(id, facts, ...(palette ? [palette] : []), acts);
         const why = el("div");
         why.append(...(own ? [el("p", "", quote(own))] : []), el("p", "", reason), el("p", "", w.maturity.text + "."), el("p", "", "Service : " + advice(w)));
         if (places.length) why.append(el("p", "", "Où : " + places.slice(0, 4).map(p => p.full).join(" ; ") + "."));
@@ -1426,7 +1431,7 @@
         const box = el("div");
         for (const r of rows) {
             const line = el("div", "choice"), text = dress(el("div", "", title(r.w)), r.w), two = el("div", "pair");
-            text.append(el("small", "", [verdict(r.pair)[0], STYLES[r.w.style[0]].name.toLowerCase(), r.w.price ? euros(r.w.price) : ""].filter(Boolean).join(", ")), el("small", "", (r.own ? "Ton accord noté. " : "") + MARK[r.w.maturity.state]));
+            text.append(el("small", "", [verdict(r.pair)[0], STYLES[r.w.style[0]].name.toLowerCase(), r.w.price ? euros(r.w.price) : ""].filter(Boolean).join(", ")), el("small", "", (r.own ? (r.own.note.from === "commentaire" ? "Noté dans ta fiche. " : "Ton accord noté. ") : "") + MARK[r.w.maturity.state]));
             two.append(button("Remplacer", () => choose(r.w)), button("Ajouter aussi", () => add(r.w)));
             text.append(sizeTag(r.w));
             dress(line, r.w);
@@ -1436,21 +1441,40 @@
         return box;
     }
     /** Les autres bons choix : pas de vin trop jeune, sauf s'il n'y a que cela. */
+    const FAMILIES = [["Bulles", ["ef"]], ["Blanc", ["bv", "ba", "bg", "ox"]], ["Rosé", ["ro"]], ["Rouge", ["rl", "rr", "rp"]], ["Doux", ["bl", "mu"]]];
+    const familyOf = w => FAMILIES.find(f => f[1].includes(w.style[0]))[0];
+    /** Le meilleur vin de chaque couleur présente en cave, pour en changer d'un appui. */
+    function colors(rows, r, choose) {
+        // L'accord d'abord : à l'apéritif, un rouge léger passe avant un grand rouge à son apogée.
+        const pick = name => rows.filter(x => familyOf(x.w) === name).sort((x, y) => (y.w.maturity.state !== "young") - (x.w.maturity.state !== "young") || y.pair + y.total / 2 - x.pair - x.total / 2)[0];
+        const best = FAMILIES.map(([name]) => [name, name === familyOf(r.w) ? r : pick(name)]).filter(b => b[1]);
+        if (best.length < 2) return null;
+        const line = el("div", "colors");
+        line.setAttribute("role", "group"); line.setAttribute("aria-label", "Couleur du vin");
+        for (const [name, x] of best) {
+            const b = button(name, () => { if (x !== r) choose(x.w); });
+            b.setAttribute("aria-pressed", String(x === r));
+            line.append(b);
+        }
+        return line;
+    }
+    /** Les autres vins : d'abord le meilleur de chaque couleur qui convient, puis le reste. */
     function choices(rows, taken) {
         const left = rows.filter(x => !taken.includes(x.w.id) && x.pair >= 60), ready = left.filter(x => x.w.maturity.state !== "young" && (last.past !== "avoid" || x.w.maturity.state !== "past"));
-        return (ready.length ? ready : left).slice(0, 15);
+        const list = ready.length ? ready : left, first = FAMILIES.map(([name]) => list.find(x => familyOf(x.w) === name)).filter(Boolean);
+        return [...list.filter(x => first.includes(x)), ...list.filter(x => !first.includes(x))].slice(0, 15);
     }
     const idealOf = dish => Object.entries(dish.score).sort((a, b) => b[1] - a[1]).slice(0, 2).map(s => STYLES[s[0]].name.toLowerCase()).join(" ou ");
 
     function show() {
         const { past, list, pool, need, one } = last, out = [], served = [];
-        const reasonOf = (r, dish) => r.own && r.table < 60 ? "Ce n'est pas l'accord le plus courant, mais c'est le tien." : r.pair >= 60 ? dish.why[0].toUpperCase() + dish.why.slice(1) + (r.region ? ". Et il vient de la même région que le plat" : "") + "." : "Rien de vraiment adapté ici. L'idéal : " + idealOf(dish) + ".";
+        const reasonOf = (r, dish) => r.own && r.table < 60 ? "Ce n'est pas l'accord le plus courant, mais c'est le tien." : r.pair >= 60 ? dish.why[0].toUpperCase() + dish.why.slice(1) + (r.region ? ". Et il vient de la même région que le plat" : "") + "." : "Accord moins évident. L'idéal : " + idealOf(dish) + ".";
         /** Un plat et ses vins : le principal, puis ceux qu'on a ajoutés. */
         const block = (key, rows, r, reason, stage, course, rank, when) => {
             const more = (extras[key] || []).map(id => rows.find(x => x.w.id === id)).filter(x => x && x.w.id !== r.w.id), each = w => quantity(w, need / (1 + more.length));
             for (const x of [r, ...more]) served.push({ w: x.w, stage, qty: each(x.w), course, rank });
             const list = others(choices(rows, [r.w.id, ...more.map(x => x.w.id)]), w => { picks[key] = w.id; extras[key] = (extras[key] || []).filter(id => id !== w.id); show(); }, w => { picks[key] = r.w.id; (extras[key] ||= []).push(w.id); show(); });
-            return [card(r.w, verdict(r.pair), reason(r), each(r.w), when, [["Changer", list]], null, r.own),
+            return [card(r.w, verdict(r.pair), reason(r), each(r.w), when, [["Changer", list]], null, r.own, colors(rows, r, w => { picks[key] = w.id; extras[key] = (extras[key] || []).filter(id => id !== w.id); show(); })),
                 ...more.map(x => card(x.w, verdict(x.pair), reason(x), each(x.w), when + ", en plus", [], () => { extras[key] = extras[key].filter(id => id !== x.w.id); show(); }, x.own))];
         };
         if (one) {
