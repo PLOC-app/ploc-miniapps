@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="ploc:name" content="État de ma cave">
+<meta name="ploc:icon" content="stats">
+<meta name="description" content="Combien de bouteilles et pour quel montant, par tranche de prix, par année limite pour les boire, par cave et par appellation.">
+<meta name="author" content="projet88ai">
+<meta name="ploc:version" content="0.4.0">
+<meta name="ploc:category" content="dashboard">
+<meta name="ploc:permissions" content="read">
+<title>État de ma cave</title>
+<style>
+    :root { color-scheme: light dark; --bg: #eef6fa; --card: #fff; --field: #e8f2f7; --text: #112e3d; --muted: #4f6b7a; --accent: #0a6688; --main: #5bc6ea; --on: #0b2a38; --line: #d7e6ee; --ok: #1c6b4f; --warn: #8a5200; --serif: ui-serif, "New York", Georgia, serif; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0f1f29; --card: #18303d; --field: #23404f; --text: #ecf6fa; --muted: #a5bfcc; --accent: #7dd3f0; --line: #2c4a5a; --ok: #8fd6b4; --warn: #f0bd74; } }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { background: var(--bg); }
+    body { font-family: -apple-system, system-ui, Arial, sans-serif; margin: 0 auto; max-width: 640px; padding: 20px 16px calc(32px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--text); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+    h1 { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
+    h2 { font-size: 1.2rem; font-weight: 700; line-height: 1.2; margin: 0 0 10px; }
+    p { margin: 0 0 12px; }
+    a { color: var(--accent); }
+    .muted { color: var(--muted); font-size: .92rem; }
+    .card { background: var(--card); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+    button, input, select { font: inherit; min-height: 44px; border: 0; border-radius: 12px; padding: 8px 12px; background: var(--field); color: var(--text); }
+    input:not([type=checkbox]), select { width: 100%; min-width: 0; }
+    input::placeholder { color: var(--muted); opacity: 1; }
+    button { cursor: pointer; font-weight: 500; }
+    button:active { transform: scale(.98); }
+    button.main { background: var(--main); color: var(--on); font-weight: 700; }
+    button:disabled { opacity: .45; }
+    :is(button, input, select, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    input[type=checkbox] { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--accent); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; } .row > button { flex: 1 1 auto; }
+
+    .top { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .top p { margin: 0; text-align: right; font-size: .95rem; line-height: 1.3; color: var(--muted); }
+    #notice { background: var(--card); border-left: 5px solid var(--main); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    ul { list-style: none; margin: 0; padding: 0; } .list li { padding: 12px 0; border-top: 1px solid var(--line); } .list li:first-child { border-top: 0; padding-top: 0; } .list li:last-child { padding-bottom: 0; }
+    .name { font-family: var(--serif); font-size: 1.08rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+    .tabs { display: flex; gap: 4px; background: var(--card); padding: 4px; border-radius: 16px; margin-bottom: 12px; } .tabs button { flex: 1 1 0; background: transparent; } .tabs button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; }
+    dialog { border: 0; border-radius: 22px; padding: 20px; max-width: min(420px, calc(100vw - 32px)); background: var(--card); color: var(--text); } dialog::backdrop { background: rgb(6 20 28 / .6); } #dlgText { white-space: pre-line; }
+    .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .line > :first-child { min-width: 0; flex: 1; } .num { flex: none; font-variant-numeric: tabular-nums; }
+    .pill { flex: none; font-size: .88rem; font-weight: 600; } .good { color: var(--ok); } .hot { color: var(--warn); }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; }
+    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .facts div { background: var(--card); border-radius: 16px; padding: 12px 14px; } .facts b { display: block; font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; } .facts span { font-size: .9rem; color: var(--muted); display: block; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) 4.2em 5.6em; gap: 2px 10px; align-items: baseline; width: 100%; text-align: left; font-variant-numeric: tabular-nums; } .grid > :nth-child(2), .grid > :nth-child(3) { text-align: right; }
+    .head { color: var(--muted); font-size: .88rem; padding-bottom: 8px; } .slice { border-top: 1px solid var(--line); } .slice > button { background: transparent; border-radius: 0; padding: 12px 0; font-weight: 400; } .slice b { font-weight: 600; }
+    .bar { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--field); overflow: hidden; margin-top: 6px; } .bar i { display: block; height: 100%; border-radius: 5px; background: var(--main); } .late .bar i { background: var(--warn); } .none .bar i { background: var(--muted); }
+    .total { border-top: 2px solid var(--line); padding-top: 12px; font-weight: 700; } .wines { padding: 0 0 10px 12px; } .wines button { width: 100%; background: var(--field); text-align: left; margin-bottom: 6px; font-weight: 400; display: flex; justify-content: space-between; gap: 12px; align-items: center; } .wines .num { text-align: right; } .wines button { position: relative; overflow: hidden; padding-left: 22px; } .wines button::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 9px; background: var(--robe, var(--muted)); }
+    .check { display: flex; gap: 10px; align-items: center; min-height: 44px; } .tools label > b { display: block; font-size: .92rem; margin-bottom: 4px; } .tools > * + * { margin-top: 10px; } summary { cursor: pointer; font-weight: 600; min-height: 28px; } #rackBox > * + * { margin-top: 8px; } #rackBox .row button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; } #racks { max-height: 320px; overflow: auto; } #racks label { display: flex; gap: 10px; align-items: center; min-height: 44px; } #racks span:last-child { margin-left: auto; color: var(--muted); } .spot { color: var(--accent); font-weight: 600; font-size: .92rem; }
+</style>
+</head>
+<body>
+<div id="notice" role="status" hidden></div>
+<main id="work">
+<div class="top"><h1>État de ma cave</h1></div>
+<div class="facts" id="facts"></div>
+<div class="tabs"><button type="button" id="tPrice">Par prix</button><button type="button" id="tYear">À boire avant</button><button type="button" id="tRack">Par cave</button><button type="button" id="tArea">Par appellation</button></div>
+<details class="card tools" id="filters"><summary id="active"></summary>
+    <input type="search" id="find" placeholder="Chercher un vin" aria-label="Chercher un vin" autocomplete="off" autocorrect="off" spellcheck="false">
+    <label><b>Couleur</b><select id="color"></select></label>
+    <label><b>Appellation</b><select id="area"></select></label>
+    <label><b>Trier les vins par</b><select id="sort"><option value="">Ordre de l'onglet</option><option value="price">Prix, du plus cher au moins cher</option><option value="year">Année limite</option><option value="place">Emplacement</option><option value="area">Appellation</option><option value="name">Nom</option></select></label>
+    <div id="rackBox"><b>Caves et casiers</b><div class="row"><button type="button" id="allRacks">Tout</button><button type="button" id="noRacks">Rien</button></div><input type="search" id="findRack" placeholder="Chercher une cave" aria-label="Chercher une cave" autocomplete="off"><div id="racks"></div></div>
+</details>
+<div class="card"><div class="grid head"><span id="what"></span><span>Bouteilles</span><span>Montant</span></div><div id="slices"></div><div class="grid total" id="total"></div></div>
+<div class="card tools"><label id="limitsBox"><b>Limites des tranches, en euros</b><input id="limits" inputmode="text" autocomplete="off"></label>
+    <label class="check" id="guessBox"><input type="checkbox" id="guess"><span>Estimer l'année quand l'apogée manque dans la fiche</span></label>
+    <button type="button" id="export" style="width:100%">Exporter pour Excel</button></div>
+<p class="muted" id="note"></p>
+<p class="muted" id="version"></p>
+</main>
+<dialog id="dlg"><p id="dlgText"></p><div class="row"><button type="button" id="dlgNo">Annuler</button><button type="button" class="main" id="dlgYes">Continuer</button></div></dialog>
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const el = (tag, cls = "", text = "") => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== "") n.textContent = text; return n; };
+    const demo = typeof sdk === "undefined" || sdk.isMock;
+    const plural = (n, one, many) => n + "\u00a0" + (n > 1 ? many : one);
+    const fold = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").replace(/[^a-z0-9%]+/g, " ").trim();
+    const button = (text, action, cls = "") => { const b = el("button", cls, text); b.type = "button"; b.onclick = action; return b; };
+    const rowOf = (...nodes) => { const n = el("div", "row"); n.append(...nodes); return n; };
+    const pause = ms => new Promise(done => setTimeout(done, ms));
+    let busy = false;
+    function say(text) { $("notice").textContent = text; $("notice").hidden = !text; if (text) $("notice").scrollIntoView({ block: "nearest" }); }
+    function ask(message, okLabel) {
+        if (!demo) return sdk.dialog.confirm({ message, okLabel, cancelLabel: "Annuler" });
+        $("dlgText").textContent = message; $("dlgYes").textContent = okLabel; $("dlg").showModal();
+        return new Promise(resolve => {
+            const close = v => { $("dlg").oncancel = null; $("dlg").close(); resolve(v); };
+            $("dlgYes").onclick = () => close(true); $("dlgNo").onclick = () => close(false); $("dlg").oncancel = e => { e.preventDefault(); close(false); };
+        });
+    }
+    /** Runs one action at a time and shows its error. */
+    async function run(action) {
+        if (busy) return;
+        busy = true; $("work").inert = true;
+        try { await action(); } catch (e) { say(e.code === "PERMISSION_DENIED" ? "PLOC n'a pas autorisé cette action." : e.message); }
+        finally { busy = false; if ($("work")) $("work").inert = false; }
+    }
+    /** Small values kept with the cellar. */
+    const store = {
+        get: async (key, or) => { try { return (demo ? null : await sdk.storage.get(STORE + key, or)) ?? or; } catch (e) { return or; } },
+        set: async (key, value) => { try { if (!demo) await sdk.storage.set(STORE + key, value); } catch (e) { /* optional */ } }
+    };
+    const list = async kind => (await sdk.cellar[kind].getAll()).toArray();
+    const CODES = [["macintosh", [0xC2, 0xC3, 0xC4, 0xC5, 0xE2]], ["windows-1252", [0xC2, 0xC3, 0xC5, 0xE2]]].map(([name, leads]) => {
+        const bytes = new Map();
+        for (let b = 128; b < 256; b++) bytes.set(new TextDecoder(name).decode(new Uint8Array([b])), b);
+        return { bytes, leads };
+    });
+    function repair(value) {
+        if (typeof value !== "string" || !/[^\x00-\x7f]/.test(value)) return value;
+        let text = value;
+        for (const { bytes, leads } of CODES) {
+            const chars = [...text];
+            let out = "";
+            for (let i = 0; i < chars.length; i++) {
+                const lead = bytes.get(chars[i]), size = !leads.includes(lead) ? 0 : lead === 0xE2 ? 3 : 2;
+                const run = chars.slice(i, i + size).map(c => bytes.get(c));
+                if (size && run.length === size && run.slice(1).every(b => b >= 0x80 && b <= 0xBF)) {
+                    try { out += new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(run)); i += size - 1; continue; } catch (e) { /* not a damaged letter */ }
+                }
+                out += chars[i];
+            }
+            text = out;
+        }
+        return text;
+    }
+
+    const STORE = "etat-de-ma-cave.", KEEP = {
+        "effervescent": {
+            "Champagne": [5, 15], "Crémant de Loire": [1, 4]
+        },
+        "blanc": {
+            "Châteauneuf-du-Pape": [2, 10], "Chablis": [2, 7], "Petit Chablis": [1, 3], "Savennières": [4, 15],
+            "Saumur": [2, 7], "Crozes-Hermitage": [2, 6], "Vacqueyras": [1, 4], "Côtes du Rhône": [1, 3],
+            "Ajaccio": [1, 4], "Alpilles": [1, 5], "Méditerranée": [1, 3], "Val de Loire": [1, 3],
+            "Collines Rhodaniennes": [1, 3], "Principauté-d'Orange": [1, 3], "Sancerre": [1, 5], "Condrieu": [1, 5],
+            "Meursault": [3, 10], "Ventoux": [1, 3], "Luberon": [1, 3], "Cassis": [1, 5]
+        },
+        "liquoreux": {
+            "Coteaux du Layon": [3, 20], "Bonnezeaux": [4, 25], "Coteaux de l'Aubance": [3, 20],
+            "Muscat de Beaumes-de-Venise": [1, 8], "Ardèche": [1, 6]
+        },
+        "rose": {
+            "*": [1, 2], "Cabernet d'Anjou": [1, 3]
+        },
+        "rouge": {
+            "Hermitage": [8, 25], "Cornas": [5, 18], "Saint-Joseph": [3, 8], "Crozes-Hermitage": [2, 7],
+            "Châteauneuf-du-Pape": [5, 15], "Gigondas": [4, 12], "Vacqueyras": [3, 9], "Cairanne": [2, 8],
+            "Rasteau": [3, 10], "Beaumes de Venise": [2, 8], "Côtes du Rhône Villages": [2, 6], "Côtes du Rhône": [1, 5],
+            "Margaux": [8, 25], "Saint-Estèphe": [8, 25], "Haut-Médoc": [4, 12], "Listrac-Médoc": [4, 12],
+            "Graves": [3, 10], "Bordeaux": [2, 6], "Pécharmant": [3, 8], "Gaillac": [2, 6], "Volnay": [5, 15],
+            "Nuits-Saint-Georges": [5, 15], "Maranges": [3, 10], "Bourgogne": [2, 6], "Anjou Villages Brissac": [3, 10],
+            "Anjou Villages": [2, 7], "Saumur": [2, 6], "Saumur-Champigny": [2, 7], "Luberon": [2, 6],
+            "Alpilles": [2, 7], "Bouches-du-Rhône": [2, 6], "Languedoc": [2, 6], "La Clape": [2, 7],
+            "Terrasses du Larzac": [3, 10], "Ajaccio": [2, 7], "Arbois": [2, 8], "Saint-Émilion Grand Cru": [5, 15],
+            "Saint-Émilion": [3, 10], "Pomerol": [5, 18], "Pauillac": [8, 25], "Pessac-Léognan": [5, 18],
+            "Médoc": [3, 9], "Côte Rôtie": [5, 18], "Chinon": [2, 8], "Bourgueil": [2, 8], "Morgon": [2, 8],
+            "Pommard": [5, 15], "Bandol": [5, 15], "Madiran": [4, 12], "Cahors": [4, 12], "Ventoux": [2, 5],
+            "Lirac": [3, 8], "Vinsobres": [3, 8], "Corse": [2, 6]
+        }
+    }, YEAR = new Date().getFullYear(), LIMITS = [10, 20, 30, 50, 100];
+    let wines = [], tab = "Price", racks = [], picked = null, limits = LIMITS, guess = true, open = "";
+    const LOOSE = "Hors casier";
+    const full = w => w.name + (w.vintage ? " " + w.vintage : "") + (w.size ? " (" + w.size + ")" : "");
+    const euro = (n, cents) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: cents && n % 1 ? 2 : 0, minimumFractionDigits: cents && n % 1 ? 2 : 0 });
+
+    async function read() {
+        if (demo) { wines = DEMO; return; }
+        const all = (await sdk.cellar.wine.getAll()).toArray(), named = async kind => new Map((await list(kind)).map(m => [m.id, repair(m.name)])), paid = new Map();
+        const hues = new Map((await list("color")).map(m => [m.id, m.hex])), [colors, places, sizes] = [await named("color"), await named("appellation"), await named("bottleFormat")];
+        // Without an estimate, the last price paid is the next best thing.
+        try { for (const o of (await list("order")).filter(o => o.purchases > 0 && o.unitPrice > 0 && (!o.currency || /€|eur/i.test(o.currency))).sort((a, b) => (a.date || 0) - (b.date || 0))) paid.set(o.wineId, o.unitPrice); } catch (e) { /* optional */ }
+        wines = all.filter(w => w.bottles > 0).map(w => ({ id: w.id, name: repair([w.name, fold(w.name).includes(fold(w.cuvee)) ? "" : w.cuvee?.trim()].filter(Boolean).join(", ")), vintage: w.vintage || 0, bottles: w.bottles, size: /^(bouteille)?$/.test(fold(sizes.get(w.bottleFormatId))) ? "" : sizes.get(w.bottleFormatId), hex: hues.get(w.colorId) || "", color: colors.get(w.colorId) || "Sans couleur", place: places.get(w.appellationId) || "", price: w.estimatePrice > 0 ? w.estimatePrice : paid.get(w.id) || 0, end: w.drinkPeriod?.to || w.apogee?.to || 0 }));
+    }
+    /** The names PLOC gives to rows and columns. In the data, row 0 is the top one and column 0 the left one. */
+    function sidesOf(rack) {
+        const legend = rack.gridLabel || 0, direction = rack.gridDirection || 1, mine = rack.gridCustomNaming?.x != null || rack.gridCustomNaming?.y != null;
+        const letters = n => (n > 25 ? letters(Math.floor(n / 26) - 1) : "") + String.fromCharCode(65 + n % 26);
+        const name = (n, size, fromEnd, letter) => { const i = fromEnd ? size - 1 - n : n; return letter ? letters(i) : String(i + 1); };
+        if (!legend || mine) return { column: n => (n + 1) + " depuis la gauche", row: n => (n + 1) + " depuis le haut" };
+        return {
+            column: n => name(n, rack.columns, direction === 2 || direction === 4, legend === 2 || legend === 8),
+            row: n => name(n, rack.rows, direction === 3 || direction === 4, legend === 2 || legend === 16)
+        };
+    }
+    /** Where the bottles are: how many in each rack, and the first place in the order of a walk. */
+    async function readRacks() {
+        const spots = [];
+        for (const w of wines) w.racks = new Map();
+        const byId = new Map(wines.map(w => [w.id, w]));
+        for (const rack of demo ? DEMO_RACKS : (await sdk.cellar.rack.getAll()).toArray()) {
+            const side = sidesOf(rack), name = repair(rack.name) || "Casier";
+            for (const i of rack.rackItems || []) { const w = byId.get(i.wine?.id); if (w) { w.racks.set(name, (w.racks.get(name) || 0) + 1); spots.push({ w, name, row: i.row, column: i.column, text: name + ", colonne " + side.column(i.column) + ", ligne " + side.row(i.row) }); } }
+        }
+        spots.sort((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true }) || a.row - b.row || a.column - b.column);
+        spots.forEach((s, i) => { s.w.spots ||= []; s.w.spots.push({ ...s, step: i }); });
+        for (const w of wines) { const loose = w.bottles - [...w.racks.values()].reduce((n, x) => n + x, 0); if (loose > 0) w.racks.set(LOOSE, loose); }
+        racks = [...new Set(wines.flatMap(w => [...w.racks.keys()]))].sort((a, b) => (a === LOOSE) - (b === LOOSE) || a.localeCompare(b, "fr", { numeric: true }));
+        if (!spots.length) racks = [];
+    }
+    const spotsOf = w => (w.spots || []).filter(s => !w.rack || s.name === w.rack).filter(s => !picked || picked.has(s.name));
+    const placeOf = w => { const l = spotsOf(w); return l.length ? l[0].text + (l.length > 1 ? " (+" + (l.length - 1) + ")" : "") : racks.length ? LOOSE : ""; };
+    /** The usual keeping time of the appellation, when the sheet has no peak. */
+    function mark() {
+        for (const w of wines) if (!w.end && w.vintage) {
+            const marks = KEEP[fold(w.color)] || {}, m = Object.entries(marks).find(([k]) => k !== "*" && fold(k) === fold(w.place))?.[1] || marks["*"];
+            if (m) w.usual = w.vintage + m[1];
+        }
+    }
+    // The colour PLOC gives to the wine, else the usual one.
+    const robeOf = w => /^#[0-9a-f]{6}$/i.test(w.hex || "") ? w.hex : { rouge: "#7a1f35", blanc: "#e3c766", rose: "#e59a93", effervescent: "#d9c27a", liquoreux: "#c98f2c" }[fold(w.color)] || "";
+    const NONE = "Sans appellation", areaOf = w => w.place || NONE;
+    const endOf = w => w.end || (guess && w.usual) || 0;
+    const sliceOf = w => {
+        if (tab === "Rack") return w.rack;
+        if (tab === "Area") return areaOf(w);
+        if (tab === "Price") { if (!w.price) return "none"; const i = limits.findIndex(l => w.price < l); return String(i < 0 ? limits.length : i); }
+        const end = endOf(w); return !end ? "none" : end < YEAR ? "late" : end > YEAR + 5 ? "after" : String(end);
+    };
+    function slices() {
+        if (tab === "Area") {
+            const n = new Map(); for (const w of shown()) n.set(areaOf(w), (n.get(areaOf(w)) || 0) + w.bottles);
+            return [...n].sort((a, b) => (a[0] === NONE) - (b[0] === NONE) || b[1] - a[1] || a[0].localeCompare(b[0], "fr")).map(([k]) => [k, k]);
+        }
+        if (tab === "Rack") return racks.map(r => [r, r]);
+        if (tab === "Price") return [...limits.map((l, i) => [String(i), i ? euro(limits[i - 1]) + " à " + euro(l) : "Moins de " + euro(l)]), [String(limits.length), euro(limits.at(-1)) + " et plus"], ["none", "Sans prix"]];
+        return [["late", "Période dépassée"], ...Array.from({ length: 6 }, (_, i) => [String(YEAR + i), "Avant fin " + (YEAR + i)]), ["after", "Après " + (YEAR + 5)], ["none", "Sans date"]];
+    }
+    const sum = (l, f) => l.reduce((n, w) => n + f(w), 0), count = l => sum(l, w => w.bottles), worth = l => sum(l, w => w.bottles * w.price);
+    const amount = l => worth(l) ? euro(worth(l)) : "–";
+    // With some racks chosen, only the bottles in them count. By rack, a wine has one line in each.
+    function shown() {
+        const words = fold($("find").value).split(" ").filter(Boolean);
+        const l = wines.filter(w => (!$("color").value || w.color === $("color").value) && (!$("area").value || areaOf(w) === $("area").value) && words.every(x => fold(full(w) + " " + w.place).includes(x)));
+        if (tab === "Rack") return l.flatMap(w => [...w.racks].filter(([r]) => !picked || picked.has(r)).map(([rack, bottles]) => ({ ...w, rack, bottles })));
+        return picked ? l.map(w => ({ ...w, bottles: [...w.racks].reduce((n, [r, k]) => n + (picked.has(r) ? k : 0), 0) })).filter(w => w.bottles) : l;
+    }
+    const byName = (a, b) => a.name.localeCompare(b.name, "fr") || a.vintage - b.vintage, step = w => spotsOf(w)[0]?.step ?? 1e9;
+    const SORTS = { area: (a, b) => (areaOf(a) === NONE) - (areaOf(b) === NONE) || areaOf(a).localeCompare(areaOf(b), "fr") || byName(a, b), price: (a, b) => b.price - a.price || byName(a, b), year: (a, b) => (endOf(a) || 9999) - (endOf(b) || 9999) || byName(a, b), place: (a, b) => step(a) - step(b) || byName(a, b), name: byName };
+    const order = () => SORTS[$("sort").value || { Price: "price", Year: "year", Rack: "place", Area: "name" }[tab]];
+    function drawRacks() {
+        const q = fold($("findRack").value);
+        $("rackBox").hidden = racks.length < 2; $("findRack").hidden = racks.length < 9;
+        $("allRacks").setAttribute("aria-pressed", String(!picked)); $("noRacks").setAttribute("aria-pressed", String(picked?.size === 0));
+        $("racks").replaceChildren(...racks.filter(r => fold(r).includes(q)).map(r => {
+            const line = el("label"), box = el("input"); box.type = "checkbox"; box.checked = !picked || picked.has(r);
+            box.onchange = () => { const s = new Set(picked || racks); box.checked ? s.add(r) : s.delete(r); choose(s.size === racks.length ? null : s); };
+            line.append(box, el("span", "", r), el("span", "", String(wines.reduce((n, w) => n + (w.racks.get(r) || 0), 0)))); return line;
+        }));
+    }
+    function choose(set) { picked = set; open = ""; store.set("racks", picked && [...picked]); const top = $("racks").scrollTop; drawRacks(); $("racks").scrollTop = top; render(); }
+    function render() {
+        const l = shown(), bare = count(l.filter(w => !w.price)), fact = (v, t) => { const d = el("div"); d.append(el("b", "", v), el("span", "", t)); return d; };
+        $("facts").replaceChildren(fact(String(count(l)), "bouteilles en stock"), fact(amount(l), bare ? "sans compter " + plural(bare, "bouteille sans prix", "bouteilles sans prix") : "valeur du stock"));
+        const on = [$("find").value.trim() && "« " + $("find").value.trim() + " »", $("color").value, $("area").value, picked && (!picked.size ? "aucune cave cochée" : picked.size === 1 ? [...picked][0] : plural(picked.size, "cave", "caves"))].filter(Boolean);
+        $("active").textContent = on.length ? "Filtres : " + on.join(", ") : "Filtrer et trier" + (racks.length > 1 ? " : caves, appellation, couleur…" : "");
+        $("tRack").hidden = racks.length < 2;
+        for (const t of ["Price", "Year", "Rack", "Area"]) $("t" + t).setAttribute("aria-pressed", String(t === tab));
+        $("what").textContent = tab === "Price" ? "Prix d'une bouteille" : tab === "Rack" ? "Cave ou casier" : tab === "Area" ? "Appellation" : "À boire"; $("limitsBox").hidden = tab !== "Price"; $("guessBox").hidden = tab !== "Year";
+        const rows = slices().map(([key, name]) => ({ key, name, list: l.filter(w => sliceOf(w) === key) })), most = Math.max(1, ...rows.map(r => count(r.list)));
+        $("slices").replaceChildren(...rows.filter(r => r.list.length || (tab === "Price" && r.key !== "none")).map(r => {
+            const box = el("div", "slice " + (r.key === "none" || r.key === LOOSE || r.key === NONE ? "none" : r.key === "late" ? "late" : "")), b = button("", () => { open = open === r.key ? "" : r.key; render(); }, "grid"), bar = el("span", "bar"), fill = el("i");
+            fill.style.width = count(r.list) / most * 100 + "%"; bar.append(fill); b.setAttribute("aria-expanded", String(open === r.key)); b.disabled = !r.list.length;
+            b.append(el("b", "", r.name), el("span", "", String(count(r.list))), el("span", "", amount(r.list)), bar); box.append(b);
+            if (open === r.key) {
+                const in_ = el("div", "wines");
+                in_.append(...r.list.slice().sort(order()).map(w => {
+                    const t = el("span"), n = el("span", "num"), end = endOf(w);
+                    t.append(el("span", "name", full(w)), el("br"), el("span", "muted", tab === "Year" && end ? (w.end ? "Fin d'apogée " : "Estimé : ") + end : w.place || w.color));
+                    if (placeOf(w)) t.append(el("br"), el("span", "spot", placeOf(w)));
+                    n.append(el("b", "", w.price ? euro(w.price * w.bottles, true) : "–"), el("br"), el("span", "muted", w.bottles + (w.price ? " × " + euro(w.price, true) : " bout.")));
+                    const go = button("", () => demo ? say("Dans PLOC, la fiche s'ouvre ici.") : sdk.ui.openWine(w.id)); if (robeOf(w)) go.style.setProperty("--robe", robeOf(w)); go.setAttribute("aria-label", full(w) + ", " + w.color + ", ouvrir la fiche"); go.append(t, n); return go;
+                }));
+                box.append(in_);
+            }
+            return box;
+        }));
+        $("total").replaceChildren(el("span", "", "Total"), el("span", "", String(count(l))), el("span", "", amount(l)));
+        const guessed = count(l.filter(w => !w.end && endOf(w)));
+        $("note").textContent = tab === "Price" ? "Prix : l'estimation de la fiche, sinon le dernier prix d'achat. Un magnum compte pour une bouteille. Touche une ligne pour voir les vins." : tab === "Rack" ? "Un vin rangé à plusieurs endroits apparaît dans chaque cave, avec les bouteilles qui s'y trouvent. Touche une ligne pour voir les vins." : tab === "Area" ? "Classées de la plus à la moins représentée. Touche une ligne pour voir les vins." : (guessed ? plural(guessed, "bouteille est placée", "bouteilles sont placées") + " d'après la garde habituelle de l'appellation, pas d'après ta fiche. " : "") + "Touche une ligne pour voir les vins.";
+    }
+    $("tPrice").onclick = () => { tab = "Price"; open = ""; render(); }; $("tYear").onclick = () => { tab = "Year"; open = ""; render(); };
+    $("tArea").onclick = () => { tab = "Area"; open = ""; render(); }; $("area").onchange = () => { open = ""; render(); };
+    $("tRack").onclick = () => { tab = "Rack"; open = ""; render(); };
+    $("allRacks").onclick = () => choose(null); $("noRacks").onclick = () => choose(new Set()); $("findRack").oninput = drawRacks;
+    $("sort").onchange = render; $("find").oninput = () => { open = ""; render(); };
+    $("color").onchange = () => { open = ""; render(); };
+    $("guess").onchange = () => { guess = $("guess").checked; open = ""; store.set("guess", guess); render(); };
+    $("limits").onchange = () => {
+        const l = [...new Set(($("limits").value.match(/\d+/g) || []).map(Number).filter(n => n > 0 && n < 100000))].sort((a, b) => a - b).slice(0, 12);
+        limits = l.length ? l : LIMITS; $("limits").value = limits.join(", "); open = ""; store.set("limits", limits); render();
+    };
+    $("export").onclick = () => run(async () => {
+        const was = tab, cell = v => { const t = typeof v === "number" ? String(v).replace(".", ",") : String(v); return /[";\n]/.test(t) || /^[=+@-]/.test(t) ? '"' + (/^[=+@-]/.test(t) ? "'" : "") + t.replace(/"/g, '""') + '"' : t; };
+        const label = (w, t) => { tab = t; return slices().find(([k]) => k === sliceOf(w))[1].replace(/[\u00a0\u202f]/g, " "); };
+        tab = "Price"; const rows = shown().sort(byName).map(w => [w.name, w.vintage || "", w.size || "Bouteille", w.color, w.place, w.bottles, w.price || "", w.price ? Math.round(w.price * w.bottles * 100) / 100 : "", label(w, "Price"), endOf(w) || "", w.end ? "Fiche" : endOf(w) ? "Estimée" : "", label(w, "Year"), [...w.racks].filter(([r]) => !picked || picked.has(r)).map(([r, n]) => r + " (" + n + ")").join(", ")]);
+        tab = was;
+        const csv = "\ufeff" + [["Vin", "Millésime", "Format", "Couleur", "Appellation", "Bouteilles", "Prix unitaire", "Montant", "Tranche de prix", "À boire avant fin", "Source de l'année", "Échéance", "Caves"], ...rows].map(r => r.map(cell).join(";")).join("\r\n");
+        if (demo) return say("Dans PLOC, le fichier se partage ici.");
+        const file = await sdk.files.writeText("etat-de-ma-cave.csv", csv); if (!file) throw new Error("PLOC n'a pas pu créer le fichier");
+        await sdk.ui.shareFiles(file.path);
+    });
+    const DEMO = [["Domaine des Cigales", 2015, 6, "Rouge", "Bandol", 24, 2027], ["Clos Fictif", 2023, 4, "Blanc", "Cassis", 18, 2028], ["Mas Imaginaire", 2019, 12, "Rouge", "Gigondas", 21, 0], ["Rosé Inventé", 2024, 5, "Rosé", "Provence", 9, 0], ["Champagne Exemple", 0, 2, "Effervescent", "Champagne", 38, 0], ["Château Fictif", 2012, 3, "Rouge", "Margaux", 120, 2025], ["Petit Vin", 2022, 7, "Rouge", "Ventoux", 0, 2027]].map(([name, vintage, bottles, color, place, price, end], i) => ({ id: "w" + i, name, vintage, bottles, color, place, price, end }));
+    const DEMO_RACKS = ["Cave du bas", "Armoire", "Garage"].map((name, r) => ({ name, rows: 4, columns: 6, gridLabel: 2, rackItems: DEMO.flatMap((w, i) => i % 3 === r ? Array.from({ length: Math.min(5, w.bottles) }, (_, k) => ({ row: Math.floor(i / 3), column: k, wine: { id: w.id } })) : []) }));
+    async function init() {
+        await read(); mark();
+        try { await readRacks(); } catch (e) { racks = []; for (const w of wines) w.racks = new Map(); }
+        const last = await store.get("racks", null); if (Array.isArray(last)) { const s = new Set(last.filter(r => racks.includes(r))); if (s.size && s.size < racks.length) picked = s; }
+        const kept = await store.get("limits", null); if (Array.isArray(kept) && kept.length) limits = kept; guess = await store.get("guess", true) !== false;
+        $("limits").value = limits.join(", "); $("guess").checked = guess;
+        $("color").append(new Option("Toutes", ""), ...[...new Set(wines.map(w => w.color))].sort().map(c => new Option(c, c)));
+        const areas = new Map(); for (const w of wines) areas.set(areaOf(w), (areas.get(areaOf(w)) || 0) + w.bottles);
+        $("area").append(new Option("Toutes", ""), ...[...areas].sort((a, b) => a[0].localeCompare(b[0], "fr")).map(([k, n]) => new Option(k + " (" + n + ")", k)));
+        drawRacks(); render();
+        if (demo) say("Démo avec des vins inventés. Ouvre cette page dans PLOC pour voir ta cave.");
+    }
+    async function begin() {
+        const version = document.querySelector('meta[name="ploc:version"]').content;
+        $("version").append("Version " + version);
+        try { await init(); } catch (e) {
+            if (e.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
+            say("Une erreur est survenue : " + e.message);
+        }
+    }
+    begin();
+})();
+</script>
+</body>
+</html>
