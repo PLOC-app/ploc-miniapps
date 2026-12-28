@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="ploc:name" content="Compléter mes fiches">
+<meta name="ploc:icon" content="label">
+<meta name="description" content="Repère les informations qui manquent dans tes fiches, propose des valeurs et les photos à ajouter, et ne les écrit dans PLOC qu'après ton accord.">
+<meta name="author" content="projet88ai">
+<meta name="ploc:version" content="0.7.2">
+<meta name="ploc:category" content="organization">
+<meta name="ploc:permissions" content="write">
+<title>Compléter mes fiches</title>
+<style>
+    :root { color-scheme: light dark; --bg: #eef6fa; --card: #fff; --field: #e8f2f7; --text: #112e3d; --muted: #4f6b7a; --accent: #0a6688; --main: #5bc6ea; --on: #0b2a38; --line: #d7e6ee; --ok: #1c6b4f; --warn: #8a5200; --serif: ui-serif, "New York", Georgia, serif; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0f1f29; --card: #18303d; --field: #23404f; --text: #ecf6fa; --muted: #a5bfcc; --accent: #7dd3f0; --line: #2c4a5a; --ok: #8fd6b4; --warn: #f0bd74; } }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { background: var(--bg); }
+    body { font-family: -apple-system, system-ui, Arial, sans-serif; margin: 0 auto; max-width: 640px; padding: 20px 16px calc(32px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--text); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+    h1 { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
+    h2 { font-size: 1.2rem; font-weight: 700; line-height: 1.2; margin: 0 0 10px; }
+    p { margin: 0 0 12px; }
+    a { color: var(--accent); }
+    .muted { color: var(--muted); font-size: .92rem; }
+    .card { background: var(--card); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+    button, input, select { font: inherit; min-height: 44px; border: 0; border-radius: 12px; padding: 8px 12px; background: var(--field); color: var(--text); }
+    input:not([type=checkbox]), select { width: 100%; min-width: 0; }
+    input::placeholder { color: var(--muted); opacity: 1; }
+    button { cursor: pointer; font-weight: 500; }
+    button:active { transform: scale(.98); }
+    button.main { background: var(--main); color: var(--on); font-weight: 700; }
+    button:disabled { opacity: .45; }
+    :is(button, input, select, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    input[type=checkbox] { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--accent); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; } .row > button { flex: 1 1 auto; }
+
+    .top { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .top p { margin: 0; text-align: right; font-size: .95rem; line-height: 1.3; color: var(--muted); }
+    #notice { background: var(--card); border-left: 5px solid var(--main); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+
+    .pick { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+    .pick b { display: block; } .pick span { flex: 1; min-width: 0; }
+    #bulkGo { width: 100%; margin-top: 8px; }
+    .chips { display: flex; gap: 6px; margin: 0 -16px 10px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; } .chips::-webkit-scrollbar { display: none; }
+    .chips button { flex: none; border-radius: 22px; background: var(--card); font-size: .92rem; }
+    .chips button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; }
+    #find { background: var(--card); margin-bottom: 10px; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    .wines { background: var(--card); border-radius: 16px; overflow: hidden; }
+    .wines li + li { border-top: 1px solid var(--line); }
+    .wines button { position: relative; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; padding: 10px 14px 10px 22px; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
+    .wines button::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 9px; background: var(--robe, var(--line)); }
+    .wines div { min-width: 0; } .wines small { display: block; color: var(--muted); font-size: .9rem; }
+    .wines em { flex: none; font-style: normal; color: var(--muted); font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .name { font-family: var(--serif); font-size: 1.08rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+    .thumb { flex: none; display: grid; place-items: center; width: 46px; height: 60px; border-radius: 10px; overflow: hidden; background: var(--field); color: var(--muted); font-size: .72rem; text-align: center; } .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .wines .thumb + div { flex: 1; }
+    #reportList { max-height: 50vh; overflow-y: auto; } #reportList button { width: 100%; text-align: left; background: transparent; padding: 10px 0; border-radius: 0; border-top: 1px solid var(--line); font-weight: 400; } #reportList b, #reportList span { display: block; overflow-wrap: anywhere; }
+    .file { flex: 1 1 100%; position: relative; display: grid; place-items: center; min-height: 48px; border-radius: 12px; background: var(--main); color: var(--on); font-weight: 700; cursor: pointer; } .file input { position: absolute; inset: 0; height: 100%; opacity: 0; } .file:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .try { display: block; max-width: 100%; max-height: 50vh; margin: 14px auto; border-radius: 14px; }
+    #more { width: 100%; margin-top: 10px; background: var(--card); }
+
+    #sheet { padding-bottom: 84px; }
+    .title { display: flex; gap: 14px; align-items: center; margin: 12px 0 14px; } .title > div { min-width: 0; }
+    .title .name { font-size: 1.45rem; margin-bottom: 4px; }
+    .spot, .wines .spot { color: var(--accent); font-weight: 600; } #walk { width: 100%; } #walk[aria-pressed="true"] { background: var(--main); }
+    .photo { flex: none; width: 84px; height: 112px; padding: 0; border-radius: 14px; overflow: hidden; background: var(--card); } .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .line { display: grid; grid-template-columns: 24px 1fr; gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .line:first-of-type { border-top: 0; padding-top: 0; } .line:last-child { padding-bottom: 0; }
+    .line > input[type=checkbox] { grid-row: 1; margin-top: 1px; }
+    .line header { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; } .line > :not(input[type=checkbox]) { grid-column: 2; }
+    .sure { flex: none; font-size: .88rem; font-weight: 600; } .c0 { color: var(--ok); } .c1 { color: var(--accent); } .c2 { color: var(--warn); } .c3 { color: var(--muted); }
+    .line .why { font-size: .92rem; color: var(--muted); margin: 0; overflow-wrap: anywhere; } .why s { color: var(--text); }
+    .span { display: flex; align-items: center; gap: 8px; }
+    .either { display: flex; gap: 6px; flex-wrap: wrap; } .either button { flex: 1 1 40%; font-size: .92rem; }
+    .bar { position: fixed; inset: auto 0 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+    .bar .row { max-width: 608px; margin: 0 auto; flex-wrap: nowrap; } .bar .main { flex: 2 1 auto; } .bar button:not(.main) { background: var(--card); }
+    dialog { border: 0; border-radius: 22px; padding: 20px; max-width: min(420px, calc(100vw - 32px)); background: var(--card); color: var(--text); } dialog::backdrop { background: rgb(6 20 28 / .6); }
+    #dlgText { white-space: pre-line; }
+    #big { padding: 0; background: transparent; } #big img { display: block; max-width: calc(100vw - 32px); max-height: 80vh; border-radius: 16px; } #big button { width: 100%; margin-top: 10px; }
+    .caves > * + * { margin-top: 8px; } .caves .pair2 { display: flex; gap: 8px; } .caves .pair2 button { flex: 1; } .caves .pair2 button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; } .caves input[type=search] { width: 100%; }
+    .caves .names { max-height: 300px; overflow: auto; } .caves .names label { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 0; font-size: 1rem; font-weight: 400; color: var(--text); } .caves .names input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); } .caves .names span:last-child { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+    #cavesBox { margin-bottom: 12px; } #cavesBox summary { cursor: pointer; font-weight: 600; min-height: 28px; } .wines em small { display: block; }
+    .hero { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; align-items: center; } .hero svg { width: 112px; height: 112px; display: block; transform: rotate(-90deg); } .hero circle { fill: none; stroke-width: 11; stroke: var(--field); } .hero circle + circle { stroke: var(--main); stroke-linecap: round; transition: stroke-dashoffset .6s; }
+    .ring { position: relative; } .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .hero h1 { font-size: 1.45rem; margin-bottom: 6px; } .hero p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.35; } #start { width: 100%; margin-top: 14px; min-height: 50px; }
+    .gaps button { width: 100%; background: transparent; border-radius: 12px; padding: 8px 10px; margin: 0 -10px; width: calc(100% + 20px); font-weight: 400; text-align: left; } .gaps button[aria-pressed="true"] { background: var(--field); box-shadow: inset 0 0 0 2px var(--main); } .gaps button span { display: flex; justify-content: space-between; gap: 10px; } .gaps b { font-weight: 600; } .gaps em { font-style: normal; color: var(--muted); font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); margin-top: 5px; } .stack i { display: block; height: 100%; background: var(--main); } .stack i + i { background: var(--ready); }
+    .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .88rem; color: var(--muted); margin: 0 0 6px; } .key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--main); } .key span:nth-child(2)::before { background: var(--ready); } .key span:nth-child(3)::before { background: var(--line); box-shadow: inset 0 0 0 1px var(--muted); }
+    :root { --ready: #0a6688; } @media (prefers-color-scheme: dark) { :root { --ready: #2b7fa3; } } .gaps #moreGaps { margin-top: 6px; text-align: center; color: var(--accent); font-weight: 600; } summary { cursor: pointer; font-weight: 600; min-height: 28px; } .card > summary + * { margin-top: 10px; } .wines .stack { height: 6px; margin: 6px 0 4px; max-width: 170px; } .turn { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .turn span { color: var(--muted); font-size: .92rem; } .turn + .stack { margin: 10px 0 0; background: var(--card); }
+    #notice { position: sticky; top: 8px; z-index: 5; box-shadow: 0 6px 20px rgb(6 20 28 / .16); }
+    .label { display: block; width: 100%; height: 250px; padding: 0; margin: 0 0 12px; border-radius: 18px; overflow: hidden; background: var(--card); } .label img { width: 100%; height: 100%; object-fit: contain; display: block; } .label.wait { display: grid; place-items: center; color: var(--muted); }
+    #big { width: calc(100vw - 16px); max-width: 640px; padding: 10px; } #bigBox { overflow: auto; max-height: 72vh; border-radius: 12px; -webkit-overflow-scrolling: touch; } #bigBox img { display: block; width: 100%; } #bigBox.near img { width: 260%; max-width: none; } #big .row { margin-top: 10px; }
+    .who { margin: 0 0 12px; padding-left: 18px; position: relative; } .who::before { content: ""; position: absolute; inset: 2px auto 2px 0; width: 8px; border-radius: 4px; background: var(--robe, var(--line)); } .who .name { font-size: 1.35rem; margin-bottom: 3px; } #sheet .turn { margin-top: 0; } #sheet .turn + .stack { margin-bottom: 14px; }
+    .q { padding: 14px 0; border-top: 1px solid var(--line); } .q:first-of-type { border-top: 0; padding-top: 0; } .q:last-child { padding-bottom: 0; } .q header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; } .q label { font-weight: 700; } .q .why { font-size: .92rem; color: var(--muted); margin: 8px 0 0; overflow-wrap: anywhere; } .q .why s { color: var(--text); }
+    .q input, .q select { min-height: 48px; } .q.full > input, .q.full > select, .q.full .span input { box-shadow: inset 0 0 0 2px var(--main); } .alone .q label { font-size: 1.2rem; }
+    .picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .picks button { border-radius: 24px; min-height: 46px; padding: 8px 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--main); font-weight: 600; } .picks button[aria-pressed="true"] { background: var(--main); color: var(--on); } .picks small { display: block; font-weight: 400; font-size: .78rem; color: var(--muted); } .picks button[aria-pressed="true"] small { color: var(--on); }
+    #wholeGo { width: 100%; background: transparent; color: var(--accent); font-weight: 600; }
+    #toast { position: fixed; left: 16px; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); max-width: 608px; margin: 0 auto; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 16px; background: #0b2a38; color: #ecf6fa; font-size: .95rem; box-shadow: 0 8px 24px rgb(6 20 28 / .3); } #toast button { flex: none; background: transparent; color: #7dd3f0; font-weight: 700; }
+</style>
+</head>
+<body>
+    <div id="notice" role="status" hidden></div>
+    <main id="home">
+        <section class="card"><div class="hero"><div class="ring"><svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="49"/><circle id="ring" cx="56" cy="56" r="49" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg><b id="score">…</b></div><div><h1>Mes fiches</h1><p id="summary">Lecture de la cave…</p></div></div><button type="button" class="main" id="start" hidden></button></section>
+        <section class="card gaps" id="gapsBox" hidden><h2>Ce qui manque</h2><p class="key"><span>Rempli</span><span>Proposé</span><span>À chercher</span></p><div id="gaps"></div><button type="button" id="moreGaps"></button></section>
+        <details class="card" id="cavesBox" hidden><summary id="cavesNow"></summary><label style="display:block;margin-top:10px"><b>Appellation</b><select id="area" style="margin-top:4px"></select></label><div id="cavesPart"><p style="margin:12px 0 4px"><b>Caves et casiers</b></p><div id="caves"></div><button type="button" id="walk" hidden style="margin-top:10px">Suivre l'ordre des casiers</button></div></details>
+        <details class="card" id="bulk" hidden>
+            <summary id="bulkNow"></summary>
+            <p class="muted">Seules les cases vides et les erreurs repérées changent. Ce qui est à vérifier se règle fiche par fiche.</p>
+            <div id="kinds"></div>
+            <button type="button" class="main" id="bulkGo"></button>
+        </details>
+        <section class="card" id="report" hidden><h2 id="reportTitle"></h2><ul id="reportList"></ul><div class="row" style="margin-top:12px"><button type="button" id="reportHide">Fermer</button><button type="button" id="reportCopy">Copier la liste</button></div></section>
+        <button type="button" id="undo" hidden style="width:100%;margin-bottom:12px"></button>
+        <input type="search" id="find" placeholder="Chercher une fiche" aria-label="Chercher une fiche" autocomplete="off">
+        <div class="chips" id="chips"></div>
+        <ul class="wines" id="wines"></ul>
+        <button type="button" id="more" hidden>Voir plus de fiches</button>
+        <p class="muted" style="margin-top:18px">Les propositions viennent de tes autres fiches ou de repères généraux par appellation. L'étiquette a toujours raison. <span id="version"></span></p>
+    </main>
+    <main id="sheet" hidden></main>
+    <dialog id="dlg"><p id="dlgText"></p><div class="row"><button type="button" id="dlgNo">Annuler</button><button type="button" class="main" id="dlgYes">Continuer</button></div></dialog>
+    <div id="toast" role="status" hidden><span></span><button type="button">Annuler</button></div>
+    <dialog id="big"><div id="bigBox"><img alt="Photo de l'étiquette"></div><div class="row"><button type="button" id="bigNear">Agrandir</button><button type="button" id="bigShut" class="main">Fermer</button></div></dialog>
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const el = (tag, cls = "", text = "") => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const demo = typeof sdk === "undefined" || sdk.isMock;
+    const plural = (n, one, many) => n + "\u00a0" + (n > 1 ? many : one);
+    const fold = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").replace(/[^a-z0-9%]+/g, " ").trim();
+
+    /** Checked facts, by wine: [name, vintage, color, [[field, value now, value to write, certainty, why, source]]]. */
+    /** General marks: years after the vintage between which these wines are usually at their best. */
+    const KEEP = {
+        "effervescent": {
+            "Champagne": [5, 15], "Crémant de Loire": [1, 4]
+        },
+        "blanc": {
+            "Châteauneuf-du-Pape": [2, 10], "Chablis": [2, 7], "Petit Chablis": [1, 3], "Savennières": [4, 15],
+            "Saumur": [2, 7], "Crozes-Hermitage": [2, 6], "Vacqueyras": [1, 4], "Côtes du Rhône": [1, 3],
+            "Ajaccio": [1, 4], "Alpilles": [1, 5], "Méditerranée": [1, 3], "Val de Loire": [1, 3],
+            "Collines Rhodaniennes": [1, 3], "Principauté-d'Orange": [1, 3], "Sancerre": [1, 5], "Condrieu": [1, 5],
+            "Meursault": [3, 10], "Ventoux": [1, 3], "Luberon": [1, 3], "Cassis": [1, 5]
+        },
+        "liquoreux": {
+            "Coteaux du Layon": [3, 20], "Bonnezeaux": [4, 25], "Coteaux de l'Aubance": [3, 20],
+            "Muscat de Beaumes-de-Venise": [1, 8], "Ardèche": [1, 6]
+        },
+        "rose": {
+            "*": [1, 2], "Cabernet d'Anjou": [1, 3]
+        },
+        "rouge": {
+            "Hermitage": [8, 25], "Cornas": [5, 18], "Saint-Joseph": [3, 8], "Crozes-Hermitage": [2, 7],
+            "Châteauneuf-du-Pape": [5, 15], "Gigondas": [4, 12], "Vacqueyras": [3, 9], "Cairanne": [2, 8],
+            "Rasteau": [3, 10], "Beaumes de Venise": [2, 8], "Côtes du Rhône Villages": [2, 6], "Côtes du Rhône": [1, 5],
+            "Margaux": [8, 25], "Saint-Estèphe": [8, 25], "Haut-Médoc": [4, 12], "Listrac-Médoc": [4, 12],
+            "Graves": [3, 10], "Bordeaux": [2, 6], "Pécharmant": [3, 8], "Gaillac": [2, 6], "Volnay": [5, 15],
+            "Nuits-Saint-Georges": [5, 15], "Maranges": [3, 10], "Bourgogne": [2, 6], "Anjou Villages Brissac": [3, 10],
+            "Anjou Villages": [2, 7], "Saumur": [2, 6], "Saumur-Champigny": [2, 7], "Luberon": [2, 6],
+            "Alpilles": [2, 7], "Bouches-du-Rhône": [2, 6], "Languedoc": [2, 6], "La Clape": [2, 7],
+            "Terrasses du Larzac": [3, 10], "Ajaccio": [2, 7], "Arbois": [2, 8], "Saint-Émilion Grand Cru": [5, 15],
+            "Saint-Émilion": [3, 10], "Pomerol": [5, 18], "Pauillac": [8, 25], "Pessac-Léognan": [5, 18],
+            "Médoc": [3, 9], "Côte Rôtie": [5, 18], "Chinon": [2, 8], "Bourgueil": [2, 8], "Morgon": [2, 8],
+            "Pommard": [5, 15], "Bandol": [5, 15], "Madiran": [4, 12], "Cahors": [4, 12], "Ventoux": [2, 5],
+            "Lirac": [3, 8], "Vinsobres": [3, 8], "Corse": [2, 6]
+        }
+    };
+    // Usual price of a bottle by colour and appellation: an order of magnitude, not the price of one wine.
+    const COST = {
+        "rouge": {
+            "Hermitage": 70, "Cornas": 38, "Côte Rôtie": 60, "Côte-Rôtie": 60, "Saint-Joseph": 22,
+            "Crozes-Hermitage": 17, "Châteauneuf-du-Pape": 38, "Gigondas": 21, "Vacqueyras": 16, "Cairanne": 14,
+            "Rasteau": 14, "Beaumes de Venise": 13, "Lirac": 14, "Vinsobres": 13, "Côtes du Rhône Villages": 11,
+            "Côtes du Rhône": 9, "Ventoux": 9, "Luberon": 10, "Costières de Nîmes": 9, "Collines Rhodaniennes": 13,
+            "Margaux": 40, "Pauillac": 50, "Saint-Julien": 45, "Saint-Estèphe": 35, "Haut-Médoc": 16, "Médoc": 12,
+            "Listrac-Médoc": 16, "Moulis-en-Médoc": 20, "Graves": 14, "Pessac-Léognan": 32,
+            "Saint-Émilion Grand Cru": 28, "Saint-Émilion": 18, "Pomerol": 42, "Bordeaux": 8, "Bordeaux Supérieur": 9,
+            "Pécharmant": 13, "Bergerac": 8, "Gaillac": 9, "Madiran": 13, "Cahors": 12, "Buzet": 9, "Bourgogne": 18,
+            "Volnay": 60, "Pommard": 60, "Nuits-Saint-Georges": 60, "Gevrey-Chambertin": 65, "Beaune": 45,
+            "Maranges": 28, "Mercurey": 28, "Givry": 26, "Morgon": 15, "Fleurie": 16, "Moulin-à-Vent": 17,
+            "Beaujolais": 9, "Brouilly": 13, "Anjou": 9, "Anjou Villages": 11, "Anjou Villages Brissac": 12, "Saumur": 9,
+            "Saumur-Champigny": 12, "Chinon": 12, "Bourgueil": 12, "Saint-Nicolas-de-Bourgueil": 12, "Sancerre": 22,
+            "Arbois": 17, "Bandol": 25, "Les Baux-de-Provence": 20, "Côtes de Provence": 13,
+            "Coteaux d'Aix-en-Provence": 12, "Alpilles": 14, "Bouches-du-Rhône": 10, "Méditerranée": 8, "Ajaccio": 18,
+            "Patrimonio": 20, "Corse": 13, "Languedoc": 11, "La Clape": 15, "Terrasses du Larzac": 20,
+            "Pic Saint-Loup": 17, "Corbières": 10, "Minervois": 10, "Fitou": 11, "Faugères": 13, "Saint-Chinian": 12,
+            "Côtes du Roussillon Villages": 12
+        },
+        "blanc": {
+            "Châteauneuf-du-Pape": 42, "Condrieu": 45, "Hermitage": 70, "Saint-Joseph": 24, "Crozes-Hermitage": 18,
+            "Vacqueyras": 18, "Côtes du Rhône": 10, "Côtes du Rhône Villages": 12, "Collines Rhodaniennes": 15,
+            "Ventoux": 9, "Luberon": 10, "Méditerranée": 8, "Alpilles": 16, "Cassis": 20, "Bandol": 22,
+            "Côtes de Provence": 14, "Ajaccio": 19, "Patrimonio": 20, "Chablis": 18, "Petit Chablis": 14,
+            "Meursault": 70, "Bourgogne": 18, "Mâcon": 13, "Saint-Véran": 17, "Pouilly-Fuissé": 28, "Sancerre": 20,
+            "Pouilly-Fumé": 20, "Savennières": 25, "Saumur": 10, "Anjou": 12, "Vouvray": 14, "Muscadet": 8,
+            "Val de Loire": 8, "Bordeaux": 8, "Graves": 14, "Pessac-Léognan": 32, "Alsace": 12, "Arbois": 17,
+            "Languedoc": 11, "Picpoul de Pinet": 9, "Coteaux du Layon": 14, "Coteaux de l'Aubance": 14, "Bonnezeaux": 25,
+            "Quarts de Chaume": 40, "Muscat de Beaumes-de-Venise": 15, "Sauternes": 32, "Barsac": 30, "Monbazillac": 13,
+            "Jurançon": 15, "Banyuls": 18, "Maury": 17, "Rivesaltes": 14, "Ardèche": 12
+        },
+        "rose": {
+            "Bandol": 20, "Tavel": 13, "Côtes de Provence": 12, "Coteaux d'Aix-en-Provence": 10,
+            "Les Baux-de-Provence": 16, "Alpilles": 11, "Méditerranée": 8, "Côtes du Rhône": 8, "Luberon": 9,
+            "Ventoux": 8, "Cabernet d'Anjou": 7, "Rosé de Loire": 7, "Rosé d'Anjou": 6, "Ajaccio": 15, "Corse": 11,
+            "Languedoc": 8
+        },
+        "liquoreux": {
+            "Coteaux du Layon": 14, "Coteaux de l'Aubance": 14, "Bonnezeaux": 25, "Quarts de Chaume": 40,
+            "Muscat de Beaumes-de-Venise": 15, "Sauternes": 32, "Barsac": 30, "Monbazillac": 13, "Jurançon": 15,
+            "Banyuls": 18, "Maury": 17, "Rivesaltes": 14, "Ardèche": 12
+        },
+        "effervescent": {
+            "Champagne": 32, "Crémant de Loire": 11, "Crémant de Bourgogne": 13, "Crémant d'Alsace": 12,
+            "Crémant de Limoux": 11, "Blanquette de Limoux": 10, "Clairette de Die": 11
+        }
+    }, SIZES = { "": 1, bouteille: 1, magnum: 2, demi: .55, "demi bouteille": .55, pot: .7 };
+    // Usual grapes of an appellation, the main one first: a starting point, the label decides.
+    const BLEND = { rouge: { "Gigondas": "Grenache, Syrah, Mourvèdre", "Vacqueyras": "Grenache, Syrah, Mourvèdre", "Châteauneuf-du-Pape": "Grenache, Syrah, Mourvèdre",
+            "Côtes du Rhône": "Grenache, Syrah, Mourvèdre", "Côtes du Rhône Villages": "Grenache, Syrah, Mourvèdre", "Rasteau": "Grenache, Syrah, Mourvèdre",
+            "Cairanne": "Grenache, Syrah, Mourvèdre", "Beaumes de Venise": "Grenache, Syrah", "Lirac": "Grenache, Syrah, Mourvèdre",
+            "Vinsobres": "Grenache, Syrah", "Ventoux": "Grenache, Syrah", "Luberon": "Syrah, Grenache",
+            "Costières de Nîmes": "Syrah, Grenache", "Crozes-Hermitage": "Syrah", "Languedoc": "Syrah, Grenache, Mourvèdre",
+            "La Clape": "Syrah, Grenache, Mourvèdre", "Pic Saint-Loup": "Syrah, Grenache", "Terrasses du Larzac": "Syrah, Grenache, Mourvèdre",
+            "Corbières": "Carignan, Grenache, Syrah", "Minervois": "Syrah, Grenache, Carignan", "Fitou": "Carignan, Grenache, Syrah",
+            "Bandol": "Mourvèdre, Grenache, Cinsault", "Côtes de Provence": "Grenache, Syrah, Cinsault", "Ajaccio": "Sciaccarello, Nielluccio, Grenache",
+            "Patrimonio": "Nielluccio",
+        "Anjou": "Cabernet Franc, Cabernet Sauvignon", "Anjou Villages": "Cabernet Franc, Cabernet Sauvignon", "Anjou Villages Brissac": "Cabernet Franc, Cabernet Sauvignon",
+            "Saumur": "Cabernet Franc", "Saumur-Champigny": "Cabernet Franc", "Chinon": "Cabernet Franc",
+            "Bourgueil": "Cabernet Franc", "Saint-Nicolas-de-Bourgueil": "Cabernet Franc", "Sancerre": "Pinot Noir",
+            "Bourgogne": "Pinot Noir", "Maranges": "Pinot Noir", "Volnay": "Pinot Noir",
+            "Pommard": "Pinot Noir", "Nuits-Saint-Georges": "Pinot Noir", "Mercurey": "Pinot Noir",
+            "Givry": "Pinot Noir", "Beaujolais": "Gamay", "Morgon": "Gamay",
+            "Fleurie": "Gamay", "Brouilly": "Gamay", "Moulin-à-Vent": "Gamay",
+        "Margaux": "Cabernet Sauvignon, Merlot", "Pauillac": "Cabernet Sauvignon, Merlot", "Saint-Julien": "Cabernet Sauvignon, Merlot",
+            "Saint-Estèphe": "Cabernet Sauvignon, Merlot", "Médoc": "Cabernet Sauvignon, Merlot", "Haut-Médoc": "Cabernet Sauvignon, Merlot",
+            "Listrac-Médoc": "Merlot, Cabernet Sauvignon", "Graves": "Merlot, Cabernet Sauvignon", "Pessac-Léognan": "Cabernet Sauvignon, Merlot",
+            "Bordeaux": "Merlot, Cabernet Sauvignon", "Bordeaux Supérieur": "Merlot, Cabernet Sauvignon", "Saint-Émilion": "Merlot, Cabernet Franc",
+            "Saint-Émilion Grand Cru": "Merlot, Cabernet Franc", "Pomerol": "Merlot, Cabernet Franc", "Pécharmant": "Merlot, Cabernet Sauvignon, Malbec",
+            "Bergerac": "Merlot, Cabernet Sauvignon", "Cahors": "Malbec", "Madiran": "Tannat, Cabernet Franc",
+            "Gaillac": "Duras, Fer Servadou, Syrah" },
+        blanc: { "Châteauneuf-du-Pape": "Grenache Blanc, Clairette, Roussanne, Bourboulenc", "Côtes du Rhône": "Grenache Blanc, Viognier, Clairette", "Crozes-Hermitage": "Marsanne, Roussanne",
+            "Saint-Joseph": "Marsanne, Roussanne", "Hermitage": "Marsanne, Roussanne", "Ajaccio": "Vermentino",
+            "Patrimonio": "Vermentino", "Cassis": "Marsanne, Clairette", "Bandol": "Clairette, Ugni Blanc",
+            "Meursault": "Chardonnay", "Bourgogne": "Chardonnay", "Mâcon": "Chardonnay",
+            "Saint-Véran": "Chardonnay", "Pouilly-Fuissé": "Chardonnay", "Sancerre": "Sauvignon Blanc",
+            "Pouilly-Fumé": "Sauvignon Blanc", "Saumur": "Chenin Blanc", "Anjou": "Chenin Blanc",
+            "Vouvray": "Chenin Blanc", "Coteaux du Layon": "Chenin Blanc", "Coteaux de l'Aubance": "Chenin Blanc",
+            "Bonnezeaux": "Chenin Blanc", "Muscadet": "Melon de Bourgogne", "Picpoul de Pinet": "Piquepoul Blanc",
+            "Bordeaux": "Sauvignon Blanc, Sémillon", "Graves": "Sémillon, Sauvignon Blanc", "Pessac-Léognan": "Sauvignon Blanc, Sémillon" },
+        rose: { "Côtes de Provence": "Grenache, Cinsault, Syrah", "Tavel": "Grenache, Cinsault", "Bandol": "Mourvèdre, Grenache, Cinsault",
+            "Côtes du Rhône": "Grenache, Cinsault, Syrah", "Cabernet d'Anjou": "Cabernet Franc, Cabernet Sauvignon", "Rosé de Loire": "Cabernet Franc, Gamay, Grolleau",
+            "Rosé d'Anjou": "Grolleau, Gamay" },
+        effervescent: { "Champagne": "Pinot Noir, Chardonnay, Pinot Meunier", "Crémant de Loire": "Chenin Blanc, Chardonnay, Cabernet Franc", "Crémant de Bourgogne": "Pinot Noir, Chardonnay" }, liquoreux: { "Coteaux du Layon": "Chenin Blanc", "Coteaux de l'Aubance": "Chenin Blanc", "Bonnezeaux": "Chenin Blanc",
+            "Quarts de Chaume": "Chenin Blanc", "Sauternes": "Sémillon, Sauvignon Blanc", "Barsac": "Sémillon, Sauvignon Blanc",
+            "Monbazillac": "Sémillon, Sauvignon Blanc", "Muscat de Beaumes-de-Venise": "Muscat à Petits Grains" } };
+    const blendOf = (color, place) => Object.entries(BLEND[fold(color)] || {}).find(([k]) => fold(k) === fold(place))?.[1] || "";
+    const ONLY = { "cornas": "Syrah", "hermitage": "Syrah", "cote rotie": "Syrah", "saint joseph": "Syrah", "condrieu": "Viognier", "chablis": "Chardonnay", "petit chablis": "Chardonnay", "savennieres": "Chenin Blanc", "bonnezeaux": "Chenin Blanc", "coteaux du layon": "Chenin Blanc", "coteaux de l aubance": "Chenin Blanc", "vouvray": "Chenin Blanc", "volnay": "Pinot Noir", "pommard": "Pinot Noir", "gevrey chambertin": "Pinot Noir", "morgon": "Gamay", "fleurie": "Gamay", "bourgueil": "Cabernet Franc", "saumur champigny": "Cabernet Franc", "moulin a vent": "Gamay" };
+    const COOL = { rouge: 16, blanc: 11, rose: 10, effervescent: 9, liquoreux: 9 };
+    const FIELDS = [["name", "Nom"], ["vintage", "Millésime"], ["color", "Couleur"], ["owner", "Producteur"], ["region", "Région"], ["appellation", "Appellation"], ["cuvee", "Cuvée"], ["format", "Contenance"], ["grapes", "Cépages"], ["degree", "Degré d'alcool"], ["price", "Estimation"], ["apogee", "Apogée"], ["service", "Température de service"], ["photo", "Photo"]];
+    const TITLE = Object.fromEntries(FIELDS), WANTED = FIELDS.map(f => f[0]).filter(k => k !== "name" && k !== "cuvee");
+    const SURE = ["Sûr", "Probable", "À vérifier", "Repère"];
+    const NUMBER = { vintage: 1, degree: 1, price: 1 };
+
+    const CODES = [["macintosh", [0xC2, 0xC3, 0xC4, 0xC5, 0xE2]], ["windows-1252", [0xC2, 0xC3, 0xC5, 0xE2]]].map(([name, leads]) => {
+        const bytes = new Map();
+        for (let b = 128; b < 256; b++) bytes.set(new TextDecoder(name).decode(new Uint8Array([b])), b);
+        return { bytes, leads };
+    });
+    function repair(value) {
+        if (typeof value !== "string" || !/[^\x00-\x7f]/.test(value)) return value;
+        let text = value;
+        for (const { bytes, leads } of CODES) {
+            const chars = [...text];
+            let out = "";
+            for (let i = 0; i < chars.length; i++) {
+                const lead = bytes.get(chars[i]), size = !leads.includes(lead) ? 0 : lead === 0xE2 ? 3 : 2;
+                const run = chars.slice(i, i + size).map(c => bytes.get(c));
+                if (size && run.length === size && run.slice(1).every(b => b >= 0x80 && b <= 0xBF)) {
+                    try { out += new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(run)); i += size - 1; continue; } catch (e) { /* not a damaged letter */ }
+                }
+                out += chars[i];
+            }
+            text = out;
+        }
+        return text;
+    }
+
+
+    let wines = [], lists = {}, now = null, filter = "todo", shown = 40, busy = false, saved = false, last = [], report = [];
+
+    // ---- Reading ---------------------------------------------------------------------------------------------------
+
+    const KINDS = { color: "color", owner: "owner", region: "region", appellation: "appellation", format: "bottleFormat" };
+    const comma = n => n ? String(Math.round(n * 100) / 100).replace(".", ",") : "";
+    const span = p => !p || !(p.from || p.to) ? "" : !p.to || p.from === p.to ? String(p.from || p.to) : (p.from || p.to) + "/" + p.to;
+    const byId = (kind, id) => id && lists[kind]?.find(m => m.id === id) || null;
+    /** The fields of a sheet, all as texts, as they are shown and compared. */
+    function values(w) {
+        const v = { name: repair(w.name || ""), vintage: w.vintage ? String(w.vintage) : "", cuvee: repair(w.cuvee || ""), grapes: repair(w.grapes || ""), degree: comma(w.degree), price: comma(w.estimatePrice), apogee: span(w.apogee), service: span(w.service) };
+        v.cuvee = v.cuvee.trim();
+        for (const [field, kind] of Object.entries(KINDS)) v[field] = repair(byId(kind, w[kind + "Id"])?.name || "");
+        return v;
+    }
+    const card = w => ({ id: w.id, bottles: w.bottles || 0, v: values(w), hex: byId("color", w.colorId)?.hex || "", photo: Boolean(w.image?.id || w.coverImage?.id || w.demoPhoto) });
+    let seesPhotos = false;                                 // whether the list of wines says which ones have a photo
+
+    async function load() {
+        // The first read alone: PLOC asks for the permission once.
+        const all = demo ? DEMO.wines : (await sdk.cellar.wine.getAll()).toArray();
+        await loadLists();
+        wines = all.map(card);
+        seesPhotos = wines.some(w => w.photo);
+        try { await loadPlaces(); } catch (e) { places.clear(); }      // optional: the sheets work without it
+        think();
+    }
+    // ---- Caves and racks: the same picker in every mini-app ----
+    const LOOSE = "Hors casier";
+    const rackOrder = (a, b) => (a === LOOSE) - (b === LOOSE) || a.localeCompare(b, "fr", { numeric: true });
+    /** The racks chosen: null for all of them, else a Set of names. Unknown names are dropped. */
+    const knownCaves = (saved, names) => { const s = new Set(Array.isArray(saved) ? saved.filter(n => names.includes(n)) : []); return s.size && s.size < names.length ? s : null; };
+    const cavesText = picked => !picked ? "toutes" : !picked.size ? "aucune cochée" : picked.size === 1 ? [...picked][0] : picked.size + " choisies";
+    /** Draws "Tout", "Rien", a search when the list is long, and one box for each rack with its number of bottles. */
+    function cavePicker(host, names, start, bottles, change) {
+        let picked = start;
+        const make = (tag, text = "", type = "") => { const n = document.createElement(tag); if (type) n.type = type; if (text !== "") n.textContent = text; return n; };
+        const plainText = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), pair = make("div"), all = make("button", "Tout", "button"), none = make("button", "Rien", "button"), find = make("input", "", "search"), list = make("div");
+        const set = s => { picked = s; draw(); change(picked); };
+        function draw() {
+            const top = list.scrollTop;
+            all.setAttribute("aria-pressed", String(!picked)); none.setAttribute("aria-pressed", String(picked?.size === 0));
+            list.replaceChildren(...names.filter(n => plainText(n).includes(plainText(find.value.trim()))).map(n => {
+                const line = make("label"), box = make("input", "", "checkbox"); box.checked = !picked || picked.has(n);
+                box.addEventListener("change", () => { const s = new Set(picked || names); if (box.checked) s.add(n); else s.delete(n); set(s.size === names.length ? null : s); });
+                line.append(box, make("span", n), make("span", String(bottles(n)))); return line;
+            }));
+            list.scrollTop = top;
+        }
+        host.classList.add("caves"); pair.className = "pair2"; list.className = "names"; find.placeholder = "Chercher une cave"; find.setAttribute("aria-label", "Chercher une cave"); find.autocomplete = "off"; find.hidden = names.length < 9;
+        all.addEventListener("click", () => set(null)); none.addEventListener("click", () => set(new Set())); find.addEventListener("input", draw);
+        pair.append(all, none); host.replaceChildren(pair, find, list); draw();
+        return () => set(null);
+    }
+
+    let caves = null;
+    // Where the bottles are: wine -> [{ rack, row, column, text }], in the order of a walk through the cellar.
+    const places = new Map();
+    /** The names PLOC gives to rows and columns. In the data, row 0 is the top one and column 0 the left one. */
+    function sidesOf(rack) {
+        const legend = rack.gridLabel || 0, direction = rack.gridDirection || 1, mine = rack.gridCustomNaming?.x != null || rack.gridCustomNaming?.y != null;
+        const letters = n => (n > 25 ? letters(Math.floor(n / 26) - 1) : "") + String.fromCharCode(65 + n % 26);
+        const name = (n, size, fromEnd, letter) => { const i = fromEnd ? size - 1 - n : n; return letter ? letters(i) : String(i + 1); };
+        if (!legend || mine) return { column: n => (n + 1) + " depuis la gauche", row: n => (n + 1) + " depuis le haut" };
+        return {
+            column: n => name(n, rack.columns, direction === 2 || direction === 4, legend === 2 || legend === 8),
+            row: n => name(n, rack.rows, direction === 3 || direction === 4, legend === 2 || legend === 16)
+        };
+    }
+    async function loadPlaces() {
+        const racks = demo ? DEMO.racks : (await sdk.cellar.rack.getAll()).toArray(), found = [];
+        for (const rack of racks) {
+            const side = sidesOf(rack), name = repair(rack.name) || "Casier";
+            for (const i of rack.rackItems || []) if (i.wine?.id) found.push({ id: i.wine.id, rack: name, row: i.row, column: i.column, text: name + ", colonne " + side.column(i.column) + ", ligne " + side.row(i.row) });
+        }
+        found.sort((a, b) => rackOrder(a.rack, b.rack) || a.row - b.row || a.column - b.column);
+        places.clear();
+        for (const f of found) places.set(f.id, (places.get(f.id) || []).concat(f));
+    }
+    /** How many bottles of a wine are in a rack, or outside of them. */
+    const heldIn = (w, name) => { const l = places.get(w.id) || []; return name === LOOSE ? Math.max(0, w.bottles - l.length) : l.filter(p => p.rack === name).length; };
+    const inCaves = w => !caves || [...caves].some(name => heldIn(w, name));
+    const spotsOf = w => (places.get(w.id) || []).filter(p => !caves || caves.has(p.rack));
+    const placeOf = w => { const l = spotsOf(w); return !w.bottles || !places.size ? "" : l.length ? l[0].text + (l.length > 1 ? " (+" + (l.length - 1) + ")" : "") : LOOSE; };
+    const caveNames = () => places.size ? [...new Set([...places.values()].flat().map(p => p.rack)), ...(wines.some(w => heldIn(w, LOOSE)) ? [LOOSE] : [])].sort(rackOrder) : [];
+    async function loadLists() {
+        if (demo) { lists = DEMO.lists; return; }
+        for (const kind of ["color", "owner", "region", "appellation", "bottleFormat"]) lists[kind] = (await sdk.cellar[kind].getAll()).toArray().filter(m => m.name);
+    }
+
+    // ---- Proposals -------------------------------------------------------------------------------------------------
+
+    const sameText = (a, b) => fold(a) === fold(b);
+    const middle = list => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+    /** Reads every sheet, then finds for each what is empty and what could go there. */
+    function think() {
+        const cool = {}, paid = {}, kin = new Map();
+        for (const w of wines) {
+            const t = parseFloat(w.v.service), c = fold(w.v.color);
+            if (t > 3 && t < 20) for (const k of [c + "|" + fold(w.v.appellation)]) (cool[k] ||= []).push(t);
+            if (w.v.price && w.v.appellation && ["", "bouteille"].includes(fold(w.v.format))) (paid[c + "|" + fold(w.v.appellation)] ||= []).push(digits(w.v.price));
+            const k = fold(w.v.name) + "|" + c;
+            kin.set(k, [...(kin.get(k) || []), w]);
+        }
+        for (const w of wines) {
+            const v = w.v, p = w.p = {}, put = (field, to, sure, why, url = "") => { if (!p[field] && to !== v[field]) p[field] = { to, sure, why, url }; };
+            // 1. A vintage written in the cuvée.
+            if (/^(19|20)\d\d$/.test(v.cuvee)) {
+                if (!v.vintage) { put("vintage", v.cuvee, 0, "L'année était rangée dans la cuvée"); put("cuvee", "", 0, "L'année passe dans le millésime"); }
+                else if (v.vintage === v.cuvee) put("cuvee", "", 0, "La cuvée répète le millésime");
+            }
+            const next = field => p[field] && p[field].sure < 2 ? p[field].to : v[field];
+            const c = fold(next("color")), a = fold(next("appellation")), year = Number(next("vintage")) || 0;
+            const family = (kin.get(fold(v.name) + "|" + fold(v.color)) || []).filter(o => o !== w && (!v.owner || o.v.owner === v.owner)).sort((x, y) => Math.abs(x.v.vintage - year) - Math.abs(y.v.vintage - year));
+            // 2. The same wine in another vintage.
+            const twin = family.find(o => o.v.grapes);
+            if (!v.grapes && twin && v.appellation && twin.v.appellation === v.appellation) put("grapes", twin.v.grapes, 1, "Ta fiche du même vin" + (twin.v.vintage ? ", " + twin.v.vintage : ""));
+            const priced = family.find(o => o.v.price && o.v.format === v.format && o.v.appellation === v.appellation);
+            if (!v.price && priced && v.appellation) put("price", priced.v.price, 1, "Ta fiche du même vin" + (priced.v.vintage ? ", " + priced.v.vintage : ""));
+            if (!v.grapes && ONLY[a] && (c !== "blanc" || !["hermitage", "saint joseph"].includes(a))) put("grapes", ONLY[a], 1, "Cépage de l'appellation");
+            const alone = { viognier: "Viognier", sauvignon: "Sauvignon Blanc", chardonnay: "Chardonnay", merlot: "Merlot", syrah: "Syrah" }[fold(v.appellation)];
+            if (!v.grapes && alone) put("grapes", alone, 1, "Le cépage était rangé dans l'appellation");
+            // 3. General marks.
+            if (!v.grapes && blendOf(c, a)) put("grapes", blendOf(c, a), 3, "Cépages habituels de l'appellation, à vérifier sur l'étiquette");
+            if (!v.service && COOL[c] && (a || c === "effervescent")) {
+                const mine = cool[c + "|" + a];
+                put("service", String(Math.round(mine ? middle(mine) : COOL[c])), 3, mine ? "Température de tes autres vins de cette appellation" : "Usage courant pour cette couleur");
+            }
+            const size = SIZES[fold(next("format"))];
+            if (!v.price && a && size) {
+                const mine = paid[c + "|" + a], usual = Object.entries(COST[c] || {}).find(([k]) => fold(k) === a)?.[1], cru = c !== "effervescent" && /premier cru|1er cru/.test(fold(v.name + " " + v.cuvee)) ? 1.5 : 1, base = cru === 1 && mine?.length > 2 ? middle([...mine]) : usual * cru;
+                if (base) put("price", comma(Math.round(base * size * 2) / 2), 3, (cru === 1 && mine?.length > 2 ? "Prix médian de tes " + mine.length + " fiches de cette appellation" : "Prix courant de l'appellation, pas celui de ce vin") + (size === 1 ? "" : ", ramené au format"));
+            }
+            if (!v.apogee && year) {
+                const marks = KEEP[c] || {}, mark = Object.entries(marks).find(([k]) => k !== "*" && fold(k) === a)?.[1] || marks["*"];
+                if (mark) put("apogee", (year + mark[0]) + "/" + (year + mark[1]), 3, "Garde habituelle pour cette appellation, pas l'avis du domaine");
+            }
+            const sparkling = c === "effervescent" && !v.vintage;
+            w.need = WANTED.filter(k => !(sparkling && (k === "vintage" || k === "apogee")) && (k !== "photo" || seesPhotos));
+            w.empty = w.need.filter(k => k === "photo" ? !w.photo : !v[k]);
+        }
+    }
+
+    // ---- Writing ---------------------------------------------------------------------------------------------------
+
+    const digits = s => Number(String(s).replace(",", ".").replace(/[^\d.]/g, "")) || 0;
+    /** Checks one value typed or proposed. Returns the clean text, or throws a sentence to show. */
+    function clean(field, text) {
+        const t = String(text).trim().replace(/\s+/g, " ");
+        if (!t) return "";
+        const n = digits(t), wrong = why => { throw new Error(TITLE[field] + " : " + why); };
+        if (field === "vintage") return n >= 1900 && n <= new Date().getFullYear() + 1 && Number.isInteger(n) ? String(n) : wrong("écris une année, par exemple 2019");
+        if (field === "degree") return n >= 5 && n <= 25 ? comma(n) : wrong("écris un degré entre 5 et 25");
+        if (field === "price") return n > 0 ? comma(n) : wrong("écris un prix");
+        if (field === "apogee" || field === "service") {
+            const [a, b = a] = t.split("/").map(digits), [low, high] = field === "apogee" ? [1900, 2150] : [2, 25];
+            if (!(a >= low && a <= high && b >= low && b <= high)) wrong(field === "apogee" ? "écris deux années" : "écris une température entre 2 et 25 °C");
+            if (b < a) wrong("la fin est avant le début");
+            return span({ from: a, to: b });
+        }
+        return t;
+    }
+    const period = text => { const [a, b = a] = text ? text.split("/").map(digits) : [null, null]; return new Period(a ? { from: a, to: b } : {}); };
+    const pickByName = (kind, name, test = () => true) => lists[kind].find(m => repair(m.name) === name && test(m)) || lists[kind].find(m => sameText(repair(m.name), name) && test(m));
+
+    /** Puts one value in the sheet. Regions, appellations and producers that PLOC does not have yet are created. */
+    async function set(w, field, text, all = []) {
+        if (field === "name" || field === "cuvee" || field === "grapes") w[field] = text;
+        else if (field === "vintage") w.vintage = digits(text);
+        else if (field === "degree") w.degree = digits(text);
+        else if (field === "price") w.estimatePrice = digits(text);
+        else if (field === "apogee" || field === "service") w[field] = period(text);
+        else if (!text) w[KINDS[field]] = null;
+        else if (field === "color" || field === "format") {
+            const found = pickByName(KINDS[field], text);
+            if (!found) throw new Error(TITLE[field] + " : « " + text + " » n'existe pas dans PLOC");
+            w[KINDS[field]] = found.id;
+        } else if (field === "owner") {
+            let found = pickByName("owner", text);
+            if (!found) { found = new Owner({ name: text }); await found.save(); if (!found.id) throw new Error("PLOC n'a pas créé le producteur « " + text + " »"); lists.owner.push(found); }
+            w.owner = found.id;
+        } else if (field === "region") {
+            let found = pickByName("region", text);
+            if (!found) {
+                const land = w.countryId || (await sdk.cellar.country.getAll()).toArray().find(c => fold(c.name) === "france")?.id;
+                found = new Region({ name: text }); found.country = land || null;
+                await found.save(); if (!found.id) throw new Error("PLOC n'a pas créé la région « " + text + " »"); lists.region.push(found);
+            }
+            const place = byId("appellation", w.appellationId);
+            w.region = found.id;
+            if (found.countryId) w.country = found.countryId;
+            if (place && place.regionId !== found.id && all.includes("appellation")) w.appellation = null;
+            else if (place && place.regionId !== found.id) await set(w, "appellation", repair(place.name));      // the same appellation, in its new region
+        } else if (field === "appellation") {
+            let found = pickByName("appellation", text, m => m.regionId === w.regionId) || (w.regionId ? null : pickByName("appellation", text));
+            if (!found) {
+                const region = byId("region", w.regionId);
+                if (!region) throw new Error("Appellation : choisis d'abord la région");
+                found = new Appellation({ name: text }); found.region = region.id;
+                await found.save(); if (!found.id) throw new Error("PLOC n'a pas créé l'appellation « " + text + " »"); lists.appellation.push(found);
+            }
+            w.appellation = found.id;
+            const region = byId("region", found.regionId);
+            if (region) { w.region = region.id; if (region.countryId) w.country = region.countryId; }
+        }
+    }
+    const ORDER = ["name", "vintage", "color", "owner", "region", "appellation", "cuvee", "format", "grapes", "degree", "price", "apogee", "service"];
+    const RAW = ["name", "vintage", "cuvee", "grapes", "degree", "estimatePrice", "apogee", "service", "colorId", "ownerId", "countryId", "regionId", "appellationId", "bottleFormatId"];
+    const raw = w => JSON.parse(JSON.stringify(Object.fromEntries(RAW.map(k => [k, w[k] ?? null]))));
+    const others = w => JSON.stringify(["bottles", "note", "comments", "reference", "tags", "inventoryMode", "isFavorite"].map(k => w[k] || null));
+    function putBack(w, old) {
+        for (const k of ["name", "cuvee", "grapes"]) w[k] = old[k] ?? "";
+        for (const k of ["vintage", "degree", "estimatePrice"]) w[k] = old[k] ?? 0;
+        for (const k of ["apogee", "service"]) w[k] = new Period({ from: old[k]?.from ?? undefined, to: old[k]?.to ?? undefined });
+        for (const k of ["color", "owner", "country", "region", "appellation", "bottleFormat"]) w[k] = old[k + "Id"];
+    }
+
+    const near = (field, a, b) => a === b || (NUMBER[field] ? digits(a) === digits(b) && !a === !b : sameText(a, b) && !a === !b);
+    const pause = ms => new Promise(done => setTimeout(done, ms));
+    /** Reads a sheet until it shows what was written: PLOC can need a moment. */
+    async function reread(id, good) {
+        for (let n = 0; ; n++) {
+            const w = await sdk.cellar.wine.get(id);
+            if (n === 3 || good(values(w))) return w;
+            await pause(250 * (n + 1));
+        }
+    }
+    /**
+     * Writes some values in one sheet and reads it again. What PLOC did not keep is sent once more, one field at a time.
+     * What was kept stays; anything that moved without being asked is put back.
+     */
+    const refused = {};                                     // field -> how many sheets in a row did not keep it: no need to wait again
+    async function write(id, wanted, expected) {
+        const asked = ORDER.filter(f => f in wanted);
+        if (demo) { const d = DEMO.wines.find(x => x.id === id), old = { ...d }; DEMO.set(d, wanted); return { id, old, count: asked.length, already: 0, lost: [] }; }
+        let w = await sdk.cellar.wine.get(id);
+        if (!w) throw new Error("cette fiche n'existe plus");
+        const before = values(w), old = raw(w), rest = others(w), lost = [];
+        const already = asked.filter(f => near(f, before[f], wanted[f])).length;
+        const goal = asked.filter(f => !near(f, before[f], wanted[f]) && near(f, before[f], expected[f]));
+        for (const f of asked) if (!near(f, before[f], wanted[f]) && !goal.includes(f)) lost.push([f, "contient déjà « " + (before[f] || "vide") + " »"]);
+        if (!goal.length) return { id, old: null, count: 0, already, lost };
+        const why = {}, kept = v => goal.filter(f => near(f, v[f], wanted[f]));
+        const ready = [];
+        for (const f of goal) try { await set(w, f, wanted[f], goal); ready.push(f); } catch (e) { if (e.code === "PERMISSION_DENIED") throw e; why[f] = e.message; }
+        try { await w.save(); } catch (e) { if (e.code === "PERMISSION_DENIED") throw e; for (const f of ready) why[f] = e.message; }
+        const easy = ready.filter(f => !(refused[f] >= 3));
+        w = await reread(id, v => easy.every(f => near(f, v[f], wanted[f])));
+        for (const f of goal.filter(x => !kept(values(w)).includes(x) && !(refused[x] >= 3))) {
+            const tries = wanted[f] ? [wanted[f]] : ["", null, " "];        // PLOC may not take an empty text as a change
+            for (const text of tries) try {
+                w = await sdk.cellar.wine.get(id);
+                if (text === wanted[f]) await set(w, f, text); else w[f] = text;
+                await w.save();
+                w = await reread(id, v => near(f, v[f], wanted[f]));
+                if (near(f, values(w)[f], wanted[f])) break;
+            } catch (e) { if (e.code === "PERMISSION_DENIED") throw e; why[f] = e.message; w = await sdk.cellar.wine.get(id); }
+        }
+        // A new region or appellation changes its neighbours: nothing else may have moved.
+        const place = goal.some(f => f === "region" || f === "appellation") ? ["region", "appellation"] : [];
+        const moved = v => Object.keys(before).filter(f => !goal.includes(f) && !place.includes(f) && !near(f, v[f], before[f]));
+        const after = values(w), stray = moved(after);
+        if (stray.length) {
+            for (const f of stray) await set(w, f, before[f]);
+            await w.save();
+            w = await reread(id, v => !moved(v).length);
+        }
+        const end = values(w), good = kept(end);
+        for (const f of goal) refused[f] = good.includes(f) ? 0 : (refused[f] || 0) + 1;
+        for (const f of goal) if (!good.includes(f)) lost.push([f, why[f] || (end[f] ? "PLOC a gardé « " + end[f] + " »" : "PLOC a laissé la case vide")]);
+        for (const f of moved(end)) lost.push([f, "a changé tout seul, à vérifier"]);
+        if (others(w) !== rest) lost.push(["name", "le stock, la note ou les commentaires ont bougé, à vérifier"]);
+        return { id, old: good.length ? old : null, count: good.length, already, lost };
+    }
+
+    async function backup() {
+        if (demo || saved) return true;
+        say("Sauvegarde de la cave…");
+        let file = null;
+        try { file = await sdk.backup.createBackupFile(); } catch (e) { /* asked just below */ }
+        say("");
+        if (!file && !await ask("La sauvegarde de la cave a échoué. Continuer quand même ?", "Continuer sans sauvegarde")) return false;
+        return saved = true;
+    }
+    // One sheet after another: the next one opens at once while PLOC writes the one before.
+    let turnLine = Promise.resolve(), agreed = false, session = [], done = 0, waiting2 = 0;
+    async function agree() {
+        if (!agreed && !await ask("Enregistrer au fil des fiches ?\n\nChaque valeur ou photo que tu valides est écrite tout de suite dans la fiche du vin affiché, dans PLOC. Ta cave est sauvegardée avant, et tu peux annuler les valeurs après chaque fiche.", "Commencer")) return false;
+        agreed = true;
+        return backup();
+    }
+    async function later(id, wanted, expected) {
+        if (!await agree()) return false;
+        waiting2++;
+        turnLine = turnLine.then(async () => {
+            const before = report, kept = last, r = await writeAll([[id, wanted, expected]]), entry = last === kept ? null : last[0];
+            // Undoing goes back to how the sheet was at the start, even if it was written twice.
+            if (entry) session = [...session.filter(l => l.id !== id), { ...entry, old: session.find(l => l.id === id)?.old || entry.old }];
+            last = session.length ? session : kept; report = [...before, ...(r?.problems || [])];
+            await refresh([id]);
+            const name = full(wines.find(w => w.id === id));
+            if (r?.count || r?.already) done++;
+            if (r?.problems.length) toast(name + " : pas passé"); else toast(name + " : enregistré", id);
+        }).catch(e => { report = [...report, { id, title: "Fiche", text: e.message }]; toast("Pas enregistré : " + e.message); }).finally(() => { waiting2--; if (!now) renderHome(); });
+        return true;
+    }
+    let toastTimer = 0;
+    function toast(text, id) {
+        const box = $("toast"), back = box.lastChild;
+        box.firstChild.textContent = text; box.hidden = false; back.hidden = !id;
+        back.onclick = () => run(async () => { box.hidden = true; await turnLine; const one = session.filter(l => l.id === id); if (!one.length) return; await restore(one); session = session.filter(l => l.id !== id); last = session; done--; await refresh([id]); if (now) open(id); else renderHome(); say(full(wines.find(w => w.id === id)) + " : remis comme avant."); });
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.hidden = true; }, 5000);
+    }
+    /** Runs a list of [id, wanted, expected] with a backup before the first one. Returns what was done. */
+    async function writeAll(jobs, progress) {
+        const kept = [], problems = [];
+        let count = 0, already = 0, broken = 0;
+        if (!await backup()) return null;
+        try { if (!demo) await sdk.ploud?.lock?.(); } catch (e) { /* optional */ }
+        try {
+            for (const [n, [id, wanted, expected]] of jobs.entries()) {
+                if (progress) say("Fiche " + (n + 1) + " sur " + jobs.length + "…");
+                const title = () => { const w = wines.find(x => x.id === id); return w ? full(w) : "Fiche"; };
+                try {
+                    const r = await write(id, wanted, expected);
+                    if (r.old && r.count) kept.push(r);
+                    count += r.count; already += r.already; broken = 0;
+                    for (const [f, text] of r.lost) problems.push({ id, title: title(), text: TITLE[f] + " : " + text, wanted: wanted[f] });
+                } catch (e) {
+                    problems.push({ id, title: title(), text: e.message });
+                    if (e.code === "PERMISSION_DENIED" || ++broken === 5) { problems.push({ id, title: "Arrêt", text: plural(jobs.length - n - 1, "fiche n'a", "fiches n'ont") + " pas été traitées" }); break; }
+                }
+            }
+        } finally { try { if (!demo) await sdk.ploud?.unlock?.(); } catch (e) { /* optional */ } }
+        if (kept.length) last = kept;
+        report = problems;
+        return { count, already, sheets: kept.length, problems };
+    }
+    async function refresh(ids) {
+        for (const id of ids) {
+            const fresh = demo ? DEMO.wines.find(x => x.id === id) : await sdk.cellar.wine.get(id), i = wines.findIndex(w => w.id === id);
+            if (fresh && i >= 0) { const had = wines[i].photo; wines[i] = card(fresh); wines[i].photo ||= had; }
+        }
+        think();
+    }
+
+    // ---- Screen ----------------------------------------------------------------------------------------------------
+
+    function say(text) { $("notice").textContent = text; $("notice").hidden = !text; }
+    function ask(message, okLabel) {
+        if (!demo) return sdk.dialog.confirm({ message, okLabel, cancelLabel: "Annuler" });
+        $("dlgText").textContent = message; $("dlgYes").textContent = okLabel; $("dlg").showModal();
+        return new Promise(resolve => {
+            const close = v => { $("dlg").oncancel = null; $("dlg").close(); resolve(v); };
+            $("dlgYes").onclick = () => close(true); $("dlgNo").onclick = () => close(false); $("dlg").oncancel = e => { e.preventDefault(); close(false); };
+        });
+    }
+    async function run(action) {
+        if (busy) return;
+        busy = true; $("home").inert = $("sheet").inert = true;
+        try { await action(); } catch (e) { say(e.code === "PERMISSION_DENIED" ? "PLOC n'a pas autorisé cette action." : e.message); scrollTo(0, 0); }
+        finally { busy = false; $("home").inert = $("sheet").inert = false; }
+    }
+    const button = (text, action, cls = "") => { const b = el("button", cls, text); b.type = "button"; b.onclick = action; return b; };
+
+    let area = "";
+    const areaOf = w => w.v.appellation || "Sans appellation";
+    const kept = w => inCaves(w) && (!area || areaOf(w) === area);
+    /** The appellations of the racks chosen, with how many sheets each. */
+    function drawAreas() {
+        const found = new Map();
+        for (const w of wines) if (w.bottles && inCaves(w)) found.set(areaOf(w), (found.get(areaOf(w)) || 0) + 1);
+        if (area && !found.has(area)) found.set(area, 0);
+        $("area").replaceChildren(new Option("Toutes", ""), ...[...found].sort((a, b) => a[0].localeCompare(b[0], "fr")).map(([k, n]) => new Option(k + " (" + n + ")", k)));
+        $("area").value = area; $("cavesBox").hidden = found.size < 2 && $("cavesPart").hidden;
+    }
+    const stock = () => wines.filter(w => w.bottles > 0 && kept(w));
+    const count = w => Object.keys(w.p).length;
+    // Two sheets for what looks like the same wine: same name, vintage, colour and size.
+    let twins = new Set();
+    function findTwins() {
+        const seen = new Map();
+        for (const w of wines) if (w.bottles) { const k = [w.v.name, w.v.cuvee, w.v.vintage, w.v.color, w.v.format].map(fold).join("|"); seen.set(k, [...(seen.get(k) || []), w.id]); }
+        twins = new Set([...seen.values()].filter(l => l.length > 1).flat());
+    }
+    const FILTERS = {
+        todo: ["À compléter", w => w.bottles > 0 && (count(w) || w.empty.length)],
+        check: ["À vérifier", w => w.bottles > 0 && Object.values(w.p).some(p => p.sure === 2)],
+        blank: ["À chercher", w => w.bottles > 0 && w.empty.some(k => !w.p[k])],
+        full: ["Complètes", w => w.bottles > 0 && !w.empty.length && !count(w)],
+        photo: ["Sans photo", w => w.bottles > 0 && seesPhotos && !w.photo],
+        twice: ["Doublons ?", w => w.bottles > 0 && twins.has(w.id)],
+        loose: ["Hors casier", w => w.bottles > 0 && places.size > 0 && heldIn(w, LOOSE) > 0],
+        gone: ["Sans stock", w => !w.bottles]
+    };
+    const chosen = { 0: true, 1: false, 3: false };
+
+    function bulkJobs() {
+        const jobs = [];
+        for (const w of stock()) {
+            const wanted = {};
+            for (const [f, p] of Object.entries(w.p)) if (chosen[p.sure]) wanted[f] = p.to;
+            // An appellation goes with its region.
+            if (wanted.appellation !== undefined && !wanted.region && !w.v.region) { if (w.p.region) wanted.region = w.p.region.to; else delete wanted.appellation; }
+            if (Object.keys(wanted).length) jobs.push([w.id, wanted, w.v]);
+        }
+        return jobs;
+    }
+    function renderHome() {
+        findTwins();
+        const all = stock(), need = all.reduce((n, w) => n + w.need.length, 0), empty = all.reduce((n, w) => n + w.empty.length, 0);
+        const rate = need ? Math.floor((need - empty) * 100 / need) : 100;
+        $("score").textContent = rate + "\u00a0%"; $("ring").setAttribute("stroke-dashoffset", String(100 - rate));
+        $("summary").textContent = plural(all.length, "fiche", "fiches") + (caves || area ? " avec ces filtres, " : " en stock, ") + plural(empty, "case vide", "cases vides");
+        drawGaps(all);
+        const n = { 0: 0, 1: 0, 2: 0, 3: 0 };
+        for (const w of all) for (const p of Object.values(w.p)) n[p.sure]++;
+        $("bulk").hidden = !(n[0] + n[1] + n[3]);
+        $("bulkNow").textContent = "Compléter d'un coup : " + plural(n[0] + n[1] + n[3], "info proposée", "infos proposées");
+        const texts = { 0: ["Sûres", "Évidentes d'après la fiche"], 1: ["Probables", "Autre millésime du même vin, ou cépage de l'appellation"], 3: ["Repères de cépages, de garde, de température et de prix", "Moyennes par appellation, à affiner"] };
+        $("kinds").replaceChildren(...[0, 1, 3].filter(k => n[k]).map(k => {
+            const line = el("label", "pick"), box = el("input"), text = el("span");
+            box.type = "checkbox"; box.checked = chosen[k]; box.onchange = () => { chosen[k] = box.checked; bulkLabel(); };
+            text.append(el("b", "", texts[k][0] + " (" + n[k] + ")"), el("span", "muted", texts[k][1]));
+            line.append(box, text);
+            return line;
+        }));
+        bulkLabel();
+        $("report").hidden = !report.length;
+        $("reportTitle").textContent = plural(report.length, "info n'est pas passée", "infos ne sont pas passées");
+        $("reportList").replaceChildren(...report.map(p => { const li = el("li"), b = button("", () => wines.some(w => w.id === p.id) && open(p.id)); b.append(el("b", "", p.title), el("span", "muted", p.text + (p.wanted ? ". Voulu : " + p.wanted : ""))); li.append(b); return li; }));
+        $("undo").hidden = !last.length;
+        $("undo").textContent = "Annuler le dernier enregistrement (" + plural(last.length, "fiche", "fiches") + ")";
+        $("chips").replaceChildren(...Object.entries(FILTERS).filter(([key, [, test]]) => (key !== "photo" || seesPhotos) && (key === "todo" || key === filter || wines.some(w => test(w) && kept(w) && lacks(w)))).map(([key, [title, test]]) => {
+            const b = button(title + " " + wines.filter(w => test(w) && kept(w) && lacks(w)).length, () => { filter = key; shown = 40; renderHome(); });
+            b.setAttribute("aria-pressed", filter === key);
+            return b;
+        }));
+        $("cavesNow").textContent = caves || area ? "Filtres : " + [caves && "caves " + cavesText(caves), area].filter(Boolean).join(", ") : "Filtrer par cave ou appellation";
+        drawAreas();
+        $("walk").hidden = !places.size; $("walk").setAttribute("aria-pressed", String(walk));
+        renderList();
+    }
+    // What is missing, field by field. Touching one keeps only the sheets where it is empty.
+    let gap = "", allGaps = false;
+    function drawGaps(all) {
+        const rows = WANTED.filter(f => f !== "photo" || seesPhotos).map(f => { const l = all.filter(w => w.need.includes(f)), empty = l.filter(w => w.empty.includes(f)); return { f, total: l.length, empty: empty.length, ready: empty.filter(w => w.p[f]).length }; }).filter(x => x.empty || x.f === gap).sort((a, b) => b.empty - a.empty);
+        const seen = rows.filter((x, i) => allGaps || i < 5 || x.f === gap);
+        $("gapsBox").hidden = !rows.length;
+        $("gaps").replaceChildren(...seen.map(x => {
+            const b = button("", () => { gap = gap === x.f ? "" : x.f; filter = "todo"; $("find").value = ""; shown = 40; renderHome(); }), top = el("span"), bar = el("div", "stack"), full_ = el("i"), ready = el("i");
+            full_.style.width = (x.total - x.empty) / x.total * 100 + "%"; ready.style.width = x.ready / x.total * 100 + "%"; bar.append(full_, ready);
+            top.append(el("b", "", TITLE[x.f]), el("em", "", x.empty ? plural(x.empty, "fiche", "fiches") + (x.ready ? ", " + plural(x.ready, "proposée", "proposées") : "") : "complet"));
+            b.setAttribute("aria-pressed", String(gap === x.f)); b.append(top, bar); return b;
+        }));
+        $("moreGaps").hidden = rows.length <= 5; $("moreGaps").textContent = allGaps ? "Voir moins" : "Voir les " + (rows.length - 5) + " autres";
+    }
+    $("moreGaps").onclick = () => { allGaps = !allGaps; renderHome(); };
+    const lacks = w => !gap || w.bottles > 0 && w.empty.includes(gap);
+    function bulkLabel() {
+        const jobs = bulkJobs(), n = jobs.reduce((s, j) => s + Object.keys(j[1]).length, 0);
+        $("bulkGo").disabled = !n;
+        $("bulkGo").textContent = n ? "Enregistrer " + plural(n, "info", "infos") + " dans " + plural(jobs.length, "fiche", "fiches") : "Choisis ce que tu veux compléter";
+    }
+    // Sorted by place, the list follows the racks: one trip through the cellar is enough.
+    let walk = true;
+    const queue = () => {
+        const order = new Map([...places.values()].flat().sort((a, b) => rackOrder(a.rack, b.rack) || a.row - b.row || a.column - b.column).map((p, i) => [p, i])), step = w => order.get(spotsOf(w)[0]) ?? 1e9;
+        const words = fold($("find").value).split(" ").filter(Boolean);
+        return wines.filter(w => kept(w) && (words.length || lacks(w)) && (words.length ? words.every(x => fold(Object.values(w.v).join(" ")).includes(x)) : FILTERS[filter][1](w)))
+            .sort((a, b) => (filter === "twice" && !words.length ? fold(a.v.name).localeCompare(fold(b.v.name)) || a.v.vintage - b.v.vintage : 0) || (walk ? step(a) - step(b) : 0) || (count(b) > 0) - (count(a) > 0) || b.bottles - a.bottles || a.v.name.localeCompare(b.v.name, "fr") || a.v.vintage - b.v.vintage);
+    };
+    const full = w => w.v.name + (w.v.vintage ? " " + w.v.vintage : "");
+    function renderList() {
+        const list = queue();
+        const todo = list.filter(w => count(w) || w.empty.length);
+        $("start").hidden = !todo.length; $("start").textContent = (gap ? TITLE[gap] + " : " : "") + (todo.length > 1 ? (gap ? "faire" : "Compléter") + " les " + todo.length + " fiches à la suite" : (gap ? "faire" : "Compléter") + " la fiche");
+        $("wines").replaceChildren(...list.slice(0, shown).map(w => {
+            const li = el("li"), b = button("", () => open(w.id)), text = el("div"), left = w.empty.filter(k => !w.p[k]), bar = el("div", "stack"), done = el("i"), ready = el("i");
+            done.style.width = (w.need.length - w.empty.length) / w.need.length * 100 + "%"; ready.style.width = (w.empty.length - left.length) / w.need.length * 100 + "%"; bar.append(done, ready);
+            if (/^#[0-9a-f]{6}$/i.test(w.hex)) b.style.setProperty("--robe", w.hex);
+            text.append(el("div", "name", full(w) + (/^(bouteille)?$/.test(fold(w.v.format)) ? "" : " (" + w.v.format + ")")), bar, el("small", "", w.empty.length ? "Manque " + (w.empty.length > 3 ? w.empty.length + " infos" : w.empty.map(k => TITLE[k].toLowerCase()).join(", ")) : count(w) ? plural(count(w), "correction proposée", "corrections proposées") : "Fiche complète"));
+            if (placeOf(w)) text.append(el("small", "spot", placeOf(w)));
+            const em = el("em", "", w.bottles ? plural(w.bottles, "bouteille", "bouteilles") : "");
+            if (w.bottles && w.v.price) em.append(el("small", "", (digits(w.v.price) * w.bottles).toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 })));
+            b.append(thumb(w), text, em);
+            li.append(b);
+            return li;
+        }));
+        if (!list.length) $("wines").append(el("li", "card muted", "Aucune fiche ici."));
+        $("more").hidden = list.length <= shown;
+    }
+
+    // Small photos for the list, read one by one, only for the sheets on screen.
+    const small = new Map(), waiting = new WeakMap();
+    let line1 = Promise.resolve();
+    const watch = new IntersectionObserver(seen => { for (const s of seen) if (s.isIntersecting) { watch.unobserve(s.target); const id = waiting.get(s.target); line1 = line1.then(() => fill(s.target, id)).catch(() => {}); } }, { rootMargin: "200px" });
+    /** The picture as a JPEG no larger than this many pixels. */
+    function shrink(src, most) {
+        return new Promise((done, fail) => {
+            const img = new Image();
+            img.onload = () => { const k = Math.min(1, most / Math.max(img.width, img.height)), c = el("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); done(c.toDataURL("image/jpeg", .85)); };
+            img.onerror = () => fail(new Error("Cette image ne s'ouvre pas, essaie avec une autre")); img.src = src;
+        });
+    }
+    async function fill(node, id) {
+        if (!node.isConnected) return;
+        if (!small.has(id)) { const src = await readPhoto(id); small.set(id, src ? await shrink(src, 200) : null); }
+        const src = small.get(id);
+        if (src) { const img = el("img"); img.src = src; img.alt = ""; node.replaceChildren(img); }
+    }
+    function thumb(w) {
+        const node = el("span", "thumb"), src = small.get(w.id);
+        if (src) { const img = el("img"); img.src = src; img.alt = ""; node.append(img); }
+        else { node.textContent = "Photo ?"; if (w.photo || !seesPhotos) { node.textContent = ""; waiting.set(node, w.id); watch.observe(node); } }
+        return node;
+    }
+
+    /** Adds a photo to a sheet that has none, then checks that PLOC kept it. */
+    async function addPhoto(id, src) {
+        if (demo) { DEMO.wines.find(x => x.id === id).demoPhoto = src; return; }
+        const w = await sdk.cellar.wine.get(id), before = JSON.stringify(values(w)), rest = others(w);
+        if (await readPhoto(id)) throw new Error("Cette fiche a déjà une photo dans PLOC");
+        const doc = new Document({});
+        doc.base64 = src.split(",")[1]; doc.filename = "etiquette.jpg";
+        w.image = doc;
+        await w.save();
+        for (let n = 0; n < 5; n++) { if (await readPhoto(id)) break; if (n === 4) throw new Error("PLOC n'a pas gardé la photo"); await pause(300 * (n + 1)); }
+        const end = await sdk.cellar.wine.get(id);
+        if (JSON.stringify(values(end)) !== before || others(end) !== rest) throw new Error("La photo est ajoutée, mais une autre info de la fiche a bougé : vérifie-la dans PLOC");
+    }
+    async function readPhoto(id) {
+        if (demo) return DEMO.wines.find(x => x.id === id)?.demoPhoto || null;
+        const w = await sdk.cellar.wine.get(id);
+        for (const doc of [await w?.getImage(), await w?.getCoverImage()]) {
+            const data = doc && await doc.getBase64();
+            if (data) return data.startsWith("data:") ? data : "data:image/" + (data.startsWith("iVBOR") ? "png" : data.startsWith("UklG") ? "webp" : "jpeg") + ";base64," + data;
+        }
+        return null;
+    }
+    const visit = url => demo ? window.open(url, "_blank", "noopener") : sdk.ui.openUrl(url);
+
+    let trail = [], touched = false, whole = false;
+    const often = list => { const n = new Map(); for (const x of list) if (x) n.set(x, (n.get(x) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
+    /** Values one tap away for an empty field: the same wine, then the same appellation, then what is usual. */
+    function ideas(w, field) {
+        const v = w.v, p = w.p[field], c = fold(w.p.color?.sure < 2 ? w.p.color.to : v.color), a = fold(w.p.appellation?.sure < 2 ? w.p.appellation.to : v.appellation), bare = n => fold(n).replace(/\b(19|20)\d\d\b/g, "").trim();
+        const others = wines.filter(o => o !== w && fold(o.v.color) === c), kin = others.filter(o => bare(o.v.name) === bare(v.name)), near = a ? others.filter(o => fold(o.v.appellation) === a) : [], Y = new Date().getFullYear(), year = Number(v.vintage) || 0;
+        const out = [], add = (to, note = "") => { if (to && !out.some(x => sameText(x.to, to))) out.push({ to, note }); };
+        if (p?.to) for (const t of p.sure === 2 ? p.to.split(" ou ") : [p.to]) add(t, SURE[p.sure].toLowerCase());
+        for (const o of kin.slice().sort((x, y) => Math.abs(x.v.vintage - year) - Math.abs(y.v.vintage - year)).slice(0, 3)) if (!["vintage", "apogee"].includes(field)) add(o.v[field], "ton " + (o.v.vintage || "autre"));
+        if (field === "degree") {
+            const usual = { blanc: ["12", "12,5", "13", "13,5", "14"], rose: ["12", "12,5", "13", "13,5"], effervescent: ["11,5", "12", "12,5"], liquoreux: ["11", "12", "13", "14", "15"] }[c] || ["12,5", "13", "13,5", "14", "14,5", "15"];
+            for (const t of usual) add(t);
+            return out.sort((x, y) => digits(x.to) - digits(y.to)).slice(0, 9);
+        }
+        if (field === "grapes") { for (const t of often(near.map(o => o.v.grapes.replace(/\d+([.,]\d+)? *%? */g, ""))).slice(0, 2)) add(t, "tes " + (near[0].v.appellation || "autres")); add(blendOf(c, a), "habituel"); const seen = new Set(), key = t => t.split(/[,;]/).map(g => fold(g.replace(/\d+([.,]\d+)? *%? */g, ""))).sort().join(); return out.filter(x => !seen.has(key(x.to)) && seen.add(key(x.to))).slice(0, 3); }
+        if (field === "apogee") { for (const [f, t] of year ? [[Math.max(year + 2, Y), Y + 2], [Y, Y + 5], [Y + 2, Y + 10]] : [[Y, Y + 2], [Y, Y + 5]]) if (t >= f) add(f + "/" + t); return out.slice(0, 5); }
+        if (field === "service") for (const t of { rouge: ["14", "16", "17", "18"], effervescent: ["6", "8", "10"], liquoreux: ["8", "10"] }[c] || ["8", "10", "12"]) add(t);
+        if (field === "price") { for (const t of often(near.map(o => o.v.price)).slice(0, 3)) add(t, "tes " + near[0].v.appellation); for (const t of ["8", "12", "15", "20", "30"]) if (out.length < 6) add(t); return out.sort((x, y) => digits(x.to) - digits(y.to)); }
+        if (field === "owner" && /^(domaine|chateau|clos|mas|maison|cave|caves|champagne|cellier|vignerons|bastide)\b/.test(bare(v.name))) add(v.name.replace(/\s*\b(19|20)\d\d\b/g, "").trim(), "d'après le nom");
+        if (field === "appellation") { for (const t of often(wines.filter(o => o !== w && v.owner && o.v.owner === v.owner).map(o => o.v.appellation)).slice(0, 3)) add(t, "même domaine"); for (const t of often(others.filter(o => !v.region || o.v.region === v.region).map(o => o.v.appellation)).slice(0, 5)) add(t); }
+        if (field === "region") for (const t of often(others.map(o => o.v.region)).slice(0, 5)) add(t);
+        if (field === "color" || field === "format") for (const t of often([...wines.map(o => o.v[field]), ...lists[KINDS[field]].map(m => repair(m.name))]).slice(0, 7)) add(t);
+        return out.slice(0, 8);
+    }
+    const spoken = (field, t) => field === "apogee" ? t.split("/").join(" à ") : field === "service" ? t.split("/").join(" à ") + " °C" : field === "degree" ? t + " %" : field === "price" ? t + " €" : t;
+
+    function open(id, same = false) {
+        now = id; touched = false;
+        if (!same) whole = false;
+        const w = wines.find(x => x.id === id), v = w.v, box = $("sheet"), rows = {};
+        if ($("sheet").hidden) trail = queue().map(x => x.id);
+        $("home").hidden = true; box.hidden = false;
+        const fields = [...ORDER.filter(f => w.p[f]), ...w.empty.filter(f => !w.p[f] && f !== "photo")], alone = !whole && gap && gap !== "photo" && fields.includes(gap);
+        const asked = alone ? [gap] : gap ? [...fields.filter(f => f === gap), ...fields.filter(f => f !== gap)] : fields;
+
+        const about = el("div", "who"); if (/^#[0-9a-f]{6}$/i.test(w.hex)) about.style.setProperty("--robe", w.hex); about.append(el("div", "name", full(w)), el("div", "muted", [v.color, v.appellation || v.region, v.owner, w.bottles ? plural(w.bottles, "bouteille", "bouteilles") : "sans stock"].filter(Boolean).join(", ")));
+        if (placeOf(w)) about.append(el("div", "spot", placeOf(w)));
+        // The label is right there: the degree or the grapes are often written on it.
+        const label = button("", () => { $("bigBox").classList.remove("near"); $("bigNear").textContent = "Agrandir"; $("big").showModal(); }, "label wait"), shot = el("section", "card"); shot.hidden = true; label.hidden = !w.photo;
+        label.append(el("span", "", "Photo…")); label.setAttribute("aria-label", "Agrandir la photo de l'étiquette");
+        readPhoto(id).then(src => { if (now !== id) return; if (!src) { label.hidden = true; photoCard(shot, w); return; } const img = el("img"); img.src = src; img.alt = ""; label.replaceChildren(img); label.classList.remove("wait"); label.hidden = false; $("bigBox").querySelector("img").src = src; }).catch(() => { label.hidden = true; });
+
+        const go = button("", () => run(save), "main"), filled = () => Object.keys(rows).filter(f => rows[f].read() !== "" || rows[f].clear);
+        const count_ = () => { const n = filled().length; go.disabled = !n; go.textContent = !n ? "Choisis une valeur" : alone ? "Enregistrer" : "Enregistrer " + plural(n, "info", "infos"); for (const f in rows) rows[f].node.classList.toggle("full", filled().includes(f)); };
+
+        function question(field) {
+            const p = w.p[field], node = el("div", "q"), top = el("header"), title = el("label", "", TITLE[field]), picks = el("div", "picks"), row = rows[field] = { node, clear: false };
+            const start = p && p.sure < 2 ? p.to : ""; let first, put;
+            if (p) top.append(title, el("span", "sure c" + p.sure, SURE[p.sure])); else top.append(title);
+            node.append(top);
+            const change = () => { touched = true; row.clear = false; mark(); count_(); };
+            if (field === "apogee") {
+                const wrap = el("div", "span"), [a, b] = [el("input"), el("input")];
+                for (const [i, name] of [[a, "Début"], [b, "Fin"]]) { i.inputMode = "numeric"; i.placeholder = name; i.setAttribute("aria-label", TITLE[field] + ", " + name.toLowerCase()); i.oninput = change; }
+                wrap.append(a, el("span", "", "à"), b); node.append(wrap); first = a;
+                put = t => { const [x, y = x] = t.split("/"); a.value = x || ""; b.value = y || ""; }; row.read = () => [a.value.trim(), b.value.trim()].filter(Boolean).join("/");
+            } else {
+                const i = el("input"); i.autocomplete = "off"; i.oninput = change; i.placeholder = field === "degree" ? "Autre degré" : field === "price" ? "Autre prix" : field === "vintage" ? "Année" : "Écrire"; first = i;
+                if (NUMBER[field]) i.inputMode = field === "vintage" ? "numeric" : "decimal";
+                if (["owner", "region", "appellation", "color", "format"].includes(field)) {
+                    const names = [...new Set(lists[KINDS[field]].map(m => repair(m.name)))].sort((a, b) => a.localeCompare(b, "fr")), data = el("datalist"); data.id = "d-" + field; data.append(...names.map(n => new Option(n))); i.setAttribute("list", data.id); node.append(data);
+                }
+                node.append(i); put = t => { i.value = t; }; row.read = () => i.value.trim();
+            }
+            first.id = "k-" + field; title.htmlFor = first.id;
+            const list = ideas(w, field), chips = [];
+            const mark = () => { for (const [b, t] of chips) b.setAttribute("aria-pressed", String(t === "" ? row.clear : field === "grapes" ? row.read() !== "" && sameText(row.read(), t) : near(field, row.read(), t))); };
+            const chip = (text, note, t, action) => { const b = button(text, action); if (note) b.append(el("small", "", note)); chips.push([b, t]); picks.append(b); };
+            for (const { to, note } of list) chip(spoken(field, to), note, to, () => {
+                if (row.read() === to && !alone) { put(""); change(); return; }
+                put(to); change();
+                if (alone) run(save);                      // one question on screen: one tap is enough
+            });
+            if (p && p.to === "") { chip("Vider la case", "", "", () => { row.clear = !row.clear; touched = true; mark(); count_(); }); row.clear = p.sure < 2; }
+            if (field === "grapes") {
+                // Grapes one by one, added to what is already written.
+                const some = often(wines.filter(o => sameText(o.v.color, v.color)).flatMap(o => o.v.grapes.replace(/\d+([.,]\d+)? *%? */g, "").split(/[,;]/).map(g => g.trim()))).slice(0, 8), one = el("div", "picks");
+                const has = g => row.read().split(/[,;]/).some(x => sameText(x.replace(/\d+([.,]\d+)? *%? */g, ""), g));
+                const draw = () => one.replaceChildren(...some.map(g => { const b = button((has(g) ? "" : "+ ") + g, () => { const l = row.read().split(/[,;]/).map(x => x.trim()).filter(Boolean); put((has(g) ? l.filter(x => !sameText(x.replace(/\d+([.,]\d+)? *%? */g, ""), g)) : [...l, g]).join(", ")); change(); draw(); }); b.setAttribute("aria-pressed", String(has(g))); return b; }));
+                first.addEventListener("input", draw); node.append(picks, one); put(start); draw();
+            } else { put(start); node.append(picks); }
+            picks.hidden = !picks.children.length;
+            if (p) {
+                const why = el("p", "why");
+                if (v[field]) why.append("Aujourd'hui : ", el("s", "", v[field]), ". ");
+                why.append(p.why + ". ");
+                if (p.url) { const a = el("a", "", "Voir la source"); a.href = p.url; a.onclick = e => { e.preventDefault(); visit(p.url); }; why.append(a); }
+                node.append(why);
+            }
+            mark();
+            return node;
+        }
+        const parts = [];
+        if (asked.length) {
+            const c = el("section", "card" + (alone ? " alone" : "")); c.append(...asked.map(question)); parts.push(c);
+            const text = [full(w), v.owner && !fold(v.name).includes(fold(v.owner)) ? v.owner : ""].filter(Boolean).join(" "), web = el("details", "card"), q = encodeURIComponent(text);
+            web.append(el("summary", "", "Chercher ce vin sur internet"), rowOf(button("Vivino", () => visit("https://www.vivino.com/search/wines?q=" + q)), button("Hachette", () => visit("https://www.google.com/search?q=" + encodeURIComponent(text + " site:hachette-vins.com"))), button("Google", () => visit("https://www.google.com/search?q=" + encodeURIComponent(text + " cépages degré alcool")))));
+            parts.push(web);
+        }
+        if (alone && fields.length > 1) { const b = button("Voir toute la fiche (" + plural(fields.length, "info", "infos") + ")", () => { whole = true; open(id, true); scrollTo(0, 0); }); b.id = "wholeGo"; parts.push(b); }
+        if (!asked.length && w.photo) parts.push(el("p", "card", "Cette fiche est complète."));
+
+        const after = () => trail.slice(trail.indexOf(id) + 1).find(x => { const n = wines.find(y => y.id === x); return n && (gap ? n.empty.includes(gap) : count(n) || n.empty.length); });
+        const next = () => { const to = after(); if (to) open(to); else { home(); say("C'est la dernière fiche de la liste." + (done ? " " + plural(done, "fiche complétée", "fiches complétées") + "." : "")); } };
+        async function save() {
+            const wanted = {};
+            for (const f of filled()) wanted[f] = rows[f].clear ? "" : clean(f, rows[f].read());
+            for (const f of Object.keys(wanted)) if (wanted[f] === v[f]) delete wanted[f];
+            if (!Object.keys(wanted).length) throw new Error("Choisis ou écris une valeur");
+            if (await later(id, wanted, v)) { touched = false; next(); }
+        }
+        const bar = el("div", "bar"), foot = el("div", "row");
+        foot.append(button("Passer", () => { say(""); next(); })); if (asked.length) foot.append(go);
+        bar.append(foot);
+        const turn = el("div", "turn"), at = trail.indexOf(id) + 1, track = el("div", "stack"), part = el("i");
+        part.style.width = at / Math.max(1, trail.length) * 100 + "%"; track.append(part);
+        turn.append(button("‹ Mes fiches", () => { say(""); home(); }), el("span", "", at ? "Fiche " + at + " sur " + trail.length + (done ? ", " + plural(done, "enregistrée", "enregistrées") : "") : ""));
+        box.replaceChildren(turn, ...(trail.length > 1 ? [track] : []), about, label, ...(gap === "photo" ? [shot, ...parts] : [...parts, ...(alone ? [] : [shot])]), bar);
+        count_();
+        if (!same) { say(""); scrollTo(0, 0); check(id).catch(() => {}); }
+    }
+    /** Reads the sheet again when it opens: what PLOC holds now wins over the list. */
+    async function check(id) {
+        if (demo) return;
+        const w = await sdk.cellar.wine.get(id), i = wines.findIndex(x => x.id === id);
+        if (now !== id || busy || touched || waiting2 || !w || i < 0 || JSON.stringify(values(w)) === JSON.stringify(wines[i].v)) return;
+        const had = wines[i].photo; wines[i] = card(w); wines[i].photo ||= had; think(); open(id, true);
+    }
+    /** Ways to give a photo to a sheet: the camera or the library, a picture found on the web, another vintage, or the address of a picture. */
+    function photoCard(box, w) {
+        const zone = el("div"), look = src => {
+            const img = el("img", "try"); img.src = src; img.alt = "Photo choisie";
+            zone.replaceChildren(img, rowOf(button("Autre photo", () => zone.replaceChildren()), button("Ajouter cette photo", () => run(async () => {
+                if (!await agree()) return;
+                await turnLine; await addPhoto(w.id, src);
+                small.delete(w.id); w.photo = true; think();
+                if (gap !== "photo") { open(w.id, true); return say("Photo ajoutée."); }
+                const to = trail.slice(trail.indexOf(w.id) + 1).find(x => { const n = wines.find(y => y.id === x); return n && !n.photo; });
+                if (to) open(to); else home();
+                say(full(w) + " : photo ajoutée.");
+            }), "main")));
+        };
+        const pick = el("label", "file", "Prendre ou choisir une photo"), file = el("input"); file.type = "file"; file.accept = "image/*"; pick.append(file);
+        file.onchange = () => run(async () => { const f = file.files[0]; if (!f) return; const url = URL.createObjectURL(f); try { look(await shrink(url, 1400)); } finally { URL.revokeObjectURL(url); file.value = ""; } });
+const what = full(w) + " " + (w.v.cuvee && !fold(w.v.name).includes(fold(w.v.cuvee)) ? w.v.cuvee + " " : "") + (fold(w.v.name).includes(fold(w.v.owner)) ? "" : w.v.owner);
+        const google = button("Chercher sur Google", () => visit("https://www.google.com/search?udm=2&q=" + encodeURIComponent(what + " " + (w.v.appellation || w.v.color) + " vin bouteille")));
+        const vivino = button("Chercher sur Vivino", () => visit("https://www.vivino.com/search/wines?q=" + encodeURIComponent(what)));
+        // The picture copied in the browser, straight from the clipboard.
+        const paste = button("Coller l'image copiée", () => run(async () => {
+            let blob = null;
+            try { for (const item of await navigator.clipboard.read()) { const type = item.types.find(t => t.startsWith("image/")); if (type) { blob = await item.getType(type); break; } } }
+            catch (e) { throw new Error("PLOC ne laisse pas coller ici. Enregistre l'image dans tes photos, puis touche « Prendre ou choisir une photo »"); }
+            if (!blob) throw new Error("Aucune image copiée. Dans le navigateur, garde le doigt sur l'image, puis « Copier »");
+            const url = URL.createObjectURL(blob);
+            try { look(await shrink(url, 1400)); } finally { URL.revokeObjectURL(url); }
+        }));
+        const actions = rowOf(pick), web = el("details"), first = n => fold(n).replace(/\b(19|20)\d\d\b/g, "").trim();
+        const twin = wines.filter(o => o !== w && o.photo && o.v.owner && first(o.v.name) === first(w.v.name) && o.v.color === w.v.color).sort((a, b) => (b.v.cuvee === w.v.cuvee) - (a.v.cuvee === w.v.cuvee) || Math.abs(a.v.vintage - w.v.vintage) - Math.abs(b.v.vintage - w.v.vintage))[0];
+        if (twin) actions.append(button("Reprendre celle de " + full(twin) + (twin.v.cuvee ? ", " + twin.v.cuvee : ""), () => run(async () => { const src = await readPhoto(twin.id); if (!src) throw new Error("Cette photo ne se lit pas"); look(await shrink(src, 1400)); })));
+        box.replaceChildren(el("h2", "", "Pas encore de photo"), actions, web, zone); web.style.marginTop = "12px"; web.append(el("summary", "", "Chercher l'image sur internet"), rowOf(google, vivino, paste)); web.children[1].style.marginTop = "8px"; box.hidden = false;
+    }
+    const rowOf = (...nodes) => { const n = el("div", "row"); n.append(...nodes); return n; };
+    function home() { now = null; report = report.filter(Boolean); $("sheet").hidden = true; $("sheet").replaceChildren(); $("home").hidden = false; renderHome(); scrollTo(0, 0); }
+
+    $("start").onclick = () => { const first = queue().find(w => count(w) || w.empty.length); if (first) open(first.id); };
+    $("walk").onclick = () => { walk = !walk; shown = 40; renderHome(); };
+    $("bulkGo").onclick = () => run(async () => {
+        await turnLine; session = [];
+        const jobs = bulkJobs(), n = jobs.reduce((s, j) => s + Object.keys(j[1]).length, 0);
+        if (!await ask("Enregistrer " + plural(n, "info", "infos") + " dans " + plural(jobs.length, "fiche", "fiches") + " de PLOC ?\n\nTa cave est sauvegardée avant. Le stock et les casiers ne changent pas.", "Enregistrer")) return;
+        const r = await writeAll(jobs, true);
+        if (!r) return say("Rien n'a été modifié.");
+        await refresh(jobs.map(j => j[0]));
+        renderHome(); scrollTo(0, 0);
+        say(plural(r.count, "info enregistrée", "infos enregistrées") + " dans " + plural(r.sheets, "fiche", "fiches") + "." + (r.already ? " " + plural(r.already, "était déjà bonne", "étaient déjà bonnes") + "." : "") + (r.problems.length ? " Le détail de ce qui n'est pas passé est juste en dessous." : ""));
+    });
+    /** Puts sheets back as they were. Returns those that did not follow. */
+    async function restore(list) {
+        const left = [];
+        for (const l of list) try {
+            if (demo) { Object.assign(DEMO.wines.find(x => x.id === l.id), l.old); continue; }
+            const plain = v => typeof v === "string" ? v.trim() || null : v || null;
+            const same = (now, k) => k === "apogee" || k === "service" ? span(now[k]) === span(l.old[k]) : plain(now[k]) === plain(l.old[k]);
+            let w = await sdk.cellar.wine.get(l.id); putBack(w, l.old); await w.save();
+            w = await sdk.cellar.wine.get(l.id);
+            const texts = ["name", "cuvee", "grapes"].filter(k => !same(raw(w), k));
+            if (texts.length) { for (const k of texts) w[k] = l.old[k] || " "; await w.save(); w = await sdk.cellar.wine.get(l.id); }     // PLOC may not take an empty text
+            const end = raw(w);
+            if (!RAW.every(k => same(end, k))) left.push(l);
+        } catch (e) { left.push(l); }
+        return left;
+    }
+    $("undo").onclick = () => run(async () => {
+        if (!await ask("Remettre " + plural(last.length, "fiche", "fiches") + " comme avant le dernier enregistrement ?", "Remettre comme avant")) return;
+        await turnLine;
+        const ids = last.map(l => l.id), left = await restore(last);
+        session = [];
+        last = left;
+        await refresh(ids); renderHome();
+        say(left.length ? plural(left.length, "fiche n'a pas pu être remise", "fiches n'ont pas pu être remises") + " comme avant. Une sauvegarde de ta cave a été faite avant l'enregistrement." : "Tout est comme avant.");
+    });
+    $("reportHide").onclick = () => { report = []; renderHome(); };
+    $("reportCopy").onclick = () => run(async () => {
+        const text = "Compléter mes fiches " + document.querySelector('meta[name="ploc:version"]').content + "\n" + report.map(p => p.title + " | " + p.text + (p.wanted ? " | voulu : " + p.wanted : "")).join("\n");
+        if (demo) await navigator.clipboard.writeText(text); else await sdk.clipboard.copy(text);
+        say("Liste copiée, tu peux la coller dans un message.");
+    });
+    $("find").oninput = () => { shown = 40; renderList(); };
+    $("more").onclick = () => { shown += 40; renderList(); };
+    $("bigShut").onclick = () => $("big").close();
+    $("bigNear").onclick = $("bigBox").onclick = () => { const near = $("bigBox").classList.toggle("near"); $("bigNear").textContent = near ? "Réduire" : "Agrandir"; };
+
+    // Outside PLOC: a few invented wines, to see how it works.
+    const DEMO = (() => {
+        const lists = { color: [["Rouge", "#7a1f35"], ["Blanc", "#e3c766"], ["Rosé", "#e59a93"], ["Effervescent", "#d9c27a"], ["Liquoreux", "#c98f2c"]].map(([name, hex]) => ({ id: name, name, hex })), bottleFormat: ["Bouteille", "Magnum"].map(name => ({ id: name, name })) };
+        for (const k of ["owner", "region", "appellation"]) lists[k] = { owner: ["Domaine des Cigales", "Mas Imaginaire"], region: ["Provence", "Vallée du Rhône", "Vallée de la Loire"], appellation: ["Bandol", "Gigondas", "Coteaux du Layon", "Cornas"] }[k].map(name => ({ id: name, name }));
+        const make = (id, name, vintage, bottles, more) => ({ id, name, vintage, bottles, ...more });
+        const wines = [make("a", "Domaine des Cigales", 2018, 4, { demoPhoto: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="180" height="240"><rect width="180" height="240" fill="#f7f1e3"/><circle cx="90" cy="90" r="36" fill="#7a1f35"/><text x="90" y="180" text-anchor="middle" font-size="22" fill="#112e3d">Cigales</text></svg>'), colorId: "Rouge", ownerId: "Domaine des Cigales", regionId: "Provence", appellationId: "Bandol", bottleFormatId: "Bouteille", grapes: "Mourvèdre, Grenache", degree: 14, estimatePrice: 22 }),
+            make("b", "Domaine des Cigales", 2020, 6, { colorId: "Rouge", ownerId: "Domaine des Cigales", regionId: "Provence", appellationId: "Bandol", bottleFormatId: "Bouteille" }),
+            make("c", "Clos Fictif", 0, 2, { colorId: "Rouge", regionId: "Vallée du Rhône", appellationId: "Cornas", cuvee: "2019", bottleFormatId: "Magnum" }), make("d", "Mas Imaginaire", 2016, 1, { colorId: "Liquoreux", ownerId: "Mas Imaginaire", regionId: "Vallée de la Loire", appellationId: "Coteaux du Layon", bottleFormatId: "Bouteille" })];
+        const set = (d, wanted) => { for (const [f, t] of Object.entries(wanted)) { if (KINDS[f]) { if (t && !lists[KINDS[f]].some(m => m.name === t)) lists[KINDS[f]].push({ id: t, name: t }); d[KINDS[f] + "Id"] = t || null; } else if (f === "apogee" || f === "service") { const [a, b = a] = t.split("/").map(Number); d[f] = { from: a, to: b }; } else d[{ price: "estimatePrice" }[f] || f] = NUMBER[f] ? digits(t) : t; } };
+        const racks = [{ name: "Casier du haut", rows: 3, columns: 4, gridLabel: 2, rackItems: [{ row: 0, column: 1, wine: { id: "b" } }, { row: 0, column: 2, wine: { id: "b" } }, { row: 1, column: 0, wine: { id: "a" } }] }];
+        return { lists, wines, racks, set };
+    })();
+
+    async function init() {
+        $("version").textContent = "Version " + document.querySelector('meta[name="ploc:version"]').content + ".";
+        try {
+            await load();
+            const names = caveNames();
+            $("cavesPart").hidden = names.length < 2;
+            $("area").onchange = () => { area = $("area").value; shown = 40; renderHome(); };
+            if (names.length > 1) {
+                if (!demo) try { caves = knownCaves(await sdk.storage.get("completer-mes-fiches.caves", null), names); } catch (e) { /* optional */ }
+                cavePicker($("caves"), names, caves, name => wines.reduce((s, w) => s + heldIn(w, name), 0), set => {
+                    caves = set; shown = 40; renderHome();
+                    if (!demo) sdk.storage.set("completer-mes-fiches.caves", caves && [...caves]).catch(() => {});
+                });
+            }
+            renderHome();
+            if (demo) say("Démo avec des vins inventés. Ouvre cette page dans PLOC pour voir tes fiches.");
+        } catch (e) {
+            if (e.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
+            say("Une erreur est survenue : " + e.message);
+        }
+    }
+    init();
+})();
+</script>
+</body>
+</html>
