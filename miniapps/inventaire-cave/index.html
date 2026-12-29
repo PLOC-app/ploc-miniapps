@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="checklist">
 <meta name="description" content="Contrôle chaque emplacement : bonne bouteille, oui ou non. Table des écarts, bouteilles déplacées, puis correction des casiers et du stock après confirmation.">
 <meta name="author" content="projet88ai">
-<meta name="ploc:version" content="0.14.2">
+<meta name="ploc:version" content="0.15.0">
 <meta name="ploc:category" content="cellar">
 <meta name="ploc:permissions" content="write">
 <title>Inventaire de cave</title>
@@ -94,7 +94,7 @@
     #locs [aria-current] { box-shadow: inset 0 0 0 2px var(--main); }
     .locRow { display: flex; align-items: center; gap: 10px; } .locRow > button { flex: 1; min-width: 0; } .locRow.off > button { opacity: .6; }
     .locRow input { flex: none; width: 28px; height: 28px; min-height: 0; margin: 8px 6px; accent-color: var(--accent); }
-    #which { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; } #which legend { padding: 0; font-weight: 700; margin-bottom: 6px; } #which label { margin: 0; min-height: 48px; font-weight: 500; border-bottom: 1px solid var(--line); } #which label span { flex: 1; min-width: 0; overflow-wrap: anywhere; } #which small { color: var(--muted); } #whichAll { width: 100%; margin-top: 10px; }
+    #which { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; } #which legend { padding: 0; font-weight: 700; margin-bottom: 6px; } #which label { margin: 0; min-height: 48px; font-weight: 500; border-bottom: 1px solid var(--line); } #which label span { flex: 1; min-width: 0; overflow-wrap: anywhere; } #which small { color: var(--muted); } #whichFind { width: 100%; margin-top: 8px; } #whichCount { margin: 8px 0 0; }
     /* Où l'on est : la colonne et la ligne en grand, puis les voisines. */
     .here { margin-bottom: 12px; } .here .place { margin-bottom: 6px; }
     .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .tile { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; padding: 7px 12px; border-radius: 14px; background: var(--main); color: var(--on); }
@@ -169,7 +169,7 @@
     <section id="start" class="card" hidden>
         <p>À chaque emplacement, dis si la bouteille prévue est bien là. Si ce n'est pas le cas, elle passe dans la table des écarts et tu indiques celle que tu trouves.</p>
         <p class="muted">Tes casiers et ton stock ne changent dans PLOC qu'après ta validation finale.</p>
-        <fieldset id="which"><legend>Que veux-tu inventorier ?</legend><div id="whichList"></div><button type="button" id="whichAll">Tout décocher</button></fieldset>
+        <fieldset id="which"><legend>Que veux-tu inventorier ?</legend><div class="row"><button type="button" id="whichAll">Tout</button><button type="button" id="whichNone">Rien</button></div><input type="search" id="whichFind" placeholder="Chercher un casier" aria-label="Chercher un casier" autocomplete="off" autocorrect="off" spellcheck="false"><p class="muted" id="whichCount" role="status"></p><div id="whichList"></div></fieldset>
         <div class="row"><button type="button" class="main" id="go">Commencer l'inventaire</button></div>
         <div class="row" style="margin-top:8px"><button type="button" class="test">Tester sur une bouteille</button><button type="button" class="backup">Sauvegarder ma cave</button></div>
     </section>
@@ -687,7 +687,11 @@
     /** Before starting: the racks to check. All by default. */
     function renderChoice() {
         const locs = readSession().locs.filter(l => Object.keys(l.slots).length), box = $("whichList");
-        const inputs = () => [...box.querySelectorAll("input")], title = () => { $("whichAll").textContent = inputs().some(i => i.checked) ? "Tout décocher" : "Tout cocher"; };
+        const inputs = () => [...box.querySelectorAll("input")], title = () => {
+            const n = inputs().filter(i => i.checked).length;
+            $("whichAll").setAttribute("aria-pressed", String(n === inputs().length)); $("whichNone").setAttribute("aria-pressed", String(!n));
+            $("whichCount").textContent = n ? n + " sur " + inputs().length + (n > 1 ? " choisis" : " choisi") : "Coche les casiers à inventorier.";
+        };
         box.replaceChildren(...locs.map(l => {
             const line = el("label", "locRow"), pick = el("input"), n = Object.values(l.slots).filter(s => s.want).length;
             pick.type = "checkbox"; pick.value = l.id; pick.checked = true;
@@ -702,7 +706,12 @@
             return line;
         }));
         $("which").hidden = locs.length < 2;
-        $("whichAll").onclick = () => { const on = !inputs().some(i => i.checked); for (const i of inputs()) i.checked = on; title(); };
+        const all = on => { for (const i of inputs()) { i.checked = on; delete i.dataset.mine; } title(); };
+        $("whichAll").onclick = () => all(true);
+        $("whichNone").onclick = () => all(false);
+        // A long list: a few letters are enough to find a rack.
+        $("whichFind").value = ""; $("whichFind").hidden = locs.length < 9;
+        $("whichFind").oninput = () => { const q = fold($("whichFind").value); for (const line of box.children) line.hidden = !fold(line.firstChild.textContent).includes(q); };
         title();
     }
 
