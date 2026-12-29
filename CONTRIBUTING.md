@@ -35,7 +35,8 @@ Also set the `viewport` tag and `<html lang="...">`, which is **required**: the 
 the template to the language of your mini app.
 
 If your mini app is translated, `<html lang>` is its default language and must be listed in `ploc:languages`. That tag
-only feeds the gallery: the mini app itself chooses the language to display, for instance from `navigator.language`.
+only feeds the gallery: the mini app itself chooses the language to display, from the language of PLOC
+(`(await sdk.app.getInfo()).language`: `fr`, `en`, `de`, `es`, `it` or `pt`).
 
 ## Files
 
