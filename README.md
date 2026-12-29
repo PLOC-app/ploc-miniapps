@@ -1,5 +1,7 @@
 # PLOC Mini Apps
 
+🌐 **English** | [Français](README.fr.md)
+
 Community library of ready-to-use mini apps for [PLOC](https://www.ploc.co), the wine cellar app.
 A mini app is a web page that PLOC opens in its own screen and that can use the PLOC SDK to read your cellar.
 
@@ -7,12 +9,30 @@ A mini app is a web page that PLOC opens in its own screen and that can use the 
 
 ## Install a mini app
 
-- On your phone: open the gallery, choose a mini app, tap **Install in PLOC**.
-- Or in PLOC, open *Mini apps*, add one and paste its address: `https://ploc-app.github.io/ploc-miniapps/<slug>/`
-  (every gallery page shows it).
+You need to be signed in to your PLOC account.
 
-A mini app can read (and sometimes change) your cellar: PLOC asks what it may do, and the source is public: read it.
-Mini apps that change data say `ploc:permissions` = `write` in their header.
+- On your phone: open the gallery, choose a mini app, tap **Install in PLOC**.
+- Or by hand, with the address of the mini app (every gallery page shows it):
+  1. In PLOC, open the menu: swipe from the home screen or tap the burger button.
+  2. Go to **Services > Mini-apps**, then tap **Ajouter une mini-app** (*add a mini app*; this screen is in French).
+  3. Paste the address: `https://ploc-app.github.io/ploc-miniapps/<slug>/`
+
+`<slug>` is the id of the mini app, which is also the name of its folder in this repository: `tonight-pick`, for example.
+
+The mini apps are currently all in French. The gallery shows the languages of each one (`FR`, `EN`...).
+
+### Permissions
+
+A mini app has no access to your cellar until you allow it. PLOC asks separately for:
+
+- **read access**: consult the data in your cellar;
+- **write access**: change that data.
+
+Each time, you can allow it for the session, always allow it, or deny it. To withdraw the permissions, go to
+**Services > Mini-apps**, tap **Branchée** (*connected*) on the mini app and confirm: it will have to ask again.
+
+Mini apps that change data say `ploc:permissions` = `write` in their header. The source is public: read it before you
+install.
 
 ## Resources
 

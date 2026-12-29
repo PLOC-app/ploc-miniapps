@@ -7,7 +7,7 @@
 // Run `node tools/validate.mjs` first. SITE_URL overrides the public base URL.
 import { mkdirSync, writeFileSync, copyFileSync, cpSync, rmSync, lstatSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT, listSlugs, readApp } from "./lib.mjs";
+import { ROOT, listSlugs, readApp, languages, languageName } from "./lib.mjs";
 
 const SITE_URL = (process.env.SITE_URL || "https://ploc-app.github.io/ploc-miniapps").replace(/\/+$/, "");
 const REPO_URL = "https://github.com/PLOC-app/ploc-miniapps";
@@ -44,6 +44,8 @@ const page = (title, body, root = "") => `<!doctype html>
 
 const icon = (name, root = "") => `<span class="ico"><img src="${root}icons/${esc(name)}.svg" alt="" width="26" height="26"></span>`;
 
+const langBadges = langs => langs.map(l => `<span class="badge" title="${esc(languageName(l))}">${esc(l.toUpperCase())}</span>`).join("");
+
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 copyFileSync(join(ROOT, "site", "qrcode.js"), join(OUT, "qrcode.js"));
@@ -59,7 +61,7 @@ for (const slug of listSlugs()) {
     const install = INSTALL_SCHEME + encodeURIComponent(url);
     const entry = {
         slug, name: m["ploc:name"], description: m.description, author: m.author, version: m["ploc:version"],
-        category: m["ploc:category"], permissions: m["ploc:permissions"], icon: m["ploc:icon"], lang: m.lang || null,
+        category: m["ploc:category"], permissions: m["ploc:permissions"], icon: m["ploc:icon"], lang: m.lang || null, languages: languages(m),
         url, page: `${SITE_URL}/details/${slug}/`, install,
         preview: app.preview ? `${url}${app.preview}` : null,
         source: `${REPO_URL}/tree/main/miniapps/${slug}`,
@@ -72,7 +74,7 @@ for (const slug of listSlugs()) {
 <p><a href="../../">&larr; PLOC Mini Apps</a></p>
 <div class="head">${icon(entry.icon, "../../")}<h1>${esc(entry.name)}</h1></div>
 <p>${esc(entry.description)}</p>
-<p><span class="badge">${esc(entry.category)}</span><span class="badge">${esc(entry.permissions)}</span><span class="badge">v${esc(entry.version)}</span>${entry.lang ? `<span class="badge">${esc(entry.lang)}</span>` : ""}
+<p><span class="badge">${esc(entry.category)}</span><span class="badge">${esc(entry.permissions)}</span><span class="badge">v${esc(entry.version)}</span>${langBadges(entry.languages)}
 <span class="muted">by ${esc(entry.author)}</span></p>
 <p><a class="btn" href="${esc(install)}">Install in PLOC</a><a class="btn alt" href="${esc(url)}">Open in browser</a></p>
 <p class="muted">Or scan with PLOC (or your phone camera):</p>
@@ -113,7 +115,7 @@ writeFileSync(join(OUT, "index.html"), page("PLOC Mini Apps", `
 <div id="list">${catalog.map(c => `
 <a class="card" href="details/${esc(c.slug)}/" data-c="${esc(c.category)}" data-t="${esc((c.name + " " + c.description + " " + c.author).toLowerCase())}">
 ${icon(c.icon)}<span class="txt"><strong>${esc(c.name)}</strong><span class="muted">${esc(c.description)}</span><br>
-<span class="badge">${esc(c.category)}</span><span class="badge">${esc(c.permissions)}</span></span></a>`).join("")}</div>
+<span class="badge">${esc(c.category)}</span><span class="badge">${esc(c.permissions)}</span>${langBadges(c.languages)}</span></a>`).join("")}</div>
 <script>
 (function () {
   var q = document.getElementById("q"), cat = "";
