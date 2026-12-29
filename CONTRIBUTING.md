@@ -29,8 +29,13 @@ Once merged, your mini app is published on the gallery with a page, a QR code an
 | `ploc:version` | yes | `X.Y.Z`, increase it when you change the mini app |
 | `ploc:category` | yes | One of `dashboard`, `cellar`, `tasting`, `discovery`, `organization`, `tools`, `fun`, `misc` |
 | `ploc:permissions` | yes | `read` (does not change anything) or `write` (saves, deletes, consumes, restores...) |
+| `ploc:languages` | no | Only for a translated mini app: every language it supports, separated by commas (`fr, en, de`) |
 
-Also set `<html lang="...">` (the gallery shows it) and the `viewport` tag.
+Also set the `viewport` tag and `<html lang="...">`, which is **required**: the gallery shows it. Change the value of
+the template to the language of your mini app.
+
+If your mini app is translated, `<html lang>` is its default language and must be listed in `ploc:languages`. That tag
+only feeds the gallery: the mini app itself chooses the language to display, for instance from `navigator.language`.
 
 ## Files
 

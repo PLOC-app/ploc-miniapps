@@ -44,6 +44,17 @@ export function parseMeta(html) {
     return meta;
 }
 
+const languageNames = new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
+
+/** English name of a language code ("fr" -> "French"), or null when the code is not valid. */
+export function languageName(code) {
+    try { return languageNames.of(code) || null; } catch { return null; }
+}
+
+/** Language codes of a mini app: `ploc:languages` ("fr, en") when present, otherwise `<html lang>`. */
+export const languages = meta =>
+    [...new Set((meta["ploc:languages"] || meta.lang || "").split(",").map(l => l.trim()).filter(Boolean))];
+
 /** Lists `miniapps/<slug>/` folders (sorted). */
 export function listSlugs() {
     if (!existsSync(APPS_DIR)) return [];
