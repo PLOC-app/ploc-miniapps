@@ -35,7 +35,7 @@ Also set `<html lang="...">` (the gallery shows it) and the `viewport` tag.
 ## Files
 
 - `index.html` is required. For something larger, add `app.js`, `style.css`, images... in the same folder, with
-  relative paths. 1 MB maximum for the whole folder.
+  relative paths. 2 MB maximum for the whole folder.
 - Optional `preview.png` (or `.jpg`, `.webp`, 300 KB max): a screenshot, shown on the gallery page.
 - Not allowed: symlinks, hidden files, and executables or archives (`.exe`, `.zip`, `.sh`, `.php`...).
 - No build step: what is in the folder is what is published. Commit the built files if you use a toolchain, and keep
