@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="food-pairing">
 <meta name="description" content="Dis ce que tu cuisines : la mini-app choisit dans ta cave le vin de chaque plat, à son apogée, dans ton budget, en soignant l'enchaînement du menu.">
 <meta name="author" content="projet88ai">
-<meta name="ploc:version" content="0.8.0">
+<meta name="ploc:version" content="0.13.1">
 <meta name="ploc:category" content="tasting">
 <meta name="ploc:permissions" content="read">
 <title>Accords de ma cave</title>
@@ -18,14 +18,14 @@
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html { background: var(--bg); }
-    body { font-family: -apple-system, system-ui, Arial, sans-serif; margin: 0 auto; max-width: 640px; padding: 0 16px calc(32px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--text); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, system-ui, Arial, sans-serif; margin: 0 auto; max-width: 640px; padding: 0 16px calc(32px + var(--inset, env(safe-area-inset-bottom))); background: var(--bg); color: var(--text); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
     h1 { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
     h2 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; margin: 28px 0 10px; }
     p { margin: 0 0 12px; }
     .muted { color: var(--muted); font-size: .92rem; }
     .card { background: var(--card); border-radius: 20px; padding: 16px; margin-bottom: 10px; }
 
-    .hero { position: relative; height: 124px; margin: 0 -16px 14px; overflow: hidden; background: var(--card); touch-action: pan-y; }
+    .hero { position: relative; height: 124px; margin: 0 -16px 8px; overflow: hidden; background: var(--card); touch-action: pan-y; }
     .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
     .hero .layer { position: absolute; inset: 0; padding: 20px 16px 14px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
     .hero .layer p { margin: 0; font-size: .95rem; }
@@ -49,29 +49,54 @@
     .row > * { flex: 1 1 auto; }
     fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
     legend { padding: 0; margin-bottom: 10px; font-weight: 700; }
-    .course { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
-    .course .top { display: grid; grid-template-columns: 104px minmax(0, 1fr) 36px; gap: 6px; align-items: center; }
-    .course .top select { padding: 8px 4px 8px 10px; font-weight: 600; color: var(--accent); }
-    .course .top button { padding: 0; background: transparent; font-size: 1.4rem; color: var(--muted); }
-    .read { flex: 1; font-weight: 400; color: var(--muted); padding-right: 8px; }
-    .read.no { color: var(--warn); }
-    .course details { margin: 0; }
-    .course summary { min-height: 40px; font-size: .92rem; }
     label { display: block; }
-    .set { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
-    .set:first-child { padding-top: 0; } .set:last-child { border-bottom: 0; padding-bottom: 0; }
-    .set > span, .set > label { font-size: .92rem; color: var(--muted); }
-    .seg { display: flex; gap: 4px; background: var(--field); border-radius: 12px; }
-    .seg button { flex: 1 1 0; padding: 8px 4px; }
-    .strip { display: flex; gap: 6px; overflow-x: auto; margin-right: -16px; padding: 3px 16px 3px 3px; scrollbar-width: none; }
-    .strip::-webkit-scrollbar { display: none; }
-    .strip button { flex: none; }
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .three { display: grid; grid-template-columns: 70px 1fr; gap: 6px; }
+    /* Le menu, comme une carte de restaurant : une ligne par moment du repas, sans cadre. */
+    .views { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 -16px 4px; padding: 8px 16px; background: var(--bg); }
+    .views button { background: transparent; border-radius: 22px; font-weight: 600; color: var(--muted); } .views button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; }
+    .chosen { list-style: none; margin: 0 0 12px; padding: 0; } .chosen li { padding: 4px 0; } .chosen .one { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; gap: 4px; align-items: center; }
+    .chosen b { font-family: var(--serif); font-size: 1.12rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; } .chosen b small { display: block; font: 400 .88rem/1.35 -apple-system, system-ui, Arial, sans-serif; color: var(--muted); } .chosen b small.no { color: var(--warn); }
+    .chosen button { background: transparent; color: var(--accent); font-size: .92rem; font-weight: 600; padding: 8px; } .chosen .one button:last-child { font-size: 1.4rem; font-weight: 400; color: var(--muted); }
+    .chosen .detail { padding: 6px 0 4px; } .detail button { background: var(--card); color: var(--text); font-weight: 500; }
+    .detail button[aria-pressed="true"] { background: var(--main); color: var(--on); }
+    .shut { width: 100%; margin-top: 16px; background: var(--card); color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--edge); } #formNote { margin: 0 0 12px; font-weight: 600; color: var(--warn); }
+    .menu { list-style: none; margin: 0 0 22px; padding: 0; }
+    .menu > li { border-bottom: 1px solid var(--line); }
+    .menu .head { width: 100%; min-height: 58px; display: grid; grid-template-columns: 84px minmax(0, 1fr) 20px; gap: 10px; align-items: baseline; padding: 14px 0; background: transparent; border-radius: 8px; text-align: left; font-weight: 400; }
+    .menu .head > span:first-child { font-size: .95rem; color: var(--muted); }
+    .menu .dish { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+    .menu .dish > span { display: block; } .menu .dish > span + span { margin-top: 6px; }
+    .menu .dish.none { font: inherit; color: var(--accent); }
+    .menu .dish small { display: block; font: 400 .88rem/1.35 -apple-system, system-ui, Arial, sans-serif; color: var(--muted); margin-top: 3px; }
+    .menu .dish small.no { color: var(--warn); }
+    .menu .sign { justify-self: end; font-size: 1.35rem; line-height: 1; color: var(--accent); }
+    .menu .open .head { padding-bottom: 8px; }
+    .fill { padding: 0 0 16px; }
+    .typed { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; } .typed input { background: var(--card); min-height: 50px; } .typed button { background: var(--go); color: var(--onGo); font-weight: 700; padding: 8px 16px; }
+    .groups { display: flex; gap: 18px; overflow-x: auto; margin: 8px -16px 0 0; padding: 3px 16px 0 3px; scrollbar-width: none; } .groups::-webkit-scrollbar { display: none; }
+    .groups button { flex: none; background: transparent; border-radius: 0; padding: 8px 0 6px; font-size: .95rem; color: var(--muted); border-bottom: 3px solid transparent; }
+    .groups button[aria-pressed="true"] { background: transparent; color: var(--text); font-weight: 700; border-bottom-color: var(--main); }
+    .dishes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .dishes button { background: var(--card); border-radius: 22px; padding: 8px 14px; font-size: .95rem; }
+    .dishes button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; }
+    #results > h2:first-child, #evening > h2:first-child { margin-top: 12px; }
+    .ticks button { display: flex; align-items: center; gap: 14px; font-weight: 600; } .ticks button::before { content: ""; flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--edge); }
+    .ticks button[aria-pressed="true"]::before { content: "✓"; display: grid; place-items: center; border-color: var(--on); background: var(--on); color: var(--main); font-weight: 800; }
+    .facts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stand { padding: 12px 12px 14px; border-top: 1px solid var(--line); } .stand p { margin: 0 4px; font-size: .95rem; } .stand p + div { margin-top: 10px; } .stand div { display: flex; flex-wrap: wrap; gap: 6px; } .stand button { padding: 8px 14px; border-radius: 22px; font-size: .92rem; }
+    .wineCard .colors { border-top: 1px solid var(--line); padding-top: 12px; }
+    /* Les réglages, en une phrase : chaque mot souligné se touche. */
+    .say { margin: 0 0 6px; font-size: 1.2rem; line-height: 2; text-wrap: pretty; } .say.second { font-size: .98rem; line-height: 2.4; color: var(--muted); margin-bottom: 22px; }
+    .say button:disabled { opacity: 1; border: 0; color: inherit; font-weight: inherit; } .say .w { white-space: nowrap; } .say button { display: inline-block; max-width: calc(100% - .4em); white-space: normal; vertical-align: baseline; min-height: 0; padding: 7px 0 1px; border-radius: 0; background: transparent; color: var(--accent); font-weight: 700; text-align: left; border-bottom: 2px solid var(--main); line-height: 1.3; }
+    .say.second button { font-weight: 600; border-bottom-width: 1.5px; padding: 9px 0 1px; }
+    #sheet { width: 100%; max-width: 640px; max-height: 82dvh; margin: auto auto 0; border: 0; border-radius: 24px 24px 0 0; padding: 20px 16px calc(16px + var(--inset, env(safe-area-inset-bottom))); background: var(--bg); color: var(--text); overflow: auto; } #sheet::backdrop { background: rgb(6 20 28 / .55); }
+    #sheet h2 { margin: 0 0 14px; font-size: 1.3rem; } #sheet input:not([type=checkbox]) { background: var(--card); min-width: 0; -webkit-appearance: none; appearance: none; } #sheetOk { width: 100%; min-height: 52px; margin-top: 14px; border-radius: 26px; }
+    .list { display: grid; gap: 6px; } .list button { min-height: 54px; background: var(--card); text-align: left; padding: 10px 16px; border-radius: 14px; } .list button small { display: block; font-size: .88rem; font-weight: 400; color: var(--muted); } .list button[aria-pressed="true"] { background: var(--main); } .list button[aria-pressed="true"] small { color: var(--on); }
+    .count { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: center; } .count button { min-height: 60px; font-size: 1.6rem; background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--edge); } #sheet .count input { min-height: 60px; text-align: center; font-size: 1.9rem; font-weight: 800; }
+    form:has(.open) > .main { position: static; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
     .check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: .92rem; }
     .check input { width: 22px; min-height: 22px; height: 22px; flex: none; accent-color: var(--accent); }
-    form > .main { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; width: 100%; min-height: 54px; border-radius: 27px; font-size: 1.1rem; box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
-    #addCourse { width: 100%; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+    form > .main { position: sticky; bottom: calc(12px + var(--inset, env(safe-area-inset-bottom))); z-index: 2; width: 100%; min-height: 54px; border-radius: 27px; font-size: 1.1rem; box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
 
     /* L'essentiel de la soirée, puis un vin par bloc : à gauche sa robe, à droite ce qu'il faut savoir. */
     .sum { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-items: center; }
@@ -115,6 +140,7 @@
     .own { background: var(--main); color: var(--on); border-radius: 12px; padding: 0 9px; }
     .choice > div:nth-child(2) { font-family: var(--serif); font-size: 1.05rem; font-weight: 600; line-height: 1.2; }
     .choice small { display: block; color: var(--muted); font: 400 .88rem/1.35 -apple-system, system-ui, Arial, sans-serif; margin-top: 2px; }
+    .choice small.own2 { color: var(--accent); font-weight: 600; }
     .choice .pair { grid-column: 2; display: flex; gap: 6px; }
     .pair button { flex: 1 1 0; background: var(--card); font-size: .92rem; }
     .thumb.small { width: 44px; height: 60px; background: var(--card); border-radius: 8px; }
@@ -140,6 +166,22 @@
     .flood canvas { width: 100%; height: 100%; }
     .caves > * + * { margin-top: 8px; } .caves .pair2 { display: flex; gap: 8px; } .caves .pair2 button { flex: 1; } .caves .pair2 button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; } .caves input[type=search] { width: 100%; }
     .caves .names { max-height: 300px; overflow: auto; } .caves .names label { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 0; font-size: 1rem; font-weight: 400; color: var(--text); } .caves .names input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); } .caves .names span:last-child { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+/*UI*/
+    /* Une couleur par rôle : bleu nuit pour agir, vert pour oui, ambre pour non, contour pour le reste, bleu clair pour ce qui est choisi. */
+    :root { --go: #0b4461; --onGo: #fff; --yes: #1c6b4f; --onYes: #fff; --no: #f2b04a; --onNo: #2b1a00; --edge: #8fb3c4; }
+    @media (prefers-color-scheme: dark) { :root { --go: #e6f6fc; --onGo: #0b2a38; --yes: #7fd0aa; --onYes: #06281b; --no: #f0b255; --onNo: #2b1a00; --edge: #56788a; } }
+    button.main, .file { background: var(--go); color: var(--onGo); font-weight: 700; }
+    button.yes { background: var(--yes); color: var(--onYes); font-weight: 700; } button.no { background: var(--no); color: var(--onNo); font-weight: 700; }
+    .row > button:not(.main, .yes, .no, [aria-pressed]), button.back { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+    button.back { font-weight: 700; color: var(--accent); }
+    button.danger, .row > button.danger { color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); background: transparent; }
+    #jump { position: fixed; left: 0; right: 0; bottom: var(--dock, 0px); z-index: 4; padding: 6px 12px calc(6px + var(--safe, var(--inset, env(safe-area-inset-bottom)))); background: var(--bg); border-top: 1px solid var(--line); }
+    #jump > div { max-width: 608px; margin: 0 auto; display: grid; grid-template-columns: 1fr 52px 64px 52px 1fr; gap: 6px; align-items: center; }
+    #jump button { min-height: 44px; padding: 0 6px; font-size: .92rem; font-weight: 700; background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--edge); }
+    #jump button:disabled { opacity: .35; } #jump span { text-align: center; font-size: .88rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+    body.jumping { padding-bottom: calc(80px + var(--dock, 0px) + var(--inset, env(safe-area-inset-bottom))); }
+    body.jumping form > .main { bottom: calc(70px + var(--inset, env(safe-area-inset-bottom))); }
+    /*/UI*/
 </style>
 </head>
 <body>
@@ -148,25 +190,85 @@
         <div class="layer over" id="over" aria-hidden="true"><h1 role="presentation">Qu'est-ce qu'on mange ?</h1><p id="summaryOver"></p></div>
     </header>
 
+    <nav class="views" id="views" aria-label="Étapes" hidden><button type="button" data-view="menu">Menu</button><button type="button" data-view="wines">Vins</button><button type="button" data-view="evening">Soirée</button></nav>
     <form id="form" hidden>
-        <div class="card"><div id="courses"></div><button type="button" id="addCourse">Ajouter un plat</button></div>
-        <div class="card">
-            <div class="set" id="modeSet" hidden><span>Vins</span><div class="seg"><button type="button" data-mode="each" aria-pressed="true">Un par plat</button><button type="button" data-mode="one" aria-pressed="false">Un pour tout</button></div></div>
-            <div class="set"><span>Prix</span><div class="strip" id="budgets"></div></div>
-            <div class="set" id="exact" hidden><span>Montant</span><div class="two"><input type="number" id="min" min="0" inputmode="numeric" placeholder="De (€)" aria-label="Prix minimum en euros"><input type="number" id="max" min="0" inputmode="numeric" placeholder="À (€)" aria-label="Prix maximum en euros"></div></div>
-            <label class="check" id="unpricedRow" hidden><input type="checkbox" id="unpriced"><span id="unpricedText"></span></label>
-            <div class="set"><label for="guests">Convives</label><div class="three"><input type="number" id="guests" min="1" max="50" value="4" inputmode="numeric"><input type="time" id="time" value="20:00" aria-label="Heure du repas"></div></div>
-            <div class="set"><label for="from">Bouteilles</label><select id="from"><option value="12">En cave fraîche, 12 °C</option><option value="16">En cave tempérée, 16 °C</option><option value="20">Dans une pièce, 20 °C</option></select></div>
-            <div class="set" id="cavesRow" hidden><span>Caves</span><details id="cavesBox"><summary id="cavesNow"></summary><div id="caves" style="margin-top:8px"></div></details></div>
-            <div class="set" id="placeRow" hidden><label for="place">Appellation</label><select id="place"></select></div>
-            <div class="set"><label for="past">Vins après apogée</label><select id="past"><option value="allow">Les proposer</option><option value="prefer">Les privilégier</option><option value="avoid">Les éviter</option></select></div>
-        </div>
+        <ol class="menu" id="courses"></ol>
+        <p class="say">Pour <button type="button" data-open="guests"></button> à <span class="w"><button type="button" data-open="time"></button>,</span> <span id="modeSay"><span class="w"><button type="button" data-open="mode"></button>,</span> </span><span class="w"><button type="button" data-open="price"></button>.</span></p>
+        <p class="say second">Je choisis dans <span class="w"><button type="button" data-open="caves"></button>,</span> <span id="placeSay"><span class="w"><button type="button" data-open="place"></button>,</span> </span><span class="w"><button type="button" data-open="past"></button>.</span> Les bouteilles sont <span class="w"><button type="button" data-open="from"></button>.</span></p>
+        <p id="formNote" role="alert" hidden></p>
         <button type="submit" class="main">Trouver les vins</button>
     </form>
 
-    <section id="results" aria-live="polite"></section>
+    <dialog id="sheet" aria-labelledby="sheetTitle">
+        <h2 id="sheetTitle"></h2>
+        <div data-part="guests"><div class="count"><button type="button" id="fewer" aria-label="Un convive de moins">−</button><input type="number" id="guests" min="1" max="50" value="4" inputmode="numeric" aria-label="Nombre de convives"><button type="button" id="moreGuests" aria-label="Un convive de plus">+</button></div></div>
+        <div data-part="time"><input type="time" id="time" value="20:00" aria-label="Heure du repas"></div>
+        <div data-part="price"><div class="list" id="budgets"></div><div class="two"><input type="number" id="min" min="0" inputmode="numeric" placeholder="De (€)" aria-label="Prix minimum en euros"><input type="number" id="max" min="0" inputmode="numeric" placeholder="À (€)" aria-label="Prix maximum en euros"></div>
+            <label class="check" id="unpricedRow" hidden><input type="checkbox" id="unpriced"><span id="unpricedText"></span></label></div>
+        <div data-part="caves"><div id="caves"></div></div>
+        <div data-part="place"><div id="place"></div></div>
+        <div data-part="from"><p class="muted">Tu peux en cocher plusieurs. Pour chaque vin proposé, tu diras ensuite d'un appui où se trouve la bouteille.</p><div class="list ticks" id="spots"></div></div>
+        <div data-part="options"><div class="list" id="options"></div></div>
+        <select id="mode" hidden><option value="stage">Un vin par service</option><option value="each">Un vin par plat</option><option value="one">Un seul vin pour tout</option></select>
+        <select id="past" hidden><option value="allow">Les proposer</option><option value="prefer">Les privilégier</option><option value="avoid">Les éviter</option></select>
+        <button type="button" class="main" id="sheetOk">Valider</button>
+    </dialog>
+
+    <section id="results" hidden></section>
+    <section id="evening" hidden></section>
     <p class="muted" id="version" style="margin-top:24px"></p>
 
+<!--JUMP-->
+<nav id="jump" aria-label="Se déplacer dans la page" hidden><div><button type="button" data-to="top">Début</button><button type="button" data-to="-1" aria-label="Écran précédent">▲</button><span></span><button type="button" data-to="1" aria-label="Écran suivant">▼</button><button type="button" data-to="end">Fin</button></div></nav>
+<script>
+/* Long pages: one tap to the start or the end, or one screen at a time. */
+(() => {
+    const bar = document.getElementById("jump"), page = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const buttons = [...bar.querySelectorAll("button")];
+    const seen = node => node && node.getClientRects().length > 0;
+    let asked = 0, inset = 0, width = 0;
+    /* Only real changes are written: rewriting the same thing would call this function again, on every frame. */
+    const css = (name, value) => { if (page.style.getPropertyValue(name) !== value) page.style.setProperty(name, value); };
+    const off = (button, value) => { if (button.disabled !== value) button.disabled = value; };
+    /** The margin of the phone's bottom edge, kept steady: it may change while the page bounces, which would shake the text. */
+    const probe = document.createElement("i");
+    probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:env(safe-area-inset-bottom)";
+    document.body.append(probe);
+    function show() {
+        asked = 0;
+        if (width !== innerWidth) { width = innerWidth; inset = 0; }
+        inset = Math.max(inset, probe.offsetHeight);
+        css("--inset", inset + "px");
+        const dock = document.querySelector(".dock"), height = seen(dock) ? dock.offsetHeight : 0, view = innerHeight;
+        const own = document.querySelector(".bar .main"), long = page.scrollHeight > view * 2.2 && !seen(own);
+        css("--dock", height + "px");
+        css("--safe", height ? "0px" : inset + "px");
+        if (bar.hidden === long) bar.hidden = !long;
+        const roomy = long || height > 0;
+        if (document.body.classList.contains("jumping") !== roomy) document.body.classList.toggle("jumping", roomy);
+        if (!long) return;
+        const step = view - height - 140, last = page.scrollHeight - view, pages = Math.ceil(last / step) + 1;
+        const at = scrollY >= last - 4 ? pages : Math.min(pages, Math.round(scrollY / step) + 1);
+        const count = bar.querySelector("span"), text = at + " / " + pages;
+        if (count.textContent !== text) count.textContent = text;
+        for (const b of buttons.slice(0, 2)) off(b, scrollY < 4);
+        for (const b of buttons.slice(2)) off(b, scrollY >= last - 4);
+    }
+    const plan = () => { asked ||= requestAnimationFrame(show); };
+    for (const b of buttons) b.addEventListener("click", () => {
+        const to = b.dataset.to, dock = parseFloat(page.style.getPropertyValue("--dock")) || 0;
+        if (to === "top") scrollTo(0, 0);
+        else if (to === "end") scrollTo(0, page.scrollHeight);
+        else scrollBy({ top: Number(to) * (innerHeight - dock - 140), behavior: calm.matches ? "auto" : "smooth" });
+    });
+    addEventListener("scroll", plan, { passive: true });
+    addEventListener("resize", plan);
+    new ResizeObserver(plan).observe(document.body);
+    new MutationObserver(list => { if (list.some(m => !bar.contains(m.target))) plan(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+    plan();
+})();
+</script>
+<!--/JUMP-->
 <script>
 (() => {
     // Table de garde par appellation : projet ploc-miniapps, mini-app « À boire en priorité » (licence MIT, © 2026 PLOC).
@@ -832,48 +934,87 @@
 
     // ---- Les plats ----  s : note de chaque style (0 à 100) ; un style absent convient mal.
     const DISHES = {
-        apero: ["Apéritif", { ef: 96, bv: 88, ro: 78, ba: 66, rl: 45, mu: 45 }, "fraîcheur et légèreté pour ouvrir l'appétit", ["aperitif", "apero", "tapas", "gougere", "toast", "verrine", "feuillete"]],
-        coquillage: ["Coquillages et crustacés", { bv: 100, ef: 88, ro: 50, bg: 62, ba: 50 }, "un blanc vif répond à l'iode", ["huitre", "coquillage", "fruits de mer", "moule", "crevette", "gambas", "bulot", "crabe", "tourteau", "palourde", "langoustine", "calamar", "poulpe", "bouillabaisse"]],
-        poisson: ["Poisson simple", { bv: 96, bg: 80, ef: 72, ro: 60, ba: 55, rl: 30 }, "la fraîcheur du blanc respecte le poisson", ["poisson", "cabillaud", "colin", "lieu", "dorade", "daurade", "bar", "loup", "sole", "truite", "sardine", "rouget", "merlu", "fish", "ceviche", "brandade"]],
-        noble: ["Homard, Saint-Jacques, poisson en sauce", { bg: 100, ef: 82, bv: 72, ba: 55, ox: 68 }, "il faut un blanc avec de la matière", ["homard", "langouste", "saint jacques", "st jacques", "turbot", "lotte", "quenelle", "beurre blanc", "vol au vent"]],
-        fume: ["Poisson fumé ou mariné", { ef: 92, bv: 90, ba: 72, bg: 60, ro: 50 }, "vivacité face au gras et au fumé", ["saumon fume", "truite fumee", "gravlax", "hareng", "blinis", "caviar", "poisson fume"]],
-        gras: ["Saumon ou thon", { bg: 88, ro: 78, rl: 76, bv: 74, ef: 66, ba: 58 }, "poisson à chair riche : blanc ample, ou rouge léger", ["saumon", "thon", "espadon", "maquereau"]],
-        sushi: ["Sushi, cru", { bv: 90, ef: 88, ba: 74, ro: 62 }, "un vin sec et précis pour le cru", ["sushi", "sashimi", "maki", "poke", "tartare de saumon", "tartare de thon"]],
+        apero: ["Apéritif", { ef: 96, bv: 88, ro: 78, ba: 66, rl: 45, mu: 45 }, "fraîcheur et légèreté pour ouvrir l'appétit", ["aperitif", "apero", "tapas", "gougere", "toast", "verrine", "feuillete",
+            "olive", "tapenade", "anchoiade", "chips", "cacahuete", "pistache", "cake sale", "bruschetta", "gressin", "pain surprise", "canape", "tzatziki", "guacamole", "caviar d aubergine", "anchois"]],
+        coquillage: ["Coquillages et crustacés", { bv: 100, ef: 88, ro: 50, bg: 62, ba: 50 }, "un blanc vif répond à l'iode", ["huitre", "coquillage", "fruits de mer", "moule", "crevette", "gambas", "bulot", "crabe", "tourteau", "palourde", "langoustine", "calamar", "poulpe", "bouillabaisse",
+            "coque", "bigorneau", "couteau", "praire", "ecrevisse", "araignee de mer", "seiche", "encornet", "supion", "vongole", "crustace"]],
+        poisson: ["Poisson simple", { bv: 96, bg: 80, ef: 72, ro: 60, ba: 55, rl: 30 }, "la fraîcheur du blanc respecte le poisson", ["poisson", "cabillaud", "colin", "lieu", "dorade", "daurade", "bar", "loup", "sole", "truite", "sardine", "rouget", "merlu", "fish", "ceviche", "brandade",
+            "morue", "eglefin", "raie", "limande", "perche", "sandre", "brochet", "omble", "fletan", "aioli", "poisson pane", "fera", "merlan", "carrelet", "eperlan", "friture"]],
+        noble: ["Homard, Saint-Jacques, poisson en sauce", { bg: 100, ef: 82, bv: 72, ba: 55, ox: 68 }, "il faut un blanc avec de la matière", ["homard", "langouste", "saint jacques", "st jacques", "turbot", "lotte", "quenelle", "beurre blanc", "vol au vent",
+            "saint pierre", "bisque", "cotriade", "waterzooi", "marmite du pecheur", "quenelle de brochet", "blanquette de poisson", "coquille saint jacques", "noix de saint jacques"]],
+        fume: ["Poisson fumé ou mariné", { ef: 92, bv: 90, ba: 72, bg: 60, ro: 50 }, "vivacité face au gras et au fumé", ["saumon fume", "truite fumee", "gravlax", "hareng", "blinis", "caviar", "poisson fume",
+            "haddock", "anguille fumee", "rollmops", "maquereau fume"]],
+        gras: ["Saumon ou thon", { bg: 88, ro: 78, rl: 76, bv: 74, ef: 66, ba: 58 }, "poisson à chair riche : blanc ample, ou rouge léger", ["saumon", "thon", "espadon", "maquereau",
+            "tataki de thon", "pave de saumon"]],
+        sushi: ["Sushi, cru", { bv: 90, ef: 88, ba: 74, ro: 62 }, "un vin sec et précis pour le cru", ["sushi", "sashimi", "maki", "poke", "tartare de saumon", "tartare de thon",
+            "chirashi", "crudo"]],
         foiegras: ["Foie gras", { bl: 100, ba: 74, ef: 64, mu: 62, bg: 55, ox: 58 }, "l'accord classique joue le moelleux contre le salé", ["foie gras"]],
-        volaille: ["Volaille rôtie", { rl: 88, rr: 84, bg: 86, ro: 56, bv: 55, ox: 62, rp: 48, ef: 55 }, "viande blanche : rouge souple ou blanc ample", ["poulet", "volaille", "dinde", "pintade", "coquelet", "caille", "poule", "lapin"]],
-        fete: ["Chapon, volaille de fête", { bg: 95, rr: 90, rl: 76, ox: 80, ef: 62, rp: 55 }, "chair fine et riche : grand blanc ou rouge velouté", ["chapon", "poularde", "ris de veau", "dinde aux marrons"]],
-        canard: ["Canard", { rp: 92, rr: 90, rl: 62, ba: 40 }, "chair goûteuse : du fruit et de la structure", ["canard", "magret", "confit", "oie", "pigeon", "cassoulet", "parmentier de canard"]],
-        boeuf: ["Bœuf grillé ou rôti", { rp: 97, rr: 87, rl: 52 }, "les tanins s'assouplissent au contact de la viande rouge", ["boeuf", "entrecote", "cote de boeuf", "steak", "rosbif", "roti de boeuf", "filet de boeuf", "bavette", "onglet", "tournedos", "viande rouge", "fondue bourguignonne", "wellington", "pierrade"]],
-        tartare: ["Tartare, carpaccio", { rl: 92, rr: 74, ro: 66, bv: 50, rp: 45 }, "viande crue et relevée : rouge frais, peu tannique", ["tartare", "carpaccio", "steak tartare", "tartare de boeuf"]],
-        mijote: ["Plat mijoté", { rr: 94, rp: 88, rl: 72, ox: 35 }, "sauce longue : rouge rond et expressif", ["bourguignon", "boeuf bourguignon", "daube", "pot au feu", "carbonade", "joue", "ragout", "civet de lapin", "coq au vin", "blanquette de boeuf", "goulash", "osso bucco", "osso buco", "queue de boeuf", "paleron", "hachis parmentier", "hachis"]],
-        agneau: ["Agneau", { rp: 96, rr: 90, rl: 55, ro: 45 }, "saveur marquée : rouge structuré, volontiers du Sud ou de Bordeaux", ["agneau", "gigot", "souris d agneau", "mouton", "navarin", "cotelette", "mechoui"]],
-        porc: ["Porc", { rl: 88, rr: 82, bg: 72, ro: 68, ba: 64, bv: 60, rp: 45 }, "viande douce : rouge léger ou blanc avec du fond", ["porc", "roti de porc", "filet mignon", "echine", "travers", "ribs", "jambon a l os", "saucisse", "andouillette", "boudin", "palette"]],
+        volaille: ["Volaille rôtie", { rl: 88, rr: 84, bg: 86, ro: 56, bv: 55, ox: 62, rp: 48, ef: 55 }, "viande blanche : rouge souple ou blanc ample", ["poulet", "volaille", "dinde", "pintade", "coquelet", "caille", "poule", "lapin",
+            "supreme de volaille", "cordon bleu", "nugget", "chicken", "emince de poulet", "dindonneau"]],
+        fete: ["Chapon, volaille de fête", { bg: 95, rr: 90, rl: 76, ox: 80, ef: 62, rp: 55 }, "chair fine et riche : grand blanc ou rouge velouté", ["chapon", "poularde", "ris de veau", "dinde aux marrons",
+            "oie rotie", "pintade farcie", "cuisse de grenouille"]],
+        canard: ["Canard", { rp: 92, rr: 90, rl: 62, ba: 40 }, "chair goûteuse : du fruit et de la structure", ["canard", "magret", "confit", "oie", "pigeon", "cassoulet", "parmentier de canard",
+            "aiguillette", "garbure"]],
+        boeuf: ["Bœuf grillé ou rôti", { rp: 97, rr: 87, rl: 52 }, "les tanins s'assouplissent au contact de la viande rouge", ["boeuf", "entrecote", "cote de boeuf", "steak", "rosbif", "roti de boeuf", "filet de boeuf", "bavette", "onglet", "tournedos", "viande rouge", "fondue bourguignonne", "wellington", "pierrade",
+            "faux filet", "rumsteck", "chateaubriand", "hampe", "tagliata", "tomahawk", "picanha", "cote a l os", "roast beef", "pave de boeuf", "araignee de boeuf", "os a moelle"]],
+        tartare: ["Tartare, carpaccio", { rl: 92, rr: 74, ro: 66, bv: 50, rp: 45 }, "viande crue et relevée : rouge frais, peu tannique", ["tartare", "carpaccio", "steak tartare", "tartare de boeuf",
+            "tataki", "vitello tonnato", "carpaccio de boeuf"]],
+        mijote: ["Plat mijoté", { rr: 94, rp: 88, rl: 72, ox: 35 }, "sauce longue : rouge rond et expressif", ["bourguignon", "boeuf bourguignon", "daube", "pot au feu", "carbonade", "joue", "ragout", "civet de lapin", "coq au vin", "blanquette de boeuf", "goulash", "osso bucco", "osso buco", "queue de boeuf", "paleron", "hachis parmentier", "hachis",
+            "boeuf carotte", "stroganoff", "boeuf stroganoff", "tripe", "potee", "petit sale", "joue de boeuf", "joue de porc", "chou farci", "tomate farcie", "legume farci", "boulette de viande", "boulette de boeuf", "oeuf en meurette", "oeuf meurette", "oeufs en meurette", "chili sin carne"]],
+        agneau: ["Agneau", { rp: 96, rr: 90, rl: 55, ro: 45 }, "saveur marquée : rouge structuré, volontiers du Sud ou de Bordeaux", ["agneau", "gigot", "souris d agneau", "mouton", "navarin", "cotelette", "mechoui",
+            "epaule d agneau", "carre d agneau", "selle d agneau"]],
+        porc: ["Porc", { rl: 88, rr: 82, bg: 72, ro: 68, ba: 64, bv: 60, rp: 45 }, "viande douce : rouge léger ou blanc avec du fond", ["porc", "roti de porc", "filet mignon", "echine", "travers", "ribs", "jambon a l os", "saucisse", "andouillette", "boudin", "palette",
+            "cochon", "cochon de lait", "jarret", "chipolata", "boudin noir", "boudin blanc", "diot", "pulled pork", "knack", "hot dog"]],
         choucroute: ["Choucroute", { bv: 95, ba: 88, ef: 62, bg: 55, rl: 45 }, "blanc sec d'Alsace en tête", ["choucroute", "baeckeoffe", "flammekueche", "tarte flambee"]],
-        veau: ["Veau", { bg: 86, rl: 84, rr: 84, ox: 66, ro: 50, rp: 45 }, "viande délicate : éviter les tanins trop durs", ["veau", "escalope", "blanquette", "blanquette de veau", "paupiette", "saltimbocca", "roti de veau"]],
+        veau: ["Veau", { bg: 86, rl: 84, rr: 84, ox: 66, ro: 50, rp: 45 }, "viande délicate : éviter les tanins trop durs", ["veau", "escalope", "blanquette", "blanquette de veau", "paupiette", "saltimbocca", "roti de veau",
+            "tete de veau", "rognon", "foie de veau", "piccata", "escalope milanaise", "cote de veau", "tendron", "jarret de veau"]],
         gibier: ["Gibier", { rp: 100, rr: 82, rl: 40 }, "il faut un rouge profond, idéalement évolué", ["gibier", "chevreuil", "sanglier", "cerf", "biche", "lievre", "faisan", "perdrix", "civet", "venaison", "becasse"]],
-        charcuterie: ["Charcuterie", { rl: 94, ro: 78, bv: 72, rr: 66, ef: 62 }, "du fruit et de la fraîcheur contre le gras", ["charcuterie", "saucisson", "terrine", "pate en croute", "pate de campagne", "rillettes", "jambon", "chorizo", "planche"]],
-        italien: ["Pâtes à la tomate, pizza", { rr: 86, rl: 86, ro: 78, bv: 45, rp: 58 }, "l'acidité de la tomate appelle un rouge gourmand", ["pizza", "bolognaise", "lasagne", "spaghetti", "pates", "ravioli", "cannelloni", "gnocchi", "napolitaine", "arrabiata"]],
-        cremeux: ["Pâtes ou plat à la crème", { bg: 92, bv: 80, ox: 60, rl: 55, ef: 60 }, "un blanc ample accompagne la crème", ["carbonara", "gratin", "ficelle picarde", "endive au jambon", "pates a la creme", "pates au saumon", "croque monsieur"]],
-        champignon: ["Champignons", { bg: 87, rr: 84, rl: 78, ox: 80, rp: 62 }, "notes de sous-bois : vin évolué bienvenu", ["champignon", "cepe", "girolle", "morille", "risotto", "chanterelle"]],
+        charcuterie: ["Charcuterie", { rl: 94, ro: 78, bv: 72, rr: 66, ef: 62 }, "du fruit et de la fraîcheur contre le gras", ["charcuterie", "saucisson", "terrine", "pate en croute", "pate de campagne", "rillettes", "jambon", "chorizo", "planche",
+            "jambon persille", "bresaola", "coppa", "mortadelle", "jambon cru", "serrano", "prosciutto", "salami", "melon jambon", "melon", "friton", "pate croute", "andouille"]],
+        italien: ["Pâtes à la tomate, pizza", { rr: 86, rl: 86, ro: 78, bv: 45, rp: 58 }, "l'acidité de la tomate appelle un rouge gourmand", ["pizza", "bolognaise", "lasagne", "spaghetti", "pates", "ravioli", "cannelloni", "gnocchi", "napolitaine", "arrabiata",
+            "margherita", "calzone", "tagliatelle", "penne", "pesto", "parmigiana", "macaroni", "linguine", "rigatoni", "amatriciana", "puttanesca", "polenta", "tortellini"]],
+        cremeux: ["Pâtes ou plat à la crème", { bg: 92, bv: 80, ox: 60, rl: 55, ef: 60 }, "un blanc ample accompagne la crème", ["carbonara", "gratin", "ficelle picarde", "endive au jambon", "pates a la creme", "pates au saumon", "croque monsieur",
+            "cacio e pepe", "quatre fromages", "bouchee a la reine", "gratin dauphinois", "mac and cheese", "croque madame", "chicon au gratin", "raviole"]],
+        champignon: ["Champignons", { bg: 87, rr: 84, rl: 78, ox: 80, rp: 62 }, "notes de sous-bois : vin évolué bienvenu", ["champignon", "cepe", "girolle", "morille", "risotto", "chanterelle",
+            "trompette", "pleurote", "shiitake", "croute aux champignons"]],
         truffe: ["Truffe", { bg: 92, rr: 88, rp: 86, ox: 72, ef: 66 }, "un vin mûr répond à la truffe", ["truffe", "truffee"]],
-        montagne: ["Raclette, fondue, tartiflette", { bv: 97, bg: 80, ox: 76, ef: 60, rl: 48, ba: 58 }, "un blanc sec et vif allège le fromage fondu", ["raclette", "fondue", "fondue savoyarde", "tartiflette", "croziflette", "mont d or", "reblochon chaud", "truffade", "aligot"]],
-        epice: ["Cuisine épicée ou asiatique", { ba: 98, ro: 76, ef: 60, bv: 66, bg: 55, rl: 48, bl: 45 }, "l'aromatique et une pointe de douceur calment le piment", ["curry", "thai", "wok", "tandoori", "indien", "chinois", "asiatique", "pad thai", "nem", "satay", "colombo", "massala", "gingembre", "aigre douce", "aigre doux", "bo bun", "coco", "coreen"]],
-        orient: ["Couscous, tajine, chili", { rr: 90, ro: 82, rl: 70, rp: 70 }, "épices douces : rouge solaire ou rosé de caractère", ["couscous", "tajine", "tagine", "chili", "merguez", "paella", "moussaka", "kebab", "mexicain", "fajitas"]],
-        barbecue: ["Barbecue, grillades", { rr: 91, rp: 84, ro: 82, rl: 70 }, "fumé du gril : rouge du Sud ou rosé vineux", ["barbecue", "bbq", "grillade", "brochette", "plancha", "burger", "hamburger"]],
-        legume: ["Légumes, salade, plat végétarien", { bv: 90, ro: 86, rl: 66, ef: 66, ba: 62, bg: 62 }, "fraîcheur du végétal : vin sec et léger", ["salade", "legume", "ratatouille", "vegetarien", "vegan", "courgette", "aubergine", "gaspacho", "taboule", "crudite", "houmous", "falafel", "soupe", "veloute", "poireau", "courge", "potimarron", "lentille", "buddha bowl"]],
-        asperge: ["Asperges, artichaut", { ba: 94, bv: 82, ef: 60, ro: 55 }, "légume difficile : blanc aromatique sec", ["asperge", "artichaut"]],
-        oeuf: ["Œufs, quiche", { bv: 84, bg: 76, ef: 70, rl: 66, ro: 62 }, "éviter les tanins avec l'œuf", ["oeuf", "omelette", "quiche", "souffle", "tarte aux poireaux", "tarte a l oignon", "pissaladiere"]],
-        chevre: ["Fromage de chèvre", { bv: 100, ba: 62, ro: 60, rl: 52, ef: 60, bg: 58 }, "le grand classique : blanc sec et vif", ["chevre", "crottin", "sainte maure", "chevre chaud", "rocamadour", "picodon", "valencay"]],
-        presse: ["Comté et fromages à pâte pressée", { ox: 100, bg: 92, rr: 52, ba: 58, bv: 62, rl: 52 }, "les notes de noix aiment les blancs amples", ["comte", "beaufort", "gruyere", "abondance", "parmesan", "emmental", "tomme", "cantal", "salers", "gouda", "cheddar"]],
-        brebis: ["Brebis", { bg: 84, bl: 82, rr: 66, ox: 72, rp: 60 }, "blanc du Sud-Ouest, sec ou doux", ["brebis", "ossau iraty", "manchego", "pecorino", "etorki"]],
-        bleu: ["Bleu, roquefort", { bl: 100, mu: 94, ba: 48 }, "le sucre équilibre le sel et le piquant", ["roquefort", "bleu", "fourme", "stilton", "gorgonzola", "bleu d auvergne"]],
-        molle: ["Camembert, brie, pâte molle", { ef: 84, bg: 76, rl: 74, rr: 58, bv: 66 }, "croûte fleurie : bulles ou rouge léger", ["camembert", "brie", "coulommiers", "chaource", "brillat savarin", "saint marcellin", "saint felicien", "neufchatel"]],
-        lavee: ["Munster, époisses, pâte lavée", { ba: 94, bg: 72, bl: 74, bv: 60, ox: 70 }, "fromage puissant : blanc très aromatique", ["munster", "epoisses", "maroilles", "livarot", "pont l eveque", "langres", "reblochon", "vacherin"]],
-        plateau: ["Plateau de fromages", { bg: 86, ox: 78, bv: 80, ba: 70, rl: 70, rr: 62, ef: 62, bl: 58 }, "un blanc convient à plus de fromages qu'un rouge tannique", ["fromage", "plateau de fromages"]],
-        chocolat: ["Dessert au chocolat", { mu: 100, bl: 45, ox: 40 }, "le cacao demande un vin muté, type Banyuls ou Maury", ["chocolat", "brownie", "fondant", "foret noire", "opera", "mousse au chocolat", "fondue au chocolat", "buche au chocolat", "tiramisu", "cafe", "profiterole"]],
-        fruit: ["Dessert aux fruits", { bl: 95, ba: 68, ef: 78, mu: 50 }, "un vin doux au moins aussi sucré que le dessert", ["tarte aux fruits", "tarte aux pommes", "tarte tatin", "tatin", "pomme", "poire", "abricot", "peche", "mangue", "ananas", "clafoutis", "salade de fruits", "crumble", "tarte au citron", "citron meringue", "exotique"]],
-        rouges: ["Dessert aux fruits rouges", { mu: 82, ef: 82, bl: 74, ro: 45 }, "fruit sur fruit : bulles rosées ou vin muté rouge", ["fraise", "framboise", "fruits rouges", "cerise", "myrtille", "pavlova", "fraisier", "vacherin glace", "charlotte aux fraises"]],
-        creme: ["Dessert crémeux ou pâtissier", { bl: 95, ef: 78, mu: 72, ba: 50 }, "de la douceur, avec de la fraîcheur", ["creme brulee", "creme caramel", "ile flottante", "mille feuille", "galette des rois", "frangipane", "saint honore", "paris brest", "cheesecake", "gateau", "macaron", "buche", "panna cotta", "crepe", "riz au lait", "vanille", "caramel", "praline", "marron glace", "mont blanc", "baba"]],
+        montagne: ["Raclette, fondue, tartiflette", { bv: 97, bg: 80, ox: 76, ef: 60, rl: 48, ba: 58 }, "un blanc sec et vif allège le fromage fondu", ["raclette", "fondue", "fondue savoyarde", "tartiflette", "croziflette", "mont d or", "reblochon chaud", "truffade", "aligot",
+            "welsh", "boite chaude", "crozet", "mont d or chaud", "camembert roti"]],
+        epice: ["Cuisine épicée ou asiatique", { ba: 98, ro: 76, ef: 60, bv: 66, bg: 55, rl: 48, bl: 45 }, "l'aromatique et une pointe de douceur calment le piment", ["curry", "thai", "wok", "tandoori", "indien", "chinois", "asiatique", "pad thai", "nem", "satay", "colombo", "massala", "gingembre", "aigre douce", "aigre doux", "bo bun", "coco", "coreen",
+            "butter chicken", "tikka", "biryani", "dahl", "dhal", "samoussa", "pho", "ramen", "bibimbap", "kimchi", "korma", "rougail", "mafe", "yassa", "porc au caramel", "porc aigre doux", "riz cantonais", "gyoza", "ravioli vapeur", "dim sum", "teriyaki", "bulgogi", "tom yam", "rouleau de printemps", "acra", "accra", "poulet coco", "cari", "canard laque", "boeuf loc lac", "khao pad", "tempura"]],
+        orient: ["Couscous, tajine, chili", { rr: 90, ro: 82, rl: 70, rp: 70 }, "épices douces : rouge solaire ou rosé de caractère", ["couscous", "tajine", "tagine", "chili", "merguez", "paella", "moussaka", "kebab", "mexicain", "fajitas",
+            "taco", "burrito", "enchilada", "kefta", "shawarma", "chakchouka", "shakshuka", "pastilla", "empanada", "feijoada", "gyros", "souvlaki", "jambalaya", "nachos", "quesadilla", "dolma", "feuille de vigne"]],
+        barbecue: ["Barbecue, grillades", { rr: 91, rp: 84, ro: 82, rl: 70 }, "fumé du gril : rouge du Sud ou rosé vineux", ["barbecue", "bbq", "grillade", "brochette", "plancha", "burger", "hamburger",
+            "brasero", "churrasco", "mixed grill"]],
+        legume: ["Légumes, salade, plat végétarien", { bv: 90, ro: 86, rl: 66, ef: 66, ba: 62, bg: 62 }, "fraîcheur du végétal : vin sec et léger", ["salade", "legume", "ratatouille", "vegetarien", "vegan", "courgette", "aubergine", "gaspacho", "taboule", "crudite", "houmous", "falafel", "soupe", "veloute", "poireau", "courge", "potimarron", "lentille", "buddha bowl",
+            "avocat", "betterave", "concombre", "tomate mozzarella", "mozzarella", "burrata", "caponata", "celeri", "tian", "poivron", "minestrone", "tofu", "quinoa", "pois chiche", "macedoine", "carotte rapee", "salade nicoise", "salade cesar", "endive", "tarte a la tomate", "epinard", "fenouil", "brocoli", "chou fleur", "feta", "dal", "galette de legume", "risotto aux legumes", "petit pois"]],
+        escargot: ["Escargots, beurre d'ail", { bv: 94, bg: 86, rl: 60, ef: 60, ba: 55, ro: 52 }, "un blanc sec coupe le gras du beurre d'ail", ["escargot", "beurre d ail", "persillade"]],
+        asperge: ["Asperges, artichaut", { ba: 94, bv: 82, ef: 60, ro: 55 }, "légume difficile : blanc aromatique sec", ["asperge", "artichaut",
+            "asperge blanche", "coeur d artichaut"]],
+        oeuf: ["Œufs, quiche", { bv: 84, bg: 76, ef: 70, rl: 66, ro: 62 }, "éviter les tanins avec l'œuf", ["oeuf", "omelette", "quiche", "souffle", "tarte aux poireaux", "tarte a l oignon", "pissaladiere",
+            "oeuf mimosa", "frittata", "tortilla", "quiche lorraine", "tarte salee", "galette complete", "galette de sarrasin", "flan de legume", "oeuf cocotte", "oeuf parfait", "oeuf a la coque", "oeuf coque", "souffle au fromage"]],
+        chevre: ["Fromage de chèvre", { bv: 100, ba: 62, ro: 60, rl: 52, ef: 60, bg: 58 }, "le grand classique : blanc sec et vif", ["chevre", "crottin", "sainte maure", "chevre chaud", "rocamadour", "picodon", "valencay",
+            "pelardon", "banon", "selles sur cher", "pouligny saint pierre", "chabichou", "buche de chevre", "salade de chevre chaud", "fromage de chevre"]],
+        presse: ["Comté et fromages à pâte pressée", { ox: 100, bg: 92, rr: 52, ba: 58, bv: 62, rl: 52 }, "les notes de noix aiment les blancs amples", ["comte", "beaufort", "gruyere", "abondance", "parmesan", "emmental", "tomme", "cantal", "salers", "gouda", "cheddar",
+            "mimolette", "morbier", "saint nectaire", "etivaz", "appenzell", "tete de moine", "laguiole", "edam", "provolone", "raclette nature", "pate dure", "fromage a pate dure"]],
+        brebis: ["Brebis", { bg: 84, bl: 82, rr: 66, ox: 72, rp: 60 }, "blanc du Sud-Ouest, sec ou doux", ["brebis", "ossau iraty", "manchego", "pecorino", "etorki",
+            "feta", "brocciu", "tomme de brebis", "roncal"]],
+        bleu: ["Bleu, roquefort", { bl: 100, mu: 94, ba: 48 }, "le sucre équilibre le sel et le piquant", ["roquefort", "bleu", "fourme", "stilton", "gorgonzola", "bleu d auvergne",
+            "saint agur", "fourme d ambert", "bleu de gex", "bleu de bresse", "cabrales"]],
+        molle: ["Camembert, brie, pâte molle", { ef: 84, bg: 76, rl: 74, rr: 58, bv: 66 }, "croûte fleurie : bulles ou rouge léger", ["camembert", "brie", "coulommiers", "chaource", "brillat savarin", "saint marcellin", "saint felicien", "neufchatel",
+            "mozzarella", "burrata", "boursin", "ricotta", "delice de bourgogne", "explorateur", "brie truffe"]],
+        lavee: ["Munster, époisses, pâte lavée", { ba: 94, bg: 72, bl: 74, bv: 60, ox: 70 }, "fromage puissant : blanc très aromatique", ["munster", "epoisses", "maroilles", "livarot", "pont l eveque", "langres", "reblochon", "vacherin",
+            "mont d or", "soumaintrain", "herve", "taleggio", "abbaye", "fromage de caractere"]],
+        plateau: ["Plateau de fromages", { bg: 86, ox: 78, bv: 80, ba: 70, rl: 70, rr: 62, ef: 62, bl: 58 }, "un blanc convient à plus de fromages qu'un rouge tannique", ["fromage", "plateau de fromages",
+            "planche de fromages", "assiette de fromages"]],
+        chocolat: ["Dessert au chocolat", { mu: 100, bl: 45, ox: 40 }, "le cacao demande un vin muté, type Banyuls ou Maury", ["chocolat", "brownie", "fondant", "foret noire", "opera", "mousse au chocolat", "fondue au chocolat", "buche au chocolat", "tiramisu", "cafe", "profiterole",
+            "truffe au chocolat", "moelleux au chocolat", "eclair au chocolat", "poire belle helene", "cookie", "marquise", "sachertorte", "cafe gourmand"]],
+        fruit: ["Dessert aux fruits", { bl: 95, ba: 68, ef: 78, mu: 50 }, "un vin doux au moins aussi sucré que le dessert", ["tarte aux fruits", "tarte aux pommes", "tarte tatin", "tatin", "pomme", "poire", "abricot", "peche", "mangue", "ananas", "clafoutis", "salade de fruits", "crumble", "tarte au citron", "citron meringue", "exotique",
+            "rhubarbe", "banane", "coing", "figue", "mirabelle", "quetsche", "orange", "clementine", "kiwi", "litchi", "strudel", "compote", "prune", "raisin", "tarte aux abricots"]],
+        rouges: ["Dessert aux fruits rouges", { mu: 82, ef: 82, bl: 74, ro: 45 }, "fruit sur fruit : bulles rosées ou vin muté rouge", ["fraise", "framboise", "fruits rouges", "cerise", "myrtille", "pavlova", "fraisier", "vacherin glace", "charlotte aux fraises",
+            "cassis", "groseille", "tarte aux fraises", "soupe de fraises", "mure"]],
+        creme: ["Dessert crémeux ou pâtissier", { bl: 95, ef: 78, mu: 72, ba: 50 }, "de la douceur, avec de la fraîcheur", ["creme brulee", "creme caramel", "ile flottante", "mille feuille", "galette des rois", "frangipane", "saint honore", "paris brest", "cheesecake", "gateau", "macaron", "buche", "panna cotta", "crepe", "riz au lait", "vanille", "caramel", "praline", "marron glace", "mont blanc", "baba",
+            "flan", "far breton", "kouign amann", "pithivier", "tropezienne", "gaufre", "churros", "beignet", "madeleine", "financier", "quatre quart", "pain perdu", "kougelhopf", "fiadone", "tarte au sucre", "pastel de nata", "tarte aux noix", "nougat glace", "omelette norvegienne", "baklava", "cannele", "buche de noel", "bugne", "entremets", "faisselle", "chou a la creme", "religieuse", "chantilly", "treize dessert"]],
         dessert: ["Dessert", { bl: 92, ef: 80, mu: 78, ba: 50 }, "un vin au moins aussi sucré que le dessert", ["dessert", "glace", "sorbet"]]
     };
     // Ce qui fait pencher l'accord : sauce, cuisson, garniture.
@@ -886,7 +1027,7 @@
         ["citron", { bv: 95, ro: 66, bg: 60, ba: 62, ef: 72, rl: 45 }, ["citron", "agrume", "yuzu"]],
         ["sucré-salé", { ba: 86, rr: 76, bl: 58, ro: 66, rp: 60, bg: 62, rl: 62 }, ["miel", "orange", "figue", "pruneau", "abricot", "ananas", "mangue", "sucre sale", "laque", "caramel"]],
         ["poivre", { rp: 95, rr: 80, rl: 50 }, ["poivre"]],
-        ["vin rouge", { rr: 94, rp: 88, rl: 76 }, ["vin rouge", "bordelaise", "matelote"]],
+        ["vin rouge", { rr: 94, rp: 88, rl: 76 }, ["vin rouge", "bordelaise", "matelote", "meurette"]],
         ["vin jaune", { ox: 100, bg: 84 }, ["vin jaune"]],
         ["grillé", { rp: 86, rr: 88, ro: 74, rl: 68, bv: 62, bg: 62 }, ["grille", "grillee", "barbecue", "plancha", "braise"]]
     ];
@@ -917,6 +1058,8 @@
         if (!ids.length) { if (BY_STAGE[stage]) ids.push(BY_STAGE[stage]); else return null; }
         // Ce qui décide de l'accord passe devant : les épices d'un poulet au curry, le chocolat d'une poire Belle-Hélène.
         const drop = (strong, weak) => { if (ids.includes(strong)) for (const id of [...ids]) if (id !== strong && (!weak || weak.includes(id))) ids.splice(ids.indexOf(id), 1); };
+        // Des olives ou des chips accompagnent un plat, elles ne le décident pas.
+        if (!chosen && stage !== "apero" && ids.length > 1 && ids.includes("apero")) ids.splice(ids.indexOf("apero"), 1);
         if (!chosen) { drop("epice"); drop("orient"); drop("montagne"); drop("chocolat"); drop("cremeux", ["italien"]); drop("choucroute"); drop("foiegras", ["canard"]); }
         // « Risotto aux Saint-Jacques » : l'ingrédient noble compte plus que le support.
         const support = ["champignon", "italien", "cremeux", "legume", "oeuf", "barbecue"], main = chosen ? [] : ids.filter(id => !support.includes(id));
@@ -969,6 +1112,8 @@
     /** Le vin est-il noté pour ce plat ? { level: 2 même plat, 1 même famille, note } ou null. */
     function notedFor(dish, w) {
         if (!w.notes?.length) return null;
+        // Plusieurs plats : la note ne compte que si elle vaut pour chacun d'eux.
+        if (dish.parts) { const all = dish.parts.map(d => notedFor(d, w)); return all.every(Boolean) ? all.sort((a, b) => a.level - b.level)[0] : null; }
         dish.keys ||= (() => {
             const typed = single(dish.text), keys = LEXICON.filter(k => dish.ids.includes(k.id) && typed.includes(k.key)).map(k => k.key);
             const own = typed.trim().split(" ").filter(x => x.length > 3 && !PLAIN.includes(x) && !LEXICON.some(k => k.key.includes(" " + x + " "))).map(x => " " + x + " ");
@@ -995,7 +1140,7 @@
         if (dish.evolved && ["rr", "rp", "bg"].includes(w.style[0]) && ["peak", "late", "past"].includes(m.state)) total += 3;
         if (m.state === "late") total += 1.5;               // à accord égal, celui qui n'attendra pas
         total += fit(w, need) + (own ? [0, 4, 10][own.level] : 0);
-        if (pair < 60) total = Math.min(total, 45);         // un vin à son apogée ne rattrape pas un mauvais accord
+        if (pair < 60) total = Math.min(total, 30 + pair / 4);         // un vin à son apogée ne rattrape pas un mauvais accord
         if (m.state === "young" || (m.state === "past" && past === "avoid")) total = Math.min(total, 62);
         return { w, pair: Math.round(pair), total, region, table, own };
     }
@@ -1014,13 +1159,13 @@
 
     /** Le meilleur vin par plat, en tenant compte de l'enchaînement. picks : choix imposés { index: id }. */
     function plan(courses, wines, need, picks = {}, past = "allow") {
-        const lists = courses.map(c => wines.map(w => rate(c.dish, w, need, past)).sort((a, b) => b.total - a.total));
+        const lists = courses.map(c => wines.map(w => rate(c.dish, w, c.need || need, past)).sort((a, b) => b.total - a.total));
         let beam = [{ list: [], sum: 0 }];
         courses.forEach((c, i) => {
             const options = picks[i] ? lists[i].filter(r => r.w.id === picks[i]) : lists[i].slice(0, 14);
             beam = beam.flatMap(b => options.map(r => {
                 const before = b.list[b.list.length - 1], again = b.list.some(x => x.w.id === r.w.id);
-                return { list: [...b.list, r], sum: b.sum + r.total - step(before?.w, r.w, c.stage)[0] - (again ? 8 : 0) };
+                return { list: [...b.list, r], sum: b.sum + r.total - (courses[i - 1]?.stage === c.stage ? 0 : step(before?.w, r.w, c.stage)[0]) - (again ? 8 : 0) };
             })).sort((a, b) => b.sum - a.sum).slice(0, 60);
         });
         return { chosen: beam[0]?.list || [], lists };
@@ -1036,6 +1181,15 @@
         }).sort((a, b) => b.total - a.total);
     }
 
+    /** Plusieurs plats d'un même service, vus comme un seul : le vin ne doit trahir aucun d'eux. */
+    function together(list) {
+        const dishes = list.map(c => c.dish), score = {};
+        for (const st in STYLES) { const all = dishes.map(d => d.score[st]); score[st] = Math.round(Math.min(...all) * .6 + all.reduce((a, b) => a + b, 0) / all.length * .4); }
+        return { stage: list[0].stage, text: list.map(c => c.text).join(", "), parts: list, dish: { parts: dishes, ids: [...new Set(dishes.flatMap(d => d.ids))], score, twists: [], text: list.map(c => c.text).join(" "), name: dishes.map(d => d.name).join(" + "), why: "il convient à tous les plats de ce service", evolved: dishes.some(d => d.evolved) } };
+    }
+    /** "stage" : les plats d'un même service partagent un seul vin, le plus adapté à l'ensemble. */
+    const serve = (list, mode) => mode !== "stage" ? list : Object.keys(LENGTH).flatMap(stage => { const mine = list.filter(c => c.stage === stage); return mine.length > 1 ? [together(mine)] : mine; });
+
     // ---- Le service ----  Températures et durées : ordres de grandeur (réfrigérateur à 5 °C, pièce à 20 °C).
     const LENGTH = { apero: 45, entree: 40, plat: 50, fromage: 20, dessert: 30 };
     const COOLING = .44;                                    // par heure
@@ -1044,7 +1198,8 @@
     function serviceOf(w, from) {
         const st = w.style[0], own = w.service, ok = own && own.from >= 4 && own.to <= 22 && own.to >= own.from, range = ok ? [own.from, own.to] : STYLES[st].t;
         const target = (range[0] + range[1]) / 2, age = w.vintage ? YEAR - w.vintage : 0, red = ["rl", "rr", "rp"].includes(st), out = { range, target };
-        if (from - target > 1) out.fridge = quarter(60 * Math.log((from - 5) / (target - 5)) / COOLING);
+        if (!from) out.ready = true;                        // déjà à température
+        else if (from - target > 1) out.fridge = quarter(60 * Math.log((from - 5) / (target - 5)) / COOLING);
         else if (target - from > 1) out.warm = quarter(60 * Math.log((20 - from) / Math.max(1.5, 20 - target)) / COOLING);
         if (st === "rp" && age && age < 8) out.decant = 60;
         else if (st === "ox") out.open = 120;
@@ -1055,21 +1210,21 @@
         return out;
     }
     /** Les gestes de la soirée, dans l'ordre. items : [{ w, stage, qty }], start : heure du repas en minutes. */
-    function schedule(items, start, from) {
+    function schedule(items, start, whereOf) {
         const at = {}, steps = [];
         let time = start;
         for (const stage of ["apero", "entree", "plat", "fromage", "dessert"]) {
             const n = new Set(items.filter(x => x.stage === stage).map(x => x.course)).size;
-            at[stage] = time; time += n * LENGTH[stage];
+            at[stage] = time; if (n) time += LENGTH[stage];          // les plats d'un même service arrivent ensemble
         }
         const seen = new Set();
         for (const x of items) {
-            const s = serviceOf(x.w, from), serve = at[x.stage] + x.rank * LENGTH[x.stage];
+            const from = whereOf(x.w), s = serviceOf(x.w, from), serve = at[x.stage];
             const add = (minutes, action) => steps.push({ time: serve - minutes, action, w: x.w, qty: x.qty });
             if (!seen.has(x.w.id)) {
                 if (s.stand) steps.push({ time: -Infinity, action: "Mettre debout, sans la secouer", w: x.w, qty: x.qty });
                 if (s.fridge) add(s.fridge, "Mettre au réfrigérateur");
-                if (s.warm) add(s.warm, "Sortir de la cave");
+                if (s.warm) add(s.warm, from === 6 ? "Sortir du frigo" : "Sortir de la cave");
                 if (s.decant) add(s.decant, "Mettre en carafe");
                 if (s.open) add(s.open, "Ouvrir, sans carafe");
                 if (x.w.maturity.state === "past") add(20, "Ouvrir et goûter, avec une autre bouteille prête");
@@ -1086,10 +1241,77 @@
     const $ = id => document.getElementById(id);
     const inPloc = typeof sdk !== "undefined" && !sdk.isMock;
     const STAGES = { apero: "Apéritif", entree: "Entrée", plat: "Plat", fromage: "Fromage", dessert: "Dessert" };
-    const HINTS = { apero: "Gougères, toasts… (facultatif)", entree: "Huîtres, foie gras, salade de chèvre…", plat: "Gigot d'agneau, poulet au curry…", fromage: "Comté, roquefort… (facultatif)", dessert: "Tarte aux pommes, fondant au chocolat…" };
-    const BUDGETS = [["Peu importe", "", ""], ["Jusqu'à 15 €", "", 15], ["15 à 30 €", 15, 30], ["30 à 60 €", 30, 60], ["60 € et plus", 60, ""]];
-    let wines = [], unknownStyle = 0, racks = [], mode = "each", past = "allow", picks = {}, extras = {}, last = null, caves = null, used = null;
-    const courses = [{ stage: "plat", text: "", chosen: null }];
+    const HINTS = { apero: "Gougères, toasts…", entree: "Huîtres, foie gras, salade de chèvre…", plat: "Gigot d'agneau, poulet au curry…", fromage: "Comté, roquefort…", dessert: "Tarte aux pommes, fondant au chocolat…" };
+    // Des plats à toucher, par moment du repas puis par famille. Tout autre plat peut s'écrire.
+    const MENU = {
+        apero: [
+            ["Simple", ["Apéritif simple", "Olives et tapenade", "Chips et cacahuètes", "Gougères", "Cake salé", "Feuilletés"]],
+            ["À partager", ["Planche de charcuterie", "Planche de fromages", "Houmous et crudités", "Guacamole", "Tapas", "Bruschetta"]],
+            ["De la mer", ["Toasts au saumon fumé", "Blinis et caviar", "Huîtres", "Crevettes", "Rillettes de thon", "Anchoïade"]],
+            ["De fête", ["Toasts au foie gras", "Verrines", "Mini burgers", "Brochettes", "Accras de morue", "Samoussas"]]
+        ],
+        entree: [
+            ["De la mer", ["Huîtres", "Saumon fumé", "Saint-Jacques poêlées", "Crevettes et avocat", "Tartare de saumon", "Ceviche", "Soupe de poisson",
+                "Moules marinières", "Calamars frits", "Gravlax"]],
+            ["Terrines", ["Foie gras", "Pâté en croûte", "Terrine de campagne", "Jambon persillé", "Rillettes", "Assiette de charcuterie",
+                "Melon et jambon cru"]],
+            ["Végétal", ["Salade verte", "Salade de chèvre chaud", "Tomates mozzarella", "Burrata", "Asperges", "Artichaut", "Betteraves", "Avocat",
+                "Velouté de potimarron", "Gaspacho", "Taboulé"]],
+            ["Œufs et tartes", ["Œufs mimosa", "Œufs en meurette", "Quiche lorraine", "Tarte à l'oignon", "Soufflé au fromage", "Flammekueche",
+                "Omelette aux cèpes"]],
+            ["Classiques", ["Escargots", "Soupe à l'oignon", "Carpaccio de bœuf", "Os à moelle", "Ravioles", "Risotto aux champignons", "Quenelles",
+                "Cuisses de grenouille"]]
+        ],
+        plat: [
+            ["Bœuf et agneau", ["Côte de bœuf", "Entrecôte grillée", "Steak au poivre", "Bœuf bourguignon", "Pot-au-feu", "Tartare de bœuf", "Daube provençale",
+                "Hachis parmentier", "Bœuf Wellington", "Fondue bourguignonne", "Gigot d'agneau", "Carré d'agneau", "Souris d'agneau",
+                "Navarin d'agneau"]],
+            ["Porc et veau", ["Rôti de porc", "Filet mignon à la moutarde", "Travers de porc", "Saucisses lentilles", "Andouillette", "Boudin noir",
+                "Petit salé aux lentilles", "Blanquette de veau", "Escalope à la crème", "Osso buco", "Côte de veau aux morilles",
+                "Tête de veau", "Rognons"]],
+            ["Volaille", ["Poulet rôti", "Poulet à la crème", "Poulet basquaise", "Coq au vin", "Chapon farci", "Pintade aux choux", "Dinde aux marrons",
+                "Lapin à la moutarde", "Magret de canard", "Confit de canard", "Canard à l'orange", "Caille aux raisins"]],
+            ["Mer", ["Saumon grillé", "Bar au four", "Dorade au citron", "Sole meunière", "Cabillaud en papillote", "Lotte à l'armoricaine", "Homard",
+                "Noix de Saint-Jacques", "Moules frites", "Plateau de fruits de mer", "Gambas grillées", "Bouillabaisse", "Thon mi-cuit",
+                "Brandade de morue", "Aïoli"]],
+            ["Terroir", ["Raclette", "Fondue savoyarde", "Tartiflette", "Choucroute", "Cassoulet", "Aligot saucisse", "Tripes", "Potée", "Garbure",
+                "Endives au jambon", "Gratin dauphinois", "Truffade"]],
+            ["Pâtes et œufs", ["Spaghetti bolognaise", "Lasagnes", "Pâtes carbonara", "Pâtes au pesto", "Pâtes aux fruits de mer", "Pizza", "Gnocchis",
+                "Risotto aux cèpes", "Pâtes à la truffe", "Quiche", "Omelette", "Galette complète"]],
+            ["Végétarien", ["Ratatouille", "Gratin de légumes", "Tian de légumes", "Poêlée de champignons", "Curry de légumes", "Dahl de lentilles",
+                "Parmigiana", "Chili végétarien", "Tarte à la tomate", "Buddha bowl", "Falafels", "Légumes farcis"]],
+            ["D'ailleurs", ["Couscous", "Tajine d'agneau", "Paella", "Chili con carne", "Poulet au curry", "Butter chicken", "Pad thaï", "Bo bun", "Sushi",
+                "Ramen", "Porc au caramel", "Canard laqué", "Tacos", "Moussaka", "Mafé", "Poulet yassa", "Rougail saucisse", "Colombo"]],
+            ["Gibier et gril", ["Civet de sanglier", "Rôti de chevreuil", "Faisan", "Pigeon", "Lièvre à la royale", "Barbecue", "Brochettes", "Burger",
+                "Merguez grillées", "Ribs"]]
+        ],
+        fromage: [
+            ["Plateau", ["Plateau de fromages", "Fromages de chèvre", "Fromages à pâte dure", "Fromages de caractère"]],
+            ["Chèvre et brebis", ["Crottin de Chavignol", "Sainte-Maure", "Rocamadour", "Picodon", "Banon", "Valençay", "Ossau-Iraty", "Brocciu", "Manchego",
+                "Feta"]],
+            ["Pâte dure", ["Comté", "Beaufort", "Gruyère", "Cantal", "Salers", "Saint-Nectaire", "Morbier", "Tomme", "Mimolette", "Parmesan", "Gouda",
+                "Abondance"]],
+            ["Pâte molle", ["Camembert", "Brie", "Brie truffé", "Chaource", "Brillat-savarin", "Saint-Marcellin", "Époisses", "Munster", "Maroilles",
+                "Livarot", "Pont-l'évêque", "Mont d'Or", "Reblochon", "Vacherin"]],
+            ["Bleus", ["Roquefort", "Fourme d'Ambert", "Bleu d'Auvergne", "Gorgonzola", "Stilton"]]
+        ],
+        dessert: [
+            ["Fruits", ["Tarte aux pommes", "Tarte Tatin", "Tarte au citron", "Salade de fruits", "Clafoutis", "Crumble", "Poires pochées",
+                "Tarte aux abricots", "Ananas rôti", "Pêche melba"]],
+            ["Fruits rouges", ["Fraisier", "Tarte aux fraises", "Pavlova", "Framboises", "Charlotte aux fraises", "Forêt-noire", "Vacherin glacé"]],
+            ["Chocolat et café", ["Fondant au chocolat", "Mousse au chocolat", "Tiramisu", "Profiteroles", "Opéra", "Brownie", "Bûche au chocolat",
+                "Poire Belle-Hélène", "Café gourmand"]],
+            ["Crèmes et gâteaux", ["Crème brûlée", "Île flottante", "Panna cotta", "Paris-Brest", "Mille-feuille", "Baba au rhum", "Cheesecake", "Flan",
+                "Galette des rois", "Riz au lait", "Crêpes", "Gâteau d'anniversaire", "Mont-Blanc", "Far breton", "Macarons", "Sorbet",
+                "Glace vanille"]]
+        ]
+    };
+    const BUDGETS = [["Sans limite de prix", "", ""], ["Jusqu'à 15 €", "", 15], ["15 à 30 €", 15, 30], ["30 à 60 €", 30, 60], ["60 € et plus", 60, ""]];
+    let wines = [], unknownStyle = 0, racks = [], mode = "stage", past = "allow", picks = {}, extras = {}, last = null, caves = null, used = null;
+    // Les plats choisis : autant qu'on veut par moment du repas.
+    const courses = [], groupOf = {}, MOST = 14;
+    let opened = null, detailed = null, areas = null, shownFor = "", view = "menu";
+    const at = stage => courses.filter(c => c.stage === stage);
 
     function el(tag, cls, text) {
         const node = document.createElement(tag);
@@ -1268,7 +1490,6 @@
     const rackOrder = (a, b) => (a === LOOSE) - (b === LOOSE) || a.localeCompare(b, "fr", { numeric: true });
     /** The racks chosen: null for all of them, else a Set of names. Unknown names are dropped. */
     const knownCaves = (saved, names) => { const s = new Set(Array.isArray(saved) ? saved.filter(n => names.includes(n)) : []); return s.size && s.size < names.length ? s : null; };
-    const cavesText = picked => !picked ? "toutes" : !picked.size ? "aucune cochée" : picked.size === 1 ? [...picked][0] : picked.size + " choisies";
     /** Draws "Tout", "Rien", a search when the list is long, and one box for each rack with its number of bottles. */
     function cavePicker(host, names, start, bottles, change) {
         let picked = start;
@@ -1305,16 +1526,18 @@
     }
     /** Les appellations présentes dans les caves choisies, avec leur nombre de bouteilles. */
     function drawPlaces() {
-        const was = $("place").value, found = new Map();
-        for (const w of wines) { const n = inCaves(w, caves), k = w.appellation || "Sans appellation"; if (n) found.set(k, (found.get(k) || 0) + n); }
-        if (was && !found.has(was)) found.set(was, 0);
-        $("place").replaceChildren(new Option("Toutes", ""), ...[...found].sort((a, b) => a[0].localeCompare(b[0], "fr")).map(([k, n]) => new Option(k + " (" + n + ")", k)));
-        $("place").value = was; $("placeRow").hidden = found.size < 2;
+        const found = new Map();
+        for (const w of wines) { const n = inCaves(w, caves), k = w.appellation || "Sans appellation"; if (n || areas?.has(k)) found.set(k, (found.get(k) || 0) + n); }
+        const names = [...found.keys()].sort((a, b) => a.localeCompare(b, "fr"));
+        areas = knownCaves(areas && [...areas], names);
+        cavePicker($("place"), names, areas, k => found.get(k), set => { areas = set; drawSentence(); });
+        const find = $("place").querySelector("input[type=search]"); find.placeholder = "Chercher une appellation"; find.setAttribute("aria-label", "Chercher une appellation");
+        $("placeSay").hidden = names.length < 2;
     }
     function drawCaves() {
         const n = wines.reduce((s, w) => s + inCaves(w, caves), 0);
         drawPlaces();
-        $("cavesNow").textContent = cavesText(caves).replace(/^t/, "T").replace(/^a/, "A") + (caves ? " (" + plural(n, "bouteille", "bouteilles") + ")" : "");
+drawSentence();
         if (inPloc && wines.length) say("Le meilleur accord parmi " + (caves ? n > 1 ? "les " + n + " bouteilles choisies." : plural(n, "bouteille choisie", "bouteilles choisies") + "." : "tes " + n + " bouteilles."));
     }
     /** Noms des emplacements, comme dans PLOC. La ligne 0 des données est toujours celle du haut. */
@@ -1359,47 +1582,147 @@
 
     // ---- Formulaire ----
 
-    function drawCourses() {
-        $("courses").replaceChildren(...courses.map((c, i) => {
-            const box = el("div", "course"), top = el("div", "top"), stage = el("select"), text = el("input"), read = el("span", "read"), kind = el("details");
-            stage.setAttribute("aria-label", "Moment du repas");
-            for (const [value, name] of Object.entries(STAGES)) stage.add(new Option(name, value));
-            stage.value = c.stage;
-            stage.addEventListener("change", () => { c.stage = stage.value; c.chosen = null; drawCourses(); });
-            const remove = button("×", () => { courses.splice(i, 1); drawCourses(); });
-            remove.setAttribute("aria-label", "Retirer ce plat");
-            remove.disabled = courses.length === 1;
-            top.append(stage, text, remove);
-            text.type = "text"; text.value = c.text; text.placeholder = HINTS[c.stage]; text.maxLength = 120; text.autocomplete = "off";
-            text.setAttribute("aria-label", "Plat : " + STAGES[c.stage]);
-            const sweet = c.stage === "dessert", cheese = c.stage === "fromage";
-            const types = Object.entries(DISHES).filter(([id]) => sweet ? SWEETS.includes(id) : cheese ? CHEESE.includes(id) : !SWEETS.includes(id) && (id === "chevre" || id === "bleu" || !CHEESE.includes(id)) && (id !== "apero" || c.stage === "apero"));
-            const now = () => { const d = readDish(c.stage, c.text, c.chosen); return { ids: d ? [...d.ids] : [], twists: d ? [...d.twists] : [] }; };
-            const toggle = (list, value) => {
-                const next = now(), at = next[list].indexOf(value);
-                if (at >= 0) next[list].splice(at, 1); else next[list].push(value);
-                c.chosen = next.ids.length ? next : null;
-                understand();
-            };
-            const chips = (list, entries) => { const row = el("div", "chips"); for (const [value, name] of entries) { const b = button(name, () => toggle(list, value)); b.dataset.list = list; b.dataset.value = value; row.append(b); } return row; };
-            const head = el("summary"); head.append(read, el("span", "", "Préciser"));
-            kind.append(head, chips("ids", types.map(([id, d]) => [id, d[0]])));
-            if (!sweet && !cheese) kind.append(el("p", "muted", "Avec, ou préparé :"), chips("twists", TWISTS.map(t => [t[0], t[0]])));
-            const understand = () => {
-                const dish = readDish(c.stage, c.text, c.chosen), empty = !c.text.trim() && !c.chosen, on = now();
-                read.className = "read" + (dish || empty ? "" : " no");
-                read.textContent = dish ? dish.name + (dish.twists.length ? ", avec " + dish.twists.join(" et ") : "") : empty ? "Un plat à écrire, ou à cocher" : "Plat non reconnu. Coche ce qui s'en rapproche :";
-                if (!dish && !empty) kind.open = true;
-                for (const b of kind.querySelectorAll("button")) b.setAttribute("aria-pressed", String(on[b.dataset.list].includes(b.dataset.value)));
-            };
-            text.addEventListener("input", () => { c.text = text.value; c.chosen = null; understand(); });
-            understand();
-            box.append(top, kind);
-            return box;
-        }));
-        $("modeSet").hidden = courses.length < 2;
-        $("addCourse").hidden = courses.length >= 6;
+    const nice = text => text ? text[0].toUpperCase() + text.slice(1) : "";
+    /** Ce qui a été compris d'un plat, quand le dire apprend quelque chose. */
+    function readingOf(c) {
+        const d = readDish(c.stage, c.text, c.chosen), said = d ? d.name + (d.twists.length ? ", avec " + d.twists.join(" et ") : "") : "";
+        return el("small", d ? "" : "no", !d ? "Plat non reconnu : précise le type" : fold(said) === fold(c.text) ? "" : said);
     }
+    function drawCourses() {
+        $("courses").replaceChildren(...Object.keys(STAGES).map(stage => {
+            const mine = at(stage), open = stage === opened, line = el("li", open ? "open" : ""), dish = el("span", "dish" + (mine.length ? "" : " none"));
+            const head = button("", () => { opened = open ? null : stage; detailed = null; drawCourses(); }, "head");
+            head.setAttribute("aria-expanded", String(open));
+            // Ligne ouverte : les plats sont listés juste en dessous, avec de quoi les préciser ou les retirer.
+            if (open) { dish.className = "dish none"; dish.textContent = mine.length ? plural(mine.length, "choix", "choix") : "Un ou plusieurs choix"; }
+            else if (!mine.length) dish.textContent = "Ajouter";
+            else dish.append(...mine.map(c => { const one = el("span", "", nice(c.text)), read = readingOf(c); if (read.className) one.append(read); return one; }));
+            const sign = el("span", "sign", open ? "–" : "+"); sign.setAttribute("aria-hidden", "true");
+            head.append(el("span", "", STAGES[stage]), dish, sign);
+            line.append(head);
+            if (open) line.append(filler(stage));
+            return line;
+        }));
+        $("formNote").hidden = true;
+        drawSentence();
+    }
+    function add(stage, text) {
+        if (!text || at(stage).some(c => fold(c.text) === fold(text))) return;
+        if (courses.length >= MOST) return note("Le menu est complet : " + MOST + " plats au plus.");
+        const c = { stage, text, chosen: null };
+        courses.push(c);
+        detailed = readDish(stage, text, null) ? null : c;  // inconnu : on demande tout de suite de quel type de plat il s'agit
+    }
+    const remove = c => { courses.splice(courses.indexOf(c), 1); if (detailed === c) detailed = null; };
+    /** Le type et la sauce d'un plat, à corriger à la main. */
+    function detail(c) {
+        const box = el("div", "detail"), sweet = c.stage === "dessert", cheese = c.stage === "fromage";
+        const types = Object.entries(DISHES).filter(([id]) => sweet ? SWEETS.includes(id) : cheese ? CHEESE.includes(id) : !SWEETS.includes(id) && (id === "chevre" || id === "bleu" || !CHEESE.includes(id)) && (id !== "apero" || c.stage === "apero"));
+        const d = readDish(c.stage, c.text, c.chosen), on = { ids: d ? [...d.ids] : [], twists: d ? [...d.twists] : [] };
+        const chips = (key, entries) => { const row = el("div", "chips"); for (const [value, name] of entries) {
+            const b = button(name, () => { const i = on[key].indexOf(value); if (i >= 0) on[key].splice(i, 1); else on[key].push(value); c.chosen = on.ids.length ? on : null; redraw(); });
+            b.setAttribute("aria-pressed", String(on[key].includes(value))); row.append(b);
+        } return row; };
+        if (!sweet && !cheese && d) box.append(el("p", "muted", "Avec, ou préparé :"), chips("twists", TWISTS.map(t => [t[0], nice(t[0])])));
+        box.append(el("p", "muted", "Type de plat :"), chips("ids", types.map(([id, x]) => [id, x[0]])));
+        return box;
+    }
+    /** Redessine le menu sans faire bouger ce qu'on regarde. */
+    function redraw() {
+        const row = document.querySelector(".groups"), x = row ? row.scrollLeft : 0, bar = document.querySelector("#courses .open .typed"), y = bar?.getBoundingClientRect().top;
+        drawCourses();
+        const row2 = document.querySelector(".groups"), bar2 = document.querySelector("#courses .open .typed");
+        if (row2) row2.scrollLeft = x;
+        if (bar && bar2 && !detailed) scrollBy(0, bar2.getBoundingClientRect().top - y);
+    }
+    /** Ce qui s'ouvre sous une ligne : les plats choisis, puis de quoi en ajouter autant qu'on veut. */
+    function filler(stage) {
+        const box = el("div", "fill"), chosen = el("ul", "chosen"), typed = el("div", "typed"), text = el("input"), groups = el("div", "groups"), list = el("div", "dishes");
+        chosen.append(...at(stage).map(c => {
+            const li = el("li"), one = el("div", "one"), name = el("b", "", nice(c.text)), read = readingOf(c), out = button("×", () => { remove(c); redraw(); }), more = button("Préciser", () => { detailed = detailed === c ? null : c; redraw(); });
+            if (read.textContent) name.append(read);
+            out.setAttribute("aria-label", "Retirer " + c.text); more.setAttribute("aria-label", "Préciser " + c.text); more.setAttribute("aria-expanded", String(detailed === c));
+            one.append(name, more, out); li.append(one);
+            if (detailed === c) li.append(detail(c));
+            return li;
+        }));
+        chosen.hidden = !at(stage).length;
+        text.type = "text"; text.placeholder = HINTS[stage]; text.maxLength = 120; text.autocomplete = "off"; text.enterKeyHint = "done"; text.setAttribute("aria-label", "Écrire un plat : " + STAGES[stage]);
+        const push = () => { const t = text.value.trim(); if (!t) return; add(stage, t); redraw(); }, plus = button("Ajouter", push);
+        typed.append(text, plus);
+        const suggest = () => {
+            const said = fold(text.value), all = MENU[stage], group = groupOf[stage] || 0;
+            const found = said ? [...new Set([...all, ...Object.values(MENU).flat()].flatMap(([, l]) => l))].filter(d => said.split(" ").every(x => words(d).includes(" " + x))).slice(0, 8) : all[group][1];
+            plus.hidden = !said; groups.hidden = Boolean(said);
+            groups.replaceChildren(...all.map(([name], i) => { const b = button(name, () => { groupOf[stage] = i; const x = groups.scrollLeft; suggest(); groups.scrollLeft = x; }); b.setAttribute("aria-pressed", String(i === group)); return b; }));
+            list.replaceChildren(...found.map(d => {
+                const had = at(stage).find(c => fold(c.text) === fold(d)), b = button(d, () => { if (had) remove(had); else add(stage, d); redraw(); });
+                b.setAttribute("aria-pressed", String(Boolean(had))); return b;
+            }));
+        };
+        text.addEventListener("input", suggest);
+        text.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); push(); } });
+        suggest();
+        box.append(chosen, typed, groups, list, button("Terminé", () => { opened = detailed = null; drawCourses(); const l = $("courses").children[Object.keys(STAGES).indexOf(stage)]; if (l.getBoundingClientRect().top < 60) l.scrollIntoView({ block: "center" }); }, "shut"));
+        return box;
+    }
+
+    // ---- Les réglages : une phrase, et une feuille qui s'ouvre sur le mot touché ----
+
+    const optionsOf = id => [...$(id).options].map(o => [o.value, o.text]);
+    const MODES = { stage: ["un vin par service", "Le plus adapté à tous les plats servis ensemble"], each: ["un vin par plat", "Une bouteille différente pour chaque plat"], one: ["un seul vin pour tout", "Le meilleur compromis du repas"] };
+    const PAST = { allow: ["avec les vins après apogée", "À égalité ou presque avec les autres"], prefer: ["d'abord les vins après apogée", "Pour les boire en premier"], avoid: ["vins après apogée en dernier", "Seulement faute de mieux"] };
+    const TEMPS = [[12, "en cave fraîche", "En cave fraîche, 12 °C", "Cave fraîche"], [16, "en cave tempérée", "En cave tempérée, 16 °C", "Cave tempérée"], [20, "dans une pièce", "Dans une pièce, 20 °C", "Dans une pièce"], [6, "au frigo", "Au frigo, 6 °C", "Au frigo"], [0, "déjà à température", "Déjà à bonne température", "Déjà prête"]];
+    const held = {};                                        // par vin : l'endroit indiqué dans les résultats
+    let spots = [12];                                       // les endroits cochés, dans l'ordre de TEMPS
+    const inFridge = rack => /frigo|refrigerateur/.test(fold(rack));
+    /** Où est la bouteille : ce qui a été dit pour elle, sinon le frigo si son casier s'appelle ainsi, sinon le premier endroit coché. */
+    function whereOf(w) {
+        if (w.id in held && spots.includes(held[w.id])) return held[w.id];
+        const racks = [...w.racks.keys()].filter(name => !used || used.has(name));
+        return spots.includes(6) && racks.length && racks.every(inFridge) ? 6 : spots.find(t => t !== 6 && t) ?? spots[0];
+    }
+    function drawSpots() {
+        $("spots").replaceChildren(...TEMPS.map(([t, , text]) => {
+            const b = button(text, () => {
+                const next = TEMPS.map(x => x[0]).filter(x => x === t ? !spots.includes(t) : spots.includes(x));
+                if (!next.length) return;                   // il en faut au moins un
+                spots = next; drawSpots(); drawSentence();
+                if (inPloc) sdk.storage.set("accords-cave.spots", spots).catch(() => {});
+                if (last) show();
+            });
+            b.setAttribute("aria-pressed", String(spots.includes(t))); return b;
+        }));
+    }
+    function drawSentence() {
+        const put = (key, text) => { document.querySelector('[data-open="' + key + '"]').textContent = text; };
+        const guests = Math.min(50, Math.max(1, Number($("guests").value) || 4)), min = Number($("min").value) || 0, max = Number($("max").value) || 0;
+        put("guests", plural(guests, "convive", "convives")); put("time", ($("time").value || "20:00").replace(":", " h ").replace(/ 00$/, ""));
+        put("mode", MODES[mode][0]);
+        $("modeSay").hidden = courses.length < 2;
+        put("price", min && max ? "de " + min + " à " + max + " € la bouteille" : max ? "jusqu'à " + max + " € la bouteille" : min ? "à partir de " + min + " € la bouteille" : "sans limite de prix");
+        put("caves", !caves ? "toutes mes caves" : !caves.size ? "aucune cave" : caves.size === 1 ? "« " + [...caves][0] + " »" : caves.size + " caves");
+        put("place", !areas ? "toutes les appellations" : !areas.size ? "aucune appellation" : areas.size === 1 ? [...areas][0] : areas.size + " appellations");
+        put("past", PAST[past][0]); const where = TEMPS.filter(x => spots.includes(x[0])).map(x => x[1]);
+        put("from", where.length > 2 ? "à " + where.length + " endroits possibles" : where.join(" ou "));
+    }
+    const SHEETS = { guests: "Combien de convives ?", time: "À quelle heure ?", price: "Quel prix par bouteille ?", caves: "Dans quelles caves ?", mode: "Combien de vins ?", place: "Quelles appellations ?", past: "Les vins après leur apogée", from: "Où sont les bouteilles ?" };
+    function openSheet(key) {
+        const listed = ["mode", "past"].includes(key);
+        if (key === "from") drawSpots();
+        $("sheetTitle").textContent = SHEETS[key];
+        for (const p of $("sheet").querySelectorAll("[data-part]")) p.hidden = p.dataset.part !== (listed ? "options" : key);
+        $("sheetOk").hidden = listed;
+        if (listed) $("options").replaceChildren(...optionsOf(key).map(([value, name]) => {
+            const b = button(name, () => { $(key).value = value; $(key).dispatchEvent(new Event("change")); drawSentence(); $("sheet").close(); });
+            const about = { past: PAST, mode: MODES }[key]; if (about) b.append(el("small", "", about[value][1]));
+            b.setAttribute("aria-pressed", String($(key).value === value));
+            return b;
+        }));
+        popSheet();
+    }
+    function popSheet() { $("sheet").showModal(); $("sheet").scrollTop = 0; $("sheetTitle").tabIndex = -1; $("sheetTitle").focus(); }
+
     function drawBudget() {
         for (const [i, b] of [...$("budgets").children].slice(0, BUDGETS.length).entries()) b.setAttribute("aria-pressed", String(String(BUDGETS[i][1]) === $("min").value && String(BUDGETS[i][2]) === $("max").value));
         const limited = Number($("min").value) > 0 || Number($("max").value) > 0, n = wines.filter(w => !w.price && inCaves(w, caves)).length;
@@ -1411,10 +1734,12 @@
 
     function search(event) {
         event?.preventDefault();
+        $("formNote").hidden = true;
         picks = {}; extras = {};
         const order = Object.keys(STAGES), list = courses.map(c => ({ ...c, dish: readDish(c.stage, c.text, c.chosen) })).sort((a, b) => order.indexOf(a.stage) - order.indexOf(b.stage));
+        if (!list.length) { opened = "plat"; drawCourses(); note("Choisis d'abord au moins un plat."); return $("courses").scrollIntoView({ block: "start" }); }
         const lost = list.find(c => !c.dish);
-        if (lost) return message(lost.text.trim() ? "Je ne reconnais pas « " + lost.text.trim() + " ». Coche le type de plat juste en dessous." : "Écris ou coche d'abord ce que tu cuisines (" + STAGES[lost.stage].toLowerCase() + ").");
+        if (lost) { opened = lost.stage; detailed = courses.find(c => c.stage === lost.stage && c.text === lost.text); drawCourses(); return note("Je ne reconnais pas « " + lost.text.trim() + " ». Précise le type de plat."); }
         const min = Number($("min").value) || 0, max = Number($("max").value) || Infinity, guests = Math.min(50, Math.max(1, Number($("guests").value) || 4));
         if (max < min) return message("Le montant maximum est plus petit que le minimum.");
         const limited = min > 0 || max < Infinity;
@@ -1422,26 +1747,45 @@
         for (const w of wines) w.bottles = inCaves(w, used);
         const there = wines.filter(w => w.bottles > 0);
         if (!there.length) return message("Aucune bouteille dans les caves choisies. Coche au moins une cave, ou touche « Tout ».");
-        const area = $("place").value, local = there.filter(w => !area || (w.appellation || "Sans appellation") === area);
-        if (!local.length) return message("Aucune bouteille de cette appellation dans les caves choisies.");
+        const local = there.filter(w => !areas || areas.has(w.appellation || "Sans appellation"));
+        if (!local.length) return message("Aucune bouteille des appellations choisies dans ces caves.");
         const pool = local.filter(w => !limited || (w.price ? w.price >= min && w.price <= max : $("unpriced").checked));
         if (!pool.length) return message("Aucun vin en stock dans cette fourchette de prix. Élargis le montant" + (caves ? " ou choisis d'autres caves" : "") + (local.some(w => !w.price) ? " ou inclus les vins sans prix connu." : "."));
         // En bouteilles de 75 cl, à 6 verres chacune : un verre par plat s'il y en a plusieurs, environ un verre et demi sinon.
-        const one = mode === "one" && list.length > 1, need = guests * (one ? Math.min(3, list.length) : list.length > 1 ? 1 : 1.5) / 6;
+        const one = mode === "one" && list.length > 1, glass = guests / 6, menu = one ? list : serve(list, mode);
+        const need = one ? glass * Math.min(3, new Set(list.map(c => c.stage)).size) : menu.length > 1 ? glass : glass * 1.5;
+        // Deux vins au même service se partagent les verres.
+        if (!one) for (const c of menu) c.need = need / menu.filter(x => x.stage === c.stage).length;
         const [h, mn] = ($("time").value || "20:00").split(":").map(Number);
-        const fresh = { past, list, pool, need, one, guests, start: h * 60 + mn, from: Number($("from").value) };
+        const fresh = { past, list: menu, pool, need, one, guests, start: h * 60 + mn };
         last = fresh;
         show();
+        shownFor = state();
         const first = getComputedStyle(document.documentElement).getPropertyValue("--wine").trim();
-        flood(first, () => $("results").scrollIntoView({ block: "start" }));
+        flood(first, () => go("wines"));
     }
-    function message(text) { const c = el("div", "card"); c.append(el("p", "careful", text)); c.firstChild.style.margin = "0"; $("results").replaceChildren(el("h2", "", "Résultat"), c); $("results").scrollIntoView({ block: "start" }); }
+    /** Tout ce qui change les vins proposés : sert à savoir si les résultats sont encore bons. */
+    const state = () => JSON.stringify([courses, mode, past, caves && [...caves], areas && [...areas], ...["min", "max", "guests", "time"].map(id => $(id).value), $("unpriced").checked]);
+    const note = text => { $("formNote").textContent = text; $("formNote").hidden = false; };
+    const message = text => { go("menu"); note(text); $("formNote").scrollIntoView({ block: "center" }); };
+    function go(name) {
+        view = name;
+        $("hero").hidden = $("form").hidden = name !== "menu"; $("results").hidden = name !== "wines"; $("evening").hidden = name !== "evening";
+        for (const b of $("views").children) b.setAttribute("aria-pressed", String(b.dataset.view === name));
+        scrollTo(0, 0);
+    }
+    /** Les vins et la soirée suivent toujours le menu : s'il a changé, on cherche de nouveau. */
+    function visit(name) {
+        if (name === "menu" || last && shownFor === state()) return go(name);
+        search();
+        if (name === "evening" && shownFor === state()) setTimeout(() => go(name), CALM ? 0 : 640);
+    }
 
     const TONE = { peak: "good", late: "good", early: "", unknown: "", young: "careful", past: "" };
     const span = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : "");
     function advice(w) {
-        const s = serviceOf(w, last.from), parts = ["Entre " + s.range[0] + " et " + s.range[1] + " °C"];
-        parts.push(s.fridge ? "réfrigérateur " + span(s.fridge) + " avant" : s.warm ? "à sortir de la cave " + span(s.warm) + " avant" : "déjà à bonne température");
+        const from = whereOf(w), s = serviceOf(w, from), parts = [(s.range[0] === s.range[1] ? "À " + s.range[0] : "Entre " + s.range[0] + " et " + s.range[1]) + " °C"];
+        parts.push(s.fridge ? "réfrigérateur " + span(s.fridge) + " avant" : s.warm ? (from === 6 ? "à sortir du frigo " : "à sortir de la cave ") + span(s.warm) + " avant" : "déjà à bonne température");
         parts.push(s.decant ? "carafe " + span(s.decant) + " avant" : s.open ? "à ouvrir " + span(s.open) + " avant, sans carafe" : s.stand ? "pas de carafe, à ouvrir juste avant" : "pas de carafe");
         return parts.join(", ") + ".";
     }
@@ -1453,8 +1797,8 @@
         return (note.from === "tag" ? "Tu as mis le tag " + text + " sur sa fiche" : note.from === "commentaire" ? "Ta fiche dit : " + text : "Ta dégustation l'associe à " + text) + (level === 1 ? ", un plat proche" : "") + ".";
     }
     function card(w, verdict, reason, need, when, panels, remove, own, palette) {
-        const c = el("article", "wineCard"), id = el("div", "id"), robe = el("div", "robe"), what = el("div", "what"), marks = el("div", "marks"), facts = el("ul", "facts"), acts = el("div", "acts");
-        const s = serviceOf(w, last.from), places = placesOf(w.id);
+        const c = el("article", "wineCard"), id = el("div", "id"), robe = el("div", "robe"), what = el("div", "what"), marks = el("div", "marks"), facts = el("ul", "facts three"), acts = el("div", "acts");
+        const from = whereOf(w), s = serviceOf(w, from), places = placesOf(w.id);
         robe.style.background = softOf(w);
         robe.append(thumb(w));
         marks.append(el("span", verdict[1], verdict[0] === "Faute de mieux" ? verdict[0] : "Accord " + verdict[0].toLowerCase()), el("span", TONE[w.maturity.state], MARK[w.maturity.state]));
@@ -1464,11 +1808,19 @@
         marks.append(sizeTag(w));
         id.append(robe, what);
         const fact = (value, name) => { const li = el("li"); li.append(el("b", "", value), el("span", "", name)); facts.append(li); };
-        fact(s.range[0] + "-" + s.range[1] + " °C", "au service");
-        if (s.fridge) fact(span(s.fridge), "au frigo avant"); else if (s.warm) fact(span(s.warm), "hors de la cave"); else fact("Prêt", "température");
+        fact((s.range[0] === s.range[1] ? s.range[0] : s.range[0] + "-" + s.range[1]) + " °C", "au service");
+        if (s.fridge) fact(span(s.fridge), "au frigo avant"); else if (s.warm) fact(span(s.warm), from === 6 ? "hors du frigo" : "hors de la cave"); else fact("Prêt", "température");
         fact(s.decant ? span(s.decant) : s.open ? span(s.open) : "Non", s.open ? "ouvert avant" : "carafe");
-        fact(places.length ? places[0].spot : "?", places.length ? places[0].rack + (places.length > 1 ? " +" + (places.length - 1) : "") : "non rangé");
-        c.append(id, facts, ...(palette ? [palette] : []), acts);
+        // Son casier, et l'endroit où elle se trouve ce soir parmi ceux qui sont cochés.
+        const stand = el("div", "stand"), where = el("p", "", "Rangée : ");
+        where.append(el("b", "", places.length ? places[0].rack + ", " + places[0].spot + (places.length > 1 ? " (+" + (places.length - 1) + ")" : "") : LOOSE.toLowerCase()));
+        stand.append(where);
+        if (spots.length > 1) {
+            const line = el("div"); line.setAttribute("role", "group"); line.setAttribute("aria-label", "Où est la bouteille");
+            for (const [t, , , short] of TEMPS) if (spots.includes(t)) { const b = button(short, () => { held[w.id] = t; show(); }); b.setAttribute("aria-pressed", String(t === from)); line.append(b); }
+            stand.append(line);
+        }
+        c.append(id, facts, stand, ...(palette ? [palette] : []), acts);
         const why = el("div");
         why.append(...(own ? [el("p", "", quote(own))] : []), el("p", "", reason), el("p", "", w.maturity.text + "."), el("p", "", "Service : " + advice(w)));
         if (places.length) why.append(el("p", "", "Où : " + places.slice(0, 4).map(p => p.full).join(" ; ") + "."));
@@ -1495,6 +1847,7 @@
         const box = el("div");
         for (const r of rows) {
             const line = el("div", "choice"), text = dress(el("div", "", title(r.w)), r.w), two = el("div", "pair");
+            if (r.part) text.append(el("small", "own2", "Pour : " + r.part.text.toLowerCase()));
             text.append(el("small", "", [verdict(r.pair)[0], STYLES[r.w.style[0]].name.toLowerCase(), r.w.price ? euros(r.w.price) : ""].filter(Boolean).join(", ")), el("small", "", (r.own ? (r.own.note.from === "commentaire" ? "Noté dans ta fiche. " : "Ton accord noté. ") : "") + MARK[r.w.maturity.state]));
             two.append(button("Remplacer", () => choose(r.w)), button("Ajouter aussi", () => add(r.w)));
             text.append(sizeTag(r.w));
@@ -1533,31 +1886,50 @@
     function show() {
         const { past, list, pool, need, one } = last, out = [], served = [];
         const reasonOf = (r, dish) => r.own && r.table < 60 ? "Ce n'est pas l'accord le plus courant, mais c'est le tien." : r.pair >= 60 ? dish.why[0].toUpperCase() + dish.why.slice(1) + (r.region ? ". Et il vient de la même région que le plat" : "") + "." : "Accord moins évident. L'idéal : " + idealOf(dish) + ".";
+        /** Un vin pour plusieurs plats : dire franchement avec lequel il est le moins à l'aise. */
+        const togetherText = (r, c) => {
+            if (!c.parts) return "";
+            const rated = c.parts.map(p => ({ name: p.text, pair: pairing(p.dish, r.w) })), low = rated.sort((a, b) => a.pair - b.pair)[0];
+            return low.pair >= 60 ? "C'est le plus adapté à l'ensemble : il convient à tous les plats de ce service." : "C'est le meilleur compromis pour ce service. Il est moins à l'aise avec : " + low.name.toLowerCase() + ". Pour un vin de plus, touche « Changer » puis « Ajouter aussi ».";
+        };
         /** Un plat et ses vins : le principal, puis ceux qu'on a ajoutés. */
-        const block = (key, rows, r, reason, stage, course, rank, when) => {
-            const more = (extras[key] || []).map(id => rows.find(x => x.w.id === id)).filter(x => x && x.w.id !== r.w.id), each = w => quantity(w, need / (1 + more.length));
+        const block = (key, rows, r, reason, stage, course, rank, when, need, parts) => {
+            const alone = new Map();                        // vin -> sa note sur le plat du service qui lui va le mieux
+            for (const p of parts || []) for (const w of pool) { const x = { ...rate(p.dish, w, need, past), part: p }; if (!alone.has(w.id) || alone.get(w.id).total < x.total) alone.set(w.id, x); }
+            const apart = parts && Math.min(...parts.map(p => pairing(p.dish, r.w))) < 60, best = [...alone.values()].sort((a, b) => b.total - a.total);
+            // Le meilleur vin de chaque plat d'abord, puis les autres.
+            const firsts = (parts || []).map(p => best.find(x => x.part === p)).filter(Boolean), wide = apart ? [...firsts, ...best.filter(x => !firsts.includes(x))] : rows;
+            const more = (extras[key] || []).map(id => alone.get(id) || rows.find(x => x.w.id === id)).filter(x => x && x.w.id !== r.w.id), each = w => quantity(w, need / (1 + more.length));
             for (const x of [r, ...more]) served.push({ w: x.w, stage, qty: each(x.w), course, rank });
-            const list = others(choices(rows, [r.w.id, ...more.map(x => x.w.id)]), w => { picks[key] = w.id; extras[key] = (extras[key] || []).filter(id => id !== w.id); show(); }, w => { picks[key] = r.w.id; (extras[key] ||= []).push(w.id); show(); });
-            return [card(r.w, verdict(r.pair), reason(r), each(r.w), when, [["Changer", list]], null, r.own, colors(rows, r, w => { picks[key] = w.id; extras[key] = (extras[key] || []).filter(id => id !== w.id); show(); })),
-                ...more.map(x => card(x.w, verdict(x.pair), reason(x), each(x.w), when + ", en plus", [], () => { extras[key] = extras[key].filter(id => id !== x.w.id); show(); }, x.own))];
+            const list = others((apart ? wide.filter(x => x.w.id !== r.w.id && !more.includes(x) && x.pair >= 60).slice(0, 15) : choices(rows, [r.w.id, ...more.map(x => x.w.id)])), w => { picks[key] = w.id; extras[key] = (extras[key] || []).filter(id => id !== w.id); show(); }, w => { picks[key] = r.w.id; (extras[key] ||= []).push(w.id); show(); });
+            // Un vin ajouté pour un plat précis : le premier n'a plus qu'à s'accorder avec les autres.
+            const rest = (parts || []).filter(p => !more.some(x => x.part === p)), shared = parts && rest.length && rest.length < parts.length;
+            const pair = shared ? Math.round(Math.min(...rest.map(p => pairing(p.dish, r.w)))) : r.pair;
+            if (shared) when = STAGES[stage] + " : " + rest.map(p => nice(p.text)).join(", ");
+            return [card(r.w, verdict(pair), shared && pair >= 60 ? "Choisi pour : " + rest.map(p => p.text.toLowerCase()).join(", ") + "." : reason(r), each(r.w), when, [["Changer", list]], null, r.own, colors(rows, r, w => { picks[key] = w.id; extras[key] = (extras[key] || []).filter(id => id !== w.id); show(); })),
+                ...more.map(x => card(x.w, verdict(x.pair), x.part ? "Choisi pour : " + x.part.text.toLowerCase() + "." : reason(x), each(x.w), x.part ? STAGES[stage] + " : " + nice(x.part.text) + ", en plus" : when + ", en plus", [], () => { extras[key] = extras[key].filter(id => id !== x.w.id); show(); }, x.own))];
         };
         if (one) {
             const rows = planOne(list, pool, need, past), r = rows.find(x => x.w.id === picks.one) || rows[0];
-            if (r.worst < 60) out.push(el("p", "link", "Tes plats demandent des vins différents. « Un par plat » donnera un meilleur accord."));
-            out.push(...block("one", rows, r, x => x.worst < 60 ? "Il est moins à l'aise avec : " + x.weak.dish.name.toLowerCase() + "." : "Il convient à tous tes plats.", list[0].stage, 0, 0, "Pour tout le repas"));
+            if (r.worst < 60) out.push(el("p", "link", "Tes plats demandent des vins différents. Dans le menu, « un vin par service » donnera un meilleur accord."));
+            out.push(...block("one", rows, r, x => x.worst < 60 ? "Il est moins à l'aise avec : " + x.weak.dish.name.toLowerCase() + "." : "Il convient à tous tes plats.", list[0].stage, 0, 0, "Pour tout le repas", need));
         } else {
-            const { chosen, lists } = plan(list, pool, need, picks, past), ranks = {};
+            const { chosen, lists } = plan(list, pool, need, picks, past);
             chosen.forEach((r, i) => {
-                const { stage, dish, text } = list[i], note = step(chosen[i - 1]?.w, r.w, stage)[1], rank = ranks[stage] = (ranks[stage] ?? -1) + 1;
+                const { stage, dish, text } = list[i], note = list[i - 1]?.stage === stage ? "" : step(chosen[i - 1]?.w, r.w, stage)[1];
                 if (note) out.push(el("p", "link", note));
-                out.push(...block(i, lists[i], r, x => reasonOf(x, dish), stage, i, rank, STAGES[stage] + (text.trim() ? ", " + text.trim() : "")));
+                if (list[i].parts && !(extras[i] || []).length && Math.min(...list[i].parts.map(p => pairing(p.dish, r.w))) < 50) out.push(el("p", "link", STAGES[stage] + " : ces plats demandent des vins différents. Voici le meilleur compromis, et « Changer » permet d'en ajouter un."));
+                out.push(...block(i, lists[i], r, x => togetherText(x, list[i]) || reasonOf(x, dish), stage, i, 0, STAGES[stage] + (text.trim() ? " : " + nice(text.trim()) : ""), list[i].need || need, list[i].parts));
             });
         }
         const { head, rest } = recap(served);
         out.unshift(el("h2", "", "Ta sélection"), head);
-        out.push(...rest);
         out.push(el("p", "muted", "Accords calculés d'après des usages courants, et apogée estimée par appellation quand ta fiche PLOC ne l'indique pas. Ton goût reste le meilleur juge : un plat noté dans les tags, les commentaires (« parfait avec… ») ou les dégustations de tes vins passe devant." + (unknownStyle ? " " + plural(unknownStyle, "vin sans couleur dans PLOC a été laissé", "vins sans couleur dans PLOC ont été laissés") + " de côté." : "")));
+        const next = button("Voir le déroulé de la soirée", () => go("evening"), "main"), back = button("Modifier le menu", () => go("menu"), "back");
+        for (const b of [next, back]) { b.style.width = "100%"; b.style.marginBottom = "10px"; }
+        out.push(next, back);
         $("results").replaceChildren(...out);
+        $("evening").replaceChildren(...rest);
     }
 
     // ---- Récapitulatif ----
@@ -1568,7 +1940,7 @@
         return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
     }
     function recap(served) {
-        const { guests, start, from } = last, lines = new Map();
+        const { guests, start } = last, lines = new Map();
         for (const x of served) { const l = lines.get(x.w.id) || { w: x.w, qty: 0, stages: [] }; l.qty += x.qty; if (!l.stages.includes(STAGES[x.stage])) l.stages.push(STAGES[x.stage]); lines.set(x.w.id, l); }
         const rows = [...lines.values()], bottles = rows.reduce((n, l) => n + l.qty, 0), total = rows.reduce((n, l) => n + l.qty * l.w.price, 0), blind = rows.filter(l => !l.w.price).length;
         const said = ["Vins du repas, " + plural(guests, "convive", "convives"), ""], bill = el("table", "bill"), body = el("tbody");
@@ -1591,7 +1963,7 @@
         const total2 = el("tr"), name = el("th", "", "Total");
         name.scope = "row"; total2.append(name, el("td", "", (blind ? "≥ " : "") + euros(total))); body.append(total2);
         const plan = el("ol", "plan"), groups = [];
-        for (const s of schedule(served, start, from)) {
+        for (const s of schedule(served, start, whereOf)) {
             const what = s.serve ? "Servir" + (last.one ? "" : " (" + STAGES[s.stage].toLowerCase() + ")") : s.action, prev = groups[groups.length - 1], text = (s.qty > 1 ? s.qty + " × " : "") + title(s.w);
             if (prev && prev.time === clock(s.time) && prev.what === what) prev.wines.push(text); else groups.push({ time: clock(s.time), what, wines: [text], w: s.w, serve: s.serve });
         }
@@ -1644,23 +2016,26 @@
     async function init() {
         await loadCellar();
         const n = wines.reduce((s, w) => s + w.bottles, 0);
-        say(!inPloc ? "Démo avec une cave fictive. Ouvre la page depuis PLOC pour choisir dans la tienne." : n ? "Le meilleur accord parmi tes " + n + " bouteilles." : "Aucune bouteille en stock dans PLOC.");
-        $("form").hidden = !n;
-        $("budgets").replaceChildren(...BUDGETS.map(b => button(b[0], () => { $("min").value = b[1]; $("max").value = b[2]; drawBudget(); })), button("Autre montant", () => { $("exact").hidden = !$("exact").hidden; if (!$("exact").hidden) $("min").focus(); }));
-        for (const id of ["min", "max"]) $(id).addEventListener("input", drawBudget);
-        for (const b of document.querySelectorAll("[data-mode]")) b.addEventListener("click", () => { mode = b.dataset.mode; for (const x of document.querySelectorAll("[data-mode]")) x.setAttribute("aria-pressed", String(x === b)); });
+        say(!inPloc ? "Démo avec une cave fictive : ouvre-la dans PLOC." : n ? "Le meilleur accord parmi tes " + n + " bouteilles." : "Aucune bouteille en stock dans PLOC.");
+        $("form").hidden = $("views").hidden = !n;
+        for (const b of $("views").children) b.addEventListener("click", () => visit(b.dataset.view));
+        go("menu"); $("form").hidden = !n;
+        $("budgets").replaceChildren(...BUDGETS.map(b => button(b[0], () => { $("min").value = b[1]; $("max").value = b[2]; drawBudget(); drawSentence(); })));
+        for (const id of ["min", "max", "guests", "time"]) $(id).addEventListener("input", () => { drawBudget(); drawSentence(); });
+        const guests = by => () => { $("guests").value = Math.min(50, Math.max(1, (Number($("guests").value) || 4) + by)); drawSentence(); };
+        $("fewer").addEventListener("click", guests(-1)); $("moreGuests").addEventListener("click", guests(1));
+        for (const b of document.querySelectorAll("[data-open]")) b.addEventListener("click", () => openSheet(b.dataset.open));
+        $("sheetOk").addEventListener("click", () => $("sheet").close());
+        $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && e.clientY < $("sheet").getBoundingClientRect().top) $("sheet").close(); });
+        $("sheet").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); $("sheet").close(); } });
+        $("mode").addEventListener("change", () => { mode = $("mode").value; });
         $("past").addEventListener("change", () => { past = $("past").value; });
-        $("addCourse").addEventListener("click", () => {
-            const next = ["entree", "plat", "fromage", "dessert", "apero"].find(s => !courses.some(c => c.stage === s)) || "plat";
-            courses.push({ stage: next, text: "", chosen: null });
-            courses.sort((a, b) => Object.keys(STAGES).indexOf(a.stage) - Object.keys(STAGES).indexOf(b.stage));
-            drawCourses();
-        });
         $("form").addEventListener("submit", search);
         const names = readCaves();
+        if (inPloc) try { const kept = await sdk.storage.get("accords-cave.spots", null), known = TEMPS.map(x => x[0]).filter(t => Array.isArray(kept) && kept.includes(t)); if (known.length) spots = known; } catch (e) { /* facultatif */ }
+        document.querySelector('[data-open="caves"]').disabled = names.length < 2;
         if (names.length > 1) {
             if (inPloc) try { caves = knownCaves(await sdk.storage.get("accords-cave.caves", null), names); } catch (e) { /* facultatif */ }
-            $("cavesRow").hidden = false;
             cavePicker($("caves"), names, caves, name => wines.reduce((s, w) => s + (w.racks.get(name) || 0), 0), set => {
                 caves = set; drawCaves(); drawBudget();
                 if (inPloc) sdk.storage.set("accords-cave.caves", caves && [...caves]).catch(() => {});

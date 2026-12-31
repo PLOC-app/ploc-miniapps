@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="label">
 <meta name="description" content="Repère les informations qui manquent dans tes fiches, propose des valeurs et les photos à ajouter, et ne les écrit dans PLOC qu'après ton accord.">
 <meta name="author" content="projet88ai">
-<meta name="ploc:version" content="0.7.2">
+<meta name="ploc:version" content="0.9.2">
 <meta name="ploc:category" content="organization">
 <meta name="ploc:permissions" content="write">
 <title>Compléter mes fiches</title>
@@ -17,7 +17,7 @@
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html { background: var(--bg); }
-    body { font-family: -apple-system, system-ui, Arial, sans-serif; margin: 0 auto; max-width: 640px; padding: 20px 16px calc(32px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--text); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, system-ui, Arial, sans-serif; margin: 0 auto; max-width: 640px; padding: 20px 16px calc(32px + var(--inset, env(safe-area-inset-bottom))); background: var(--bg); color: var(--text); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
     h1 { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
     h2 { font-size: 1.2rem; font-weight: 700; line-height: 1.2; margin: 0 0 10px; }
     p { margin: 0 0 12px; }
@@ -58,6 +58,7 @@
     .wines .thumb + div { flex: 1; }
     #reportList { max-height: 50vh; overflow-y: auto; } #reportList button { width: 100%; text-align: left; background: transparent; padding: 10px 0; border-radius: 0; border-top: 1px solid var(--line); font-weight: 400; } #reportList b, #reportList span { display: block; overflow-wrap: anywhere; }
     .file { flex: 1 1 100%; position: relative; display: grid; place-items: center; min-height: 48px; border-radius: 12px; background: var(--main); color: var(--on); font-weight: 700; cursor: pointer; } .file input { position: absolute; inset: 0; height: 100%; opacity: 0; } .file:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .frame { min-height: 64px; margin-top: 8px; padding: 12px; display: grid; place-items: center; border: 2px dashed var(--edge); border-radius: 14px; color: var(--muted); text-align: center; overflow: hidden; -webkit-user-select: text; user-select: text; caret-color: transparent; } .frame:empty::before { content: attr(data-hint); } .frame:focus { outline: 3px solid var(--main); outline-offset: 2px; } .hint { margin: 10px 0 0; font-weight: 600; line-height: 1.35; }
     .try { display: block; max-width: 100%; max-height: 50vh; margin: 14px auto; border-radius: 14px; }
     #more { width: 100%; margin-top: 10px; background: var(--card); }
 
@@ -74,7 +75,7 @@
     .line .why { font-size: .92rem; color: var(--muted); margin: 0; overflow-wrap: anywhere; } .why s { color: var(--text); }
     .span { display: flex; align-items: center; gap: 8px; }
     .either { display: flex; gap: 6px; flex-wrap: wrap; } .either button { flex: 1 1 40%; font-size: .92rem; }
-    .bar { position: fixed; inset: auto 0 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+    .bar { position: fixed; inset: auto 0 0; padding: 10px 16px calc(10px + var(--inset, env(safe-area-inset-bottom))); background: var(--bg); border-top: 1px solid var(--line); }
     .bar .row { max-width: 608px; margin: 0 auto; flex-wrap: nowrap; } .bar .main { flex: 2 1 auto; } .bar button:not(.main) { background: var(--card); }
     dialog { border: 0; border-radius: 22px; padding: 20px; max-width: min(420px, calc(100vw - 32px)); background: var(--card); color: var(--text); } dialog::backdrop { background: rgb(6 20 28 / .6); }
     #dlgText { white-space: pre-line; }
@@ -96,7 +97,22 @@
     .q input, .q select { min-height: 48px; } .q.full > input, .q.full > select, .q.full .span input { box-shadow: inset 0 0 0 2px var(--main); } .alone .q label { font-size: 1.2rem; }
     .picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .picks button { border-radius: 24px; min-height: 46px; padding: 8px 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--main); font-weight: 600; } .picks button[aria-pressed="true"] { background: var(--main); color: var(--on); } .picks small { display: block; font-weight: 400; font-size: .78rem; color: var(--muted); } .picks button[aria-pressed="true"] small { color: var(--on); }
     #wholeGo { width: 100%; background: transparent; color: var(--accent); font-weight: 600; }
-    #toast { position: fixed; left: 16px; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); max-width: 608px; margin: 0 auto; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 16px; background: #0b2a38; color: #ecf6fa; font-size: .95rem; box-shadow: 0 8px 24px rgb(6 20 28 / .3); } #toast button { flex: none; background: transparent; color: #7dd3f0; font-weight: 700; }
+    #toast { position: fixed; left: 16px; right: 16px; bottom: calc(82px + var(--inset, env(safe-area-inset-bottom))); max-width: 608px; margin: 0 auto; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 16px; background: #0b2a38; color: #ecf6fa; font-size: .95rem; box-shadow: 0 8px 24px rgb(6 20 28 / .3); } #toast button { flex: none; background: transparent; color: #7dd3f0; font-weight: 700; }
+/*UI*/
+    /* Une couleur par rôle : bleu nuit pour agir, vert pour oui, ambre pour non, contour pour le reste, bleu clair pour ce qui est choisi. */
+    :root { --go: #0b4461; --onGo: #fff; --yes: #1c6b4f; --onYes: #fff; --no: #f2b04a; --onNo: #2b1a00; --edge: #8fb3c4; }
+    @media (prefers-color-scheme: dark) { :root { --go: #e6f6fc; --onGo: #0b2a38; --yes: #7fd0aa; --onYes: #06281b; --no: #f0b255; --onNo: #2b1a00; --edge: #56788a; } }
+    button.main, .file { background: var(--go); color: var(--onGo); font-weight: 700; }
+    button.yes { background: var(--yes); color: var(--onYes); font-weight: 700; } button.no { background: var(--no); color: var(--onNo); font-weight: 700; }
+    .row > button:not(.main, .yes, .no, [aria-pressed]), button.back { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+    button.back { font-weight: 700; color: var(--accent); }
+    button.danger, .row > button.danger { color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); background: transparent; }
+    #jump { position: fixed; left: 0; right: 0; bottom: var(--dock, 0px); z-index: 4; padding: 6px 12px calc(6px + var(--safe, var(--inset, env(safe-area-inset-bottom)))); background: var(--bg); border-top: 1px solid var(--line); }
+    #jump > div { max-width: 608px; margin: 0 auto; display: grid; grid-template-columns: 1fr 52px 64px 52px 1fr; gap: 6px; align-items: center; }
+    #jump button { min-height: 44px; padding: 0 6px; font-size: .92rem; font-weight: 700; background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--edge); }
+    #jump button:disabled { opacity: .35; } #jump span { text-align: center; font-size: .88rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+    body.jumping { padding-bottom: calc(80px + var(--dock, 0px) + var(--inset, env(safe-area-inset-bottom))); }
+    /*/UI*/
 </style>
 </head>
 <body>
@@ -123,6 +139,57 @@
     <dialog id="dlg"><p id="dlgText"></p><div class="row"><button type="button" id="dlgNo">Annuler</button><button type="button" class="main" id="dlgYes">Continuer</button></div></dialog>
     <div id="toast" role="status" hidden><span></span><button type="button">Annuler</button></div>
     <dialog id="big"><div id="bigBox"><img alt="Photo de l'étiquette"></div><div class="row"><button type="button" id="bigNear">Agrandir</button><button type="button" id="bigShut" class="main">Fermer</button></div></dialog>
+<!--JUMP-->
+<nav id="jump" aria-label="Se déplacer dans la page" hidden><div><button type="button" data-to="top">Début</button><button type="button" data-to="-1" aria-label="Écran précédent">▲</button><span></span><button type="button" data-to="1" aria-label="Écran suivant">▼</button><button type="button" data-to="end">Fin</button></div></nav>
+<script>
+/* Long pages: one tap to the start or the end, or one screen at a time. */
+(() => {
+    const bar = document.getElementById("jump"), page = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const buttons = [...bar.querySelectorAll("button")];
+    const seen = node => node && node.getClientRects().length > 0;
+    let asked = 0, inset = 0, width = 0;
+    /* Only real changes are written: rewriting the same thing would call this function again, on every frame. */
+    const css = (name, value) => { if (page.style.getPropertyValue(name) !== value) page.style.setProperty(name, value); };
+    const off = (button, value) => { if (button.disabled !== value) button.disabled = value; };
+    /** The margin of the phone's bottom edge, kept steady: it may change while the page bounces, which would shake the text. */
+    const probe = document.createElement("i");
+    probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:env(safe-area-inset-bottom)";
+    document.body.append(probe);
+    function show() {
+        asked = 0;
+        if (width !== innerWidth) { width = innerWidth; inset = 0; }
+        inset = Math.max(inset, probe.offsetHeight);
+        css("--inset", inset + "px");
+        const dock = document.querySelector(".dock"), height = seen(dock) ? dock.offsetHeight : 0, view = innerHeight;
+        const own = document.querySelector(".bar .main"), long = page.scrollHeight > view * 2.2 && !seen(own);
+        css("--dock", height + "px");
+        css("--safe", height ? "0px" : inset + "px");
+        if (bar.hidden === long) bar.hidden = !long;
+        const roomy = long || height > 0;
+        if (document.body.classList.contains("jumping") !== roomy) document.body.classList.toggle("jumping", roomy);
+        if (!long) return;
+        const step = view - height - 140, last = page.scrollHeight - view, pages = Math.ceil(last / step) + 1;
+        const at = scrollY >= last - 4 ? pages : Math.min(pages, Math.round(scrollY / step) + 1);
+        const count = bar.querySelector("span"), text = at + " / " + pages;
+        if (count.textContent !== text) count.textContent = text;
+        for (const b of buttons.slice(0, 2)) off(b, scrollY < 4);
+        for (const b of buttons.slice(2)) off(b, scrollY >= last - 4);
+    }
+    const plan = () => { asked ||= requestAnimationFrame(show); };
+    for (const b of buttons) b.addEventListener("click", () => {
+        const to = b.dataset.to, dock = parseFloat(page.style.getPropertyValue("--dock")) || 0;
+        if (to === "top") scrollTo(0, 0);
+        else if (to === "end") scrollTo(0, page.scrollHeight);
+        else scrollBy({ top: Number(to) * (innerHeight - dock - 140), behavior: calm.matches ? "auto" : "smooth" });
+    });
+    addEventListener("scroll", plan, { passive: true });
+    addEventListener("resize", plan);
+    new ResizeObserver(plan).observe(document.body);
+    new MutationObserver(list => { if (list.some(m => !bar.contains(m.target))) plan(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+    plan();
+})();
+</script>
+<!--/JUMP-->
 <script>
 (() => {
     const $ = id => document.getElementById(id);
@@ -288,7 +355,7 @@
     }
 
 
-    let wines = [], lists = {}, now = null, filter = "todo", shown = 40, busy = false, saved = false, last = [], report = [];
+    let wines = [], lists = {}, now = null, filter = "todo", shown = 40, busy = false, saved = false, report = [];
 
     // ---- Reading ---------------------------------------------------------------------------------------------------
 
@@ -477,12 +544,16 @@
                 await found.save(); if (!found.id) throw new Error("PLOC n'a pas créé la région « " + text + " »"); lists.region.push(found);
             }
             const place = byId("appellation", w.appellationId);
+            if (place?.regionId && place.regionId !== found.id && !all.includes("appellation")) {
+                // An appellation belongs to one region: the sheet cannot say another one.
+                const twin = pickByName("appellation", repair(place.name), m => m.regionId === found.id);
+                if (!twin) throw new Error("« " + repair(place.name) + " » est rangée dans une autre région dans PLOC (" + repair(byId("region", place.regionId)?.name || "?") + "). Change plutôt l'appellation");
+                w.appellation = twin.id;
+            } else if (place?.regionId && place.regionId !== found.id) w.appellation = null;
             w.region = found.id;
             if (found.countryId) w.country = found.countryId;
-            if (place && place.regionId !== found.id && all.includes("appellation")) w.appellation = null;
-            else if (place && place.regionId !== found.id) await set(w, "appellation", repair(place.name));      // the same appellation, in its new region
         } else if (field === "appellation") {
-            let found = pickByName("appellation", text, m => m.regionId === w.regionId) || (w.regionId ? null : pickByName("appellation", text));
+            let found = pickByName("appellation", text, m => m.regionId === w.regionId) || pickByName("appellation", text);       // never a second one: the region of the sheet follows
             if (!found) {
                 const region = byId("region", w.regionId);
                 if (!region) throw new Error("Appellation : choisis d'abord la région");
@@ -573,9 +644,14 @@
         return saved = true;
     }
     // One sheet after another: the next one opens at once while PLOC writes the one before.
-    let turnLine = Promise.resolve(), agreed = false, session = [], done = 0, waiting2 = 0;
+    let turnLine = Promise.resolve(), agreed = false, done = 0, waiting2 = 0;
+    // What can be undone, the latest on top: a group of sheets, or the sheets written one after another.
+    const pile = [];
+    let session = null;
+    const last = () => pile.at(-1) || [];
+    function drop(list) { const i = pile.indexOf(list); if (i >= 0) pile.splice(i, 1); if (session === list) session = null; }
     async function agree() {
-        if (!agreed && !await ask("Enregistrer au fil des fiches ?\n\nChaque valeur ou photo que tu valides est écrite tout de suite dans la fiche du vin affiché, dans PLOC. Ta cave est sauvegardée avant, et tu peux annuler les valeurs après chaque fiche.", "Commencer")) return false;
+        if (!agreed && !await ask("Enregistrer au fil des fiches ?\n\nChaque valeur ou photo que tu valides est écrite tout de suite dans la fiche du vin affiché, dans PLOC. Ta cave est sauvegardée avant, et tu peux annuler les valeurs après chaque fiche.\n\nUn producteur, une région ou une appellation qui n'existe pas encore est créé. Ces créations et les photos ne s'annulent pas.", "Commencer")) return false;
         agreed = true;
         return backup();
     }
@@ -583,10 +659,14 @@
         if (!await agree()) return false;
         waiting2++;
         turnLine = turnLine.then(async () => {
-            const before = report, kept = last, r = await writeAll([[id, wanted, expected]]), entry = last === kept ? null : last[0];
+            const before = report, r = await writeAll([[id, wanted, expected]]), entry = r?.kept[0];
             // Undoing goes back to how the sheet was at the start, even if it was written twice.
-            if (entry) session = [...session.filter(l => l.id !== id), { ...entry, old: session.find(l => l.id === id)?.old || entry.old }];
-            last = session.length ? session : kept; report = [...before, ...(r?.problems || [])];
+            if (entry) {
+                if (!session) pile.push(session = []);
+                const first = session.find(l => l.id === id);
+                if (!first) session.push(entry);
+            }
+            report = [...before, ...(r?.problems || [])];
             await refresh([id]);
             const name = full(wines.find(w => w.id === id));
             if (r?.count || r?.already) done++;
@@ -598,7 +678,7 @@
     function toast(text, id) {
         const box = $("toast"), back = box.lastChild;
         box.firstChild.textContent = text; box.hidden = false; back.hidden = !id;
-        back.onclick = () => run(async () => { box.hidden = true; await turnLine; const one = session.filter(l => l.id === id); if (!one.length) return; await restore(one); session = session.filter(l => l.id !== id); last = session; done--; await refresh([id]); if (now) open(id); else renderHome(); say(full(wines.find(w => w.id === id)) + " : remis comme avant."); });
+        back.onclick = () => run(async () => { box.hidden = true; await turnLine; const at = session ? session.findIndex(l => l.id === id) : -1; if (at < 0) return; const missed = await restore([session[at]]); if (!missed.length) { session.splice(at, 1); if (!session.length) drop(session); done--; } await refresh([id]); if (now) open(id); else renderHome(); say(full(wines.find(w => w.id === id)) + (missed.length ? " : pas pu être remis comme avant." : " : remis comme avant.")); });
         clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.hidden = true; }, 5000);
     }
     /** Runs a list of [id, wanted, expected] with a backup before the first one. Returns what was done. */
@@ -622,9 +702,8 @@
                 }
             }
         } finally { try { if (!demo) await sdk.ploud?.unlock?.(); } catch (e) { /* optional */ } }
-        if (kept.length) last = kept;
         report = problems;
-        return { count, already, sheets: kept.length, problems };
+        return { count, already, sheets: kept.length, problems, kept };
     }
     async function refresh(ids) {
         for (const id of ids) {
@@ -719,8 +798,8 @@
         $("report").hidden = !report.length;
         $("reportTitle").textContent = plural(report.length, "info n'est pas passée", "infos ne sont pas passées");
         $("reportList").replaceChildren(...report.map(p => { const li = el("li"), b = button("", () => wines.some(w => w.id === p.id) && open(p.id)); b.append(el("b", "", p.title), el("span", "muted", p.text + (p.wanted ? ". Voulu : " + p.wanted : ""))); li.append(b); return li; }));
-        $("undo").hidden = !last.length;
-        $("undo").textContent = "Annuler le dernier enregistrement (" + plural(last.length, "fiche", "fiches") + ")";
+        $("undo").hidden = !last().length;
+        $("undo").textContent = "Annuler le dernier enregistrement (" + plural(last().length, "fiche", "fiches") + ")" + (pile.length > 1 ? ", puis le précédent" : "");
         $("chips").replaceChildren(...Object.entries(FILTERS).filter(([key, [, test]]) => (key !== "photo" || seesPhotos) && (key === "todo" || key === filter || wines.some(w => test(w) && kept(w) && lacks(w)))).map(([key, [title, test]]) => {
             const b = button(title + " " + wines.filter(w => test(w) && kept(w) && lacks(w)).length, () => { filter = key; shown = 40; renderHome(); });
             b.setAttribute("aria-pressed", filter === key);
@@ -959,13 +1038,15 @@
         const had = wines[i].photo; wines[i] = card(w); wines[i].photo ||= had; think(); open(id, true);
     }
     /** Ways to give a photo to a sheet: the camera or the library, a picture found on the web, another vintage, or the address of a picture. */
+    const picked = new Map();                               // the picture chosen for a sheet, kept if the sheet is drawn again
     function photoCard(box, w) {
-        const zone = el("div"), look = src => {
+        const ways = el("div"), zone = el("div"), look = src => {
+            picked.set(w.id, src); ways.hidden = true; hint("");
             const img = el("img", "try"); img.src = src; img.alt = "Photo choisie";
-            zone.replaceChildren(img, rowOf(button("Autre photo", () => zone.replaceChildren()), button("Ajouter cette photo", () => run(async () => {
+            zone.replaceChildren(img, rowOf(button("Autre photo", () => { picked.delete(w.id); zone.replaceChildren(); ways.hidden = false; }), button("Ajouter cette photo", () => run(async () => {
                 if (!await agree()) return;
                 await turnLine; await addPhoto(w.id, src);
-                small.delete(w.id); w.photo = true; think();
+                picked.delete(w.id); small.delete(w.id); w.photo = true; think();
                 if (gap !== "photo") { open(w.id, true); return say("Photo ajoutée."); }
                 const to = trail.slice(trail.indexOf(w.id) + 1).find(x => { const n = wines.find(y => y.id === x); return n && !n.photo; });
                 if (to) open(to); else home();
@@ -977,19 +1058,55 @@
 const what = full(w) + " " + (w.v.cuvee && !fold(w.v.name).includes(fold(w.v.cuvee)) ? w.v.cuvee + " " : "") + (fold(w.v.name).includes(fold(w.v.owner)) ? "" : w.v.owner);
         const google = button("Chercher sur Google", () => visit("https://www.google.com/search?udm=2&q=" + encodeURIComponent(what + " " + (w.v.appellation || w.v.color) + " vin bouteille")));
         const vivino = button("Chercher sur Vivino", () => visit("https://www.vivino.com/search/wines?q=" + encodeURIComponent(what)));
-        // The picture copied in the browser, straight from the clipboard.
-        const paste = button("Coller l'image copiée", () => run(async () => {
-            let blob = null;
-            try { for (const item of await navigator.clipboard.read()) { const type = item.types.find(t => t.startsWith("image/")); if (type) { blob = await item.getType(type); break; } } }
-            catch (e) { throw new Error("PLOC ne laisse pas coller ici. Enregistre l'image dans tes photos, puis touche « Prendre ou choisir une photo »"); }
-            if (!blob) throw new Error("Aucune image copiée. Dans le navigateur, garde le doigt sur l'image, puis « Copier »");
-            const url = URL.createObjectURL(blob);
-            try { look(await shrink(url, 1400)); } finally { URL.revokeObjectURL(url); }
-        }));
+        // A copied picture: with the button when the phone allows it, or by hand in the frame below. Never blocks the page.
+        const note = el("p", "hint"), hint = text => { note.textContent = text; note.hidden = !text; };
+        note.setAttribute("role", "status"); note.hidden = true;
+        let fromAddress = null;
+        const show = src => { look(src); zone.scrollIntoView({ block: "center" }); };
+        const NONE = "Aucune image trouvée. Dans le navigateur, garde le doigt sur l'image, puis « Copier l'image » ou « Copier ».";
+        const BY_HAND = "Le collage direct n'a pas répondu. Garde le doigt dans le cadre en pointillés, puis touche « Coller ».";
+        /** Files first, then the picture inside copied web content, then a plain address. */
+        async function take(files, html, text) {
+            for (const f of files) if (f && f.type.startsWith("image/")) { const url = URL.createObjectURL(f); try { return show(await shrink(url, 1400)); } catch (e) { /* next one */ } finally { URL.revokeObjectURL(url); } }
+            const page = html ? new DOMParser().parseFromString(html, "text/html").querySelector("img[src]")?.getAttribute("src") : "", src = [page, (text || "").trim()].find(x => /^(data:image\/|https:\/\/)/.test(x || ""));
+            if (src?.startsWith("data:")) return show(await shrink(src, 1400));
+            if (src && fromAddress) { hint("Téléchargement de l'image…"); return show(await fromAddress(src)); }
+            throw new Error(src ? "Le navigateur n'a copié que l'adresse de l'image. Ouvre l'image en grand, enregistre-la dans tes photos, puis touche « Prendre ou choisir une photo »." : NONE);
+        }
+        const paste = button("Coller l'image copiée", async () => {
+            hint("");
+            let answered = false;
+            const slow = setTimeout(() => { if (!answered) hint(BY_HAND); }, 4000);
+            try {
+                const items = await navigator.clipboard.read(), files = [], texts = {};
+                for (const item of items) for (const type of item.types) try {
+                    if (type.startsWith("image/")) files.push(await item.getType(type));
+                    else if (type === "text/html" || type === "text/plain" || type === "text/uri-list") texts[type] = await (await item.getType(type)).text();
+                } catch (e) { /* this form cannot be read, another one may */ }
+                answered = true;
+                await take(files, texts["text/html"], texts["text/uri-list"] || texts["text/plain"]);
+            } catch (e) { hint(answered ? e.message : BY_HAND); }
+            finally { answered = true; clearTimeout(slow); }
+        });
+        const frame = el("div", "frame"); frame.contentEditable = "true"; frame.inputMode = "none"; frame.setAttribute("role", "textbox"); frame.setAttribute("aria-label", "Coller une image ici"); frame.dataset.hint = "Ou garde le doigt ici, puis « Coller »";
+        const pasted = event => {
+            const d = event.clipboardData; if (!d) return;
+            const files = [...d.files, ...[...d.items].filter(i => i.kind === "file").map(i => i.getAsFile())].filter(Boolean), html = d.getData("text/html"), text = d.getData("text/uri-list") || d.getData("text/plain");
+            if (!files.length && !html && !text) return;    // some phones only drop the picture in the frame: see just below
+            event.preventDefault(); event.stopPropagation();
+            take(files, html, text).catch(e => hint(e.message));
+        };
+        frame.addEventListener("paste", pasted);
+        frame.addEventListener("input", async () => {
+            const img = frame.querySelector("img"), src = img?.src; frame.replaceChildren(); frame.blur();
+            if (!src) return hint(NONE);
+            try { show(/^(blob|data):/.test(src) ? await shrink(src, 1400) : fromAddress ? await fromAddress(src) : (() => { throw new Error(NONE); })()); } catch (e) { hint(e.message); }
+        });
+        document.onpaste = event => { if (box.isConnected && !box.hidden && !/^(INPUT|TEXTAREA)$/.test(event.target.tagName)) pasted(event); };
         const actions = rowOf(pick), web = el("details"), first = n => fold(n).replace(/\b(19|20)\d\d\b/g, "").trim();
         const twin = wines.filter(o => o !== w && o.photo && o.v.owner && first(o.v.name) === first(w.v.name) && o.v.color === w.v.color).sort((a, b) => (b.v.cuvee === w.v.cuvee) - (a.v.cuvee === w.v.cuvee) || Math.abs(a.v.vintage - w.v.vintage) - Math.abs(b.v.vintage - w.v.vintage))[0];
         if (twin) actions.append(button("Reprendre celle de " + full(twin) + (twin.v.cuvee ? ", " + twin.v.cuvee : ""), () => run(async () => { const src = await readPhoto(twin.id); if (!src) throw new Error("Cette photo ne se lit pas"); look(await shrink(src, 1400)); })));
-        box.replaceChildren(el("h2", "", "Pas encore de photo"), actions, web, zone); web.style.marginTop = "12px"; web.append(el("summary", "", "Chercher l'image sur internet"), rowOf(google, vivino, paste)); web.children[1].style.marginTop = "8px"; box.hidden = false;
+        box.replaceChildren(el("h2", "", "Pas encore de photo"), zone, ways, note); ways.append(actions, web, rowOf(paste), frame); ways.hidden = picked.has(w.id); web.style.marginTop = "12px"; frame.previousSibling.style.marginTop = "12px"; if (picked.has(w.id)) look(picked.get(w.id)); web.append(el("summary", "", "Chercher l'image sur internet"), rowOf(google, vivino)); web.children[1].style.marginTop = "8px"; box.hidden = false;
     }
     const rowOf = (...nodes) => { const n = el("div", "row"); n.append(...nodes); return n; };
     function home() { now = null; report = report.filter(Boolean); $("sheet").hidden = true; $("sheet").replaceChildren(); $("home").hidden = false; renderHome(); scrollTo(0, 0); }
@@ -997,11 +1114,12 @@ const what = full(w) + " " + (w.v.cuvee && !fold(w.v.name).includes(fold(w.v.cuv
     $("start").onclick = () => { const first = queue().find(w => count(w) || w.empty.length); if (first) open(first.id); };
     $("walk").onclick = () => { walk = !walk; shown = 40; renderHome(); };
     $("bulkGo").onclick = () => run(async () => {
-        await turnLine; session = [];
+        await turnLine;
         const jobs = bulkJobs(), n = jobs.reduce((s, j) => s + Object.keys(j[1]).length, 0);
-        if (!await ask("Enregistrer " + plural(n, "info", "infos") + " dans " + plural(jobs.length, "fiche", "fiches") + " de PLOC ?\n\nTa cave est sauvegardée avant. Le stock et les casiers ne changent pas.", "Enregistrer")) return;
+        if (!await ask("Enregistrer " + plural(n, "info", "infos") + " dans " + plural(jobs.length, "fiche", "fiches") + " de PLOC ?\n\nTa cave est sauvegardée avant. Le stock et les casiers ne changent pas.\n\nUn producteur, une région ou une appellation qui n'existe pas encore est créé. Ces créations ne s'annulent pas, les valeurs oui.", "Enregistrer")) return;
         const r = await writeAll(jobs, true);
         if (!r) return say("Rien n'a été modifié.");
+        if (r.kept.length) { pile.push(r.kept); session = null; }     // stays undoable after the sheets written next
         await refresh(jobs.map(j => j[0]));
         renderHome(); scrollTo(0, 0);
         say(plural(r.count, "info enregistrée", "infos enregistrées") + " dans " + plural(r.sheets, "fiche", "fiches") + "." + (r.already ? " " + plural(r.already, "était déjà bonne", "étaient déjà bonnes") + "." : "") + (r.problems.length ? " Le détail de ce qui n'est pas passé est juste en dessous." : ""));
@@ -1023,11 +1141,11 @@ const what = full(w) + " " + (w.v.cuvee && !fold(w.v.name).includes(fold(w.v.cuv
         return left;
     }
     $("undo").onclick = () => run(async () => {
-        if (!await ask("Remettre " + plural(last.length, "fiche", "fiches") + " comme avant le dernier enregistrement ?", "Remettre comme avant")) return;
         await turnLine;
-        const ids = last.map(l => l.id), left = await restore(last);
-        session = [];
-        last = left;
+        const group = last();
+        if (!group.length || !await ask("Remettre " + plural(group.length, "fiche", "fiches") + " comme avant le dernier enregistrement ?\n\nLes producteurs, régions, appellations et photos ajoutés restent dans PLOC.", "Remettre comme avant")) return;
+        const ids = group.map(l => l.id), left = await restore(group);
+        if (left.length) group.splice(0, group.length, ...left); else drop(group);
         await refresh(ids); renderHome();
         say(left.length ? plural(left.length, "fiche n'a pas pu être remise", "fiches n'ont pas pu être remises") + " comme avant. Une sauvegarde de ta cave a été faite avant l'enregistrement." : "Tout est comme avant.");
     });

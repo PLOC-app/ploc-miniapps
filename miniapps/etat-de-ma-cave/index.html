@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="ploc:name" content="État de ma cave">
 <meta name="ploc:icon" content="stats">
-<meta name="description" content="Combien de bouteilles et pour quel montant, par tranche de prix, par année limite pour les boire, par cave et par appellation.">
+<meta name="description" content="Combien de bouteilles et pour quel montant, par tranche de prix, par année limite pour les boire, par cave, par appellation ou vin par vin. Tri et filtres par valeur ou nombre de bouteilles.">
 <meta name="author" content="projet88ai">
-<meta name="ploc:version" content="0.4.0">
+<meta name="ploc:version" content="0.7.1">
 <meta name="ploc:category" content="dashboard">
 <meta name="ploc:permissions" content="read">
 <title>État de ma cave</title>
@@ -17,7 +17,7 @@
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html { background: var(--bg); }
-    body { font-family: -apple-system, system-ui, Arial, sans-serif; margin: 0 auto; max-width: 640px; padding: 20px 16px calc(32px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--text); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, system-ui, Arial, sans-serif; margin: 0 auto; max-width: 640px; padding: 20px 16px calc(32px + var(--inset, env(safe-area-inset-bottom))); background: var(--bg); color: var(--text); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
     h1 { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
     h2 { font-size: 1.2rem; font-weight: 700; line-height: 1.2; margin: 0 0 10px; }
     p { margin: 0 0 12px; }
@@ -50,7 +50,23 @@
     .head { color: var(--muted); font-size: .88rem; padding-bottom: 8px; } .slice { border-top: 1px solid var(--line); } .slice > button { background: transparent; border-radius: 0; padding: 12px 0; font-weight: 400; } .slice b { font-weight: 600; }
     .bar { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--field); overflow: hidden; margin-top: 6px; } .bar i { display: block; height: 100%; border-radius: 5px; background: var(--main); } .late .bar i { background: var(--warn); } .none .bar i { background: var(--muted); }
     .total { border-top: 2px solid var(--line); padding-top: 12px; font-weight: 700; } .wines { padding: 0 0 10px 12px; } .wines button { width: 100%; background: var(--field); text-align: left; margin-bottom: 6px; font-weight: 400; display: flex; justify-content: space-between; gap: 12px; align-items: center; } .wines .num { text-align: right; } .wines button { position: relative; overflow: hidden; padding-left: 22px; } .wines button::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 9px; background: var(--robe, var(--muted)); }
-    .check { display: flex; gap: 10px; align-items: center; min-height: 44px; } .tools label > b { display: block; font-size: .92rem; margin-bottom: 4px; } .tools > * + * { margin-top: 10px; } summary { cursor: pointer; font-weight: 600; min-height: 28px; } #rackBox > * + * { margin-top: 8px; } #rackBox .row button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; } #racks { max-height: 320px; overflow: auto; } #racks label { display: flex; gap: 10px; align-items: center; min-height: 44px; } #racks span:last-child { margin-left: auto; color: var(--muted); } .spot { color: var(--accent); font-weight: 600; font-size: .92rem; }
+    .check { display: flex; gap: 10px; align-items: center; min-height: 44px; } .tools label > b { display: block; font-size: .92rem; margin-bottom: 4px; } .tools > * + * { margin-top: 10px; } summary { cursor: pointer; font-weight: 600; min-height: 28px; } #rackBox > * + * { margin-top: 8px; } #rackBox .row button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; } #racks { max-height: 320px; overflow: auto; } #racks label { display: flex; gap: 10px; align-items: center; min-height: 44px; } #racks span:last-child { margin-left: auto; color: var(--muted); } .ranks { display: grid; grid-template-columns: 1fr 1.25fr 1.15fr; gap: 6px; margin-bottom: 14px; } .ranks span { grid-column: 1 / -1; font-size: .92rem; color: var(--muted); } .ranks button { padding: 8px 4px; font-size: .95rem; white-space: nowrap; } .ranks button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; }
+    .range { display: grid; grid-template-columns: minmax(0, 1fr) 5.6em 5.6em; gap: 6px 8px; align-items: center; } .range span { font-size: .92rem; font-weight: 600; line-height: 1.25; } .range small { font-size: .88rem; color: var(--muted); } .sizes { display: flex; flex-wrap: wrap; gap: 6px; } .sizes button { padding: 8px 14px; border-radius: 22px; font-size: .95rem; } .sizes button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; } .flat { padding: 0; } .flat button { margin-bottom: 8px; } .spot { color: var(--accent); font-weight: 600; font-size: .92rem; }
+/*UI*/
+    /* Une couleur par rôle : bleu nuit pour agir, vert pour oui, ambre pour non, contour pour le reste, bleu clair pour ce qui est choisi. */
+    :root { --go: #0b4461; --onGo: #fff; --yes: #1c6b4f; --onYes: #fff; --no: #f2b04a; --onNo: #2b1a00; --edge: #8fb3c4; }
+    @media (prefers-color-scheme: dark) { :root { --go: #e6f6fc; --onGo: #0b2a38; --yes: #7fd0aa; --onYes: #06281b; --no: #f0b255; --onNo: #2b1a00; --edge: #56788a; } }
+    button.main, .file { background: var(--go); color: var(--onGo); font-weight: 700; }
+    button.yes { background: var(--yes); color: var(--onYes); font-weight: 700; } button.no { background: var(--no); color: var(--onNo); font-weight: 700; }
+    .row > button:not(.main, .yes, .no, [aria-pressed]), button.back { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+    button.back { font-weight: 700; color: var(--accent); }
+    button.danger, .row > button.danger { color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); background: transparent; }
+    #jump { position: fixed; left: 0; right: 0; bottom: var(--dock, 0px); z-index: 4; padding: 6px 12px calc(6px + var(--safe, var(--inset, env(safe-area-inset-bottom)))); background: var(--bg); border-top: 1px solid var(--line); }
+    #jump > div { max-width: 608px; margin: 0 auto; display: grid; grid-template-columns: 1fr 52px 64px 52px 1fr; gap: 6px; align-items: center; }
+    #jump button { min-height: 44px; padding: 0 6px; font-size: .92rem; font-weight: 700; background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--edge); }
+    #jump button:disabled { opacity: .35; } #jump span { text-align: center; font-size: .88rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+    body.jumping { padding-bottom: calc(80px + var(--dock, 0px) + var(--inset, env(safe-area-inset-bottom))); }
+    /*/UI*/
 </style>
 </head>
 <body>
@@ -58,15 +74,18 @@
 <main id="work">
 <div class="top"><h1>État de ma cave</h1></div>
 <div class="facts" id="facts"></div>
-<div class="tabs"><button type="button" id="tPrice">Par prix</button><button type="button" id="tYear">À boire avant</button><button type="button" id="tRack">Par cave</button><button type="button" id="tArea">Par appellation</button></div>
+<div class="tabs"><button type="button" id="tPrice">Par prix</button><button type="button" id="tYear">À boire avant</button><button type="button" id="tRack">Par cave</button><button type="button" id="tArea">Par appellation</button><button type="button" id="tSize">Par contenance</button><button type="button" id="tWine">Vin par vin</button></div>
 <details class="card tools" id="filters"><summary id="active"></summary>
     <input type="search" id="find" placeholder="Chercher un vin" aria-label="Chercher un vin" autocomplete="off" autocorrect="off" spellcheck="false">
     <label><b>Couleur</b><select id="color"></select></label>
     <label><b>Appellation</b><select id="area"></select></label>
-    <label><b>Trier les vins par</b><select id="sort"><option value="">Ordre de l'onglet</option><option value="price">Prix, du plus cher au moins cher</option><option value="year">Année limite</option><option value="place">Emplacement</option><option value="area">Appellation</option><option value="name">Nom</option></select></label>
+    <div id="sizesBox"><b>Contenance</b> <span class="muted">(une ou plusieurs)</span><div class="sizes" id="sizes" role="group" aria-label="Contenance" style="margin-top:6px"></div></div>
+    <div class="range" id="ranges"><small>Pour chaque vin</small><small>Au moins</small><small>Au plus</small></div>
+    <label id="sortBox"><b>Trier les vins par</b><select id="sort"><option value="">Ordre de l'onglet</option><option value="price">Prix, du plus cher au moins cher</option><option value="worth">Montant, du plus élevé au plus faible</option><option value="count">Nombre de bouteilles</option><option value="year">Année limite</option><option value="place">Emplacement</option><option value="area">Appellation</option><option value="name">Nom</option></select></label>
     <div id="rackBox"><b>Caves et casiers</b><div class="row"><button type="button" id="allRacks">Tout</button><button type="button" id="noRacks">Rien</button></div><input type="search" id="findRack" placeholder="Chercher une cave" aria-label="Chercher une cave" autocomplete="off"><div id="racks"></div></div>
+    <button type="button" id="clear" style="width:100%">Effacer les filtres</button>
 </details>
-<div class="card"><div class="grid head"><span id="what"></span><span>Bouteilles</span><span>Montant</span></div><div id="slices"></div><div class="grid total" id="total"></div></div>
+<div class="card"><div class="ranks" role="group" aria-label="Classer par"><span>Classer par</span><button type="button" id="byUsual">Défaut</button><button type="button" id="byCount"></button><button type="button" id="byWorth"></button></div><div class="grid head"><span id="what"></span><span>Bouteilles</span><span>Montant</span></div><div id="slices"></div><div class="grid total" id="total"></div></div>
 <div class="card tools"><label id="limitsBox"><b>Limites des tranches, en euros</b><input id="limits" inputmode="text" autocomplete="off"></label>
     <label class="check" id="guessBox"><input type="checkbox" id="guess"><span>Estimer l'année quand l'apogée manque dans la fiche</span></label>
     <button type="button" id="export" style="width:100%">Exporter pour Excel</button></div>
@@ -74,6 +93,57 @@
 <p class="muted" id="version"></p>
 </main>
 <dialog id="dlg"><p id="dlgText"></p><div class="row"><button type="button" id="dlgNo">Annuler</button><button type="button" class="main" id="dlgYes">Continuer</button></div></dialog>
+<!--JUMP-->
+<nav id="jump" aria-label="Se déplacer dans la page" hidden><div><button type="button" data-to="top">Début</button><button type="button" data-to="-1" aria-label="Écran précédent">▲</button><span></span><button type="button" data-to="1" aria-label="Écran suivant">▼</button><button type="button" data-to="end">Fin</button></div></nav>
+<script>
+/* Long pages: one tap to the start or the end, or one screen at a time. */
+(() => {
+    const bar = document.getElementById("jump"), page = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const buttons = [...bar.querySelectorAll("button")];
+    const seen = node => node && node.getClientRects().length > 0;
+    let asked = 0, inset = 0, width = 0;
+    /* Only real changes are written: rewriting the same thing would call this function again, on every frame. */
+    const css = (name, value) => { if (page.style.getPropertyValue(name) !== value) page.style.setProperty(name, value); };
+    const off = (button, value) => { if (button.disabled !== value) button.disabled = value; };
+    /** The margin of the phone's bottom edge, kept steady: it may change while the page bounces, which would shake the text. */
+    const probe = document.createElement("i");
+    probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:env(safe-area-inset-bottom)";
+    document.body.append(probe);
+    function show() {
+        asked = 0;
+        if (width !== innerWidth) { width = innerWidth; inset = 0; }
+        inset = Math.max(inset, probe.offsetHeight);
+        css("--inset", inset + "px");
+        const dock = document.querySelector(".dock"), height = seen(dock) ? dock.offsetHeight : 0, view = innerHeight;
+        const own = document.querySelector(".bar .main"), long = page.scrollHeight > view * 2.2 && !seen(own);
+        css("--dock", height + "px");
+        css("--safe", height ? "0px" : inset + "px");
+        if (bar.hidden === long) bar.hidden = !long;
+        const roomy = long || height > 0;
+        if (document.body.classList.contains("jumping") !== roomy) document.body.classList.toggle("jumping", roomy);
+        if (!long) return;
+        const step = view - height - 140, last = page.scrollHeight - view, pages = Math.ceil(last / step) + 1;
+        const at = scrollY >= last - 4 ? pages : Math.min(pages, Math.round(scrollY / step) + 1);
+        const count = bar.querySelector("span"), text = at + " / " + pages;
+        if (count.textContent !== text) count.textContent = text;
+        for (const b of buttons.slice(0, 2)) off(b, scrollY < 4);
+        for (const b of buttons.slice(2)) off(b, scrollY >= last - 4);
+    }
+    const plan = () => { asked ||= requestAnimationFrame(show); };
+    for (const b of buttons) b.addEventListener("click", () => {
+        const to = b.dataset.to, dock = parseFloat(page.style.getPropertyValue("--dock")) || 0;
+        if (to === "top") scrollTo(0, 0);
+        else if (to === "end") scrollTo(0, page.scrollHeight);
+        else scrollBy({ top: Number(to) * (innerHeight - dock - 140), behavior: calm.matches ? "auto" : "smooth" });
+    });
+    addEventListener("scroll", plan, { passive: true });
+    addEventListener("resize", plan);
+    new ResizeObserver(plan).observe(document.body);
+    new MutationObserver(list => { if (list.some(m => !bar.contains(m.target))) plan(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+    plan();
+})();
+</script>
+<!--/JUMP-->
 <script>
 (() => {
     const $ = id => document.getElementById(id);
@@ -165,7 +235,9 @@
             "Lirac": [3, 8], "Vinsobres": [3, 8], "Corse": [2, 6]
         }
     }, YEAR = new Date().getFullYear(), LIMITS = [10, 20, 30, 50, 100];
-    let wines = [], tab = "Price", racks = [], picked = null, limits = LIMITS, guess = true, open = "";
+    let wines = [], tab = "Price", racks = [], picked = null, limits = LIMITS, guess = true, open = "", by = "", up = false;
+    // One line of filters for each: least and most, both optional.
+    const RANGES = [["count", "Nombre de bouteilles"], ["worth", "Montant total\u00a0(€)"], ["price", "Prix d'une bouteille\u00a0(€)"]], range = { count: [0, 0], worth: [0, 0], price: [0, 0] };
     const LOOSE = "Hors casier";
     const full = w => w.name + (w.vintage ? " " + w.vintage : "") + (w.size ? " (" + w.size + ")" : "");
     const euro = (n, cents) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: cents && n % 1 ? 2 : 0, minimumFractionDigits: cents && n % 1 ? 2 : 0 });
@@ -173,10 +245,11 @@
     async function read() {
         if (demo) { wines = DEMO; return; }
         const all = (await sdk.cellar.wine.getAll()).toArray(), named = async kind => new Map((await list(kind)).map(m => [m.id, repair(m.name)])), paid = new Map();
+        const litres = new Map((await list("bottleFormat")).map(m => [m.id, m.volume]));
         const hues = new Map((await list("color")).map(m => [m.id, m.hex])), [colors, places, sizes] = [await named("color"), await named("appellation"), await named("bottleFormat")];
         // Without an estimate, the last price paid is the next best thing.
         try { for (const o of (await list("order")).filter(o => o.purchases > 0 && o.unitPrice > 0 && (!o.currency || /€|eur/i.test(o.currency))).sort((a, b) => (a.date || 0) - (b.date || 0))) paid.set(o.wineId, o.unitPrice); } catch (e) { /* optional */ }
-        wines = all.filter(w => w.bottles > 0).map(w => ({ id: w.id, name: repair([w.name, fold(w.name).includes(fold(w.cuvee)) ? "" : w.cuvee?.trim()].filter(Boolean).join(", ")), vintage: w.vintage || 0, bottles: w.bottles, size: /^(bouteille)?$/.test(fold(sizes.get(w.bottleFormatId))) ? "" : sizes.get(w.bottleFormatId), hex: hues.get(w.colorId) || "", color: colors.get(w.colorId) || "Sans couleur", place: places.get(w.appellationId) || "", price: w.estimatePrice > 0 ? w.estimatePrice : paid.get(w.id) || 0, end: w.drinkPeriod?.to || w.apogee?.to || 0 }));
+        wines = all.filter(w => w.bottles > 0).map(w => ({ id: w.id, name: repair([w.name, fold(w.name).includes(fold(w.cuvee)) ? "" : w.cuvee?.trim()].filter(Boolean).join(", ")), vintage: w.vintage || 0, bottles: w.bottles, size: /^(bouteille)?$/.test(fold(sizes.get(w.bottleFormatId))) ? "" : sizes.get(w.bottleFormatId), format: sizes.get(w.bottleFormatId) || "", cl: litres.get(w.bottleFormatId) > 0 ? Math.round(litres.get(w.bottleFormatId) * 1000) / 10 : 0, hex: hues.get(w.colorId) || "", color: colors.get(w.colorId) || "Sans couleur", place: places.get(w.appellationId) || "", price: w.estimatePrice > 0 ? w.estimatePrice : paid.get(w.id) || 0, end: w.drinkPeriod?.to || w.apogee?.to || 0 }));
     }
     /** The names PLOC gives to rows and columns. In the data, row 0 is the top one and column 0 the left one. */
     function sidesOf(rack) {
@@ -216,10 +289,17 @@
     // The colour PLOC gives to the wine, else the usual one.
     const robeOf = w => /^#[0-9a-f]{6}$/i.test(w.hex || "") ? w.hex : { rouge: "#7a1f35", blanc: "#e3c766", rose: "#e59a93", effervescent: "#d9c27a", liquoreux: "#c98f2c" }[fold(w.color)] || "";
     const NONE = "Sans appellation", areaOf = w => w.place || NONE;
+    // The size as PLOC names it, with its volume when it is known. A sheet without a size says so.
+    const NOSIZE = "Non précisée", sizeOf = w => !w.format ? NOSIZE : w.format + (w.cl && !/\d/.test(w.format) ? ", " + w.cl.toLocaleString("fr-FR") + "\u00a0cl" : "");
+    const bySize = (a, b) => (sizeOf(a) === NOSIZE) - (sizeOf(b) === NOSIZE) || (a.cl || 1e9) - (b.cl || 1e9) || sizeOf(a).localeCompare(sizeOf(b), "fr");
+    const allSizes = l => [...new Set([...l].sort(bySize).map(sizeOf))];
+    const chosenSizes = new Set();                          // none chosen: all of them
     const endOf = w => w.end || (guess && w.usual) || 0;
     const sliceOf = w => {
+        if (tab === "Wine") return "all";
         if (tab === "Rack") return w.rack;
         if (tab === "Area") return areaOf(w);
+        if (tab === "Size") return sizeOf(w);
         if (tab === "Price") { if (!w.price) return "none"; const i = limits.findIndex(l => w.price < l); return String(i < 0 ? limits.length : i); }
         const end = endOf(w); return !end ? "none" : end < YEAR ? "late" : end > YEAR + 5 ? "after" : String(end);
     };
@@ -228,6 +308,8 @@
             const n = new Map(); for (const w of shown()) n.set(areaOf(w), (n.get(areaOf(w)) || 0) + w.bottles);
             return [...n].sort((a, b) => (a[0] === NONE) - (b[0] === NONE) || b[1] - a[1] || a[0].localeCompare(b[0], "fr")).map(([k]) => [k, k]);
         }
+        if (tab === "Size") return allSizes(shown()).map(k => [k, k]);
+        if (tab === "Wine") return [["all", "Tous les vins"]];
         if (tab === "Rack") return racks.map(r => [r, r]);
         if (tab === "Price") return [...limits.map((l, i) => [String(i), i ? euro(limits[i - 1]) + " à " + euro(l) : "Moins de " + euro(l)]), [String(limits.length), euro(limits.at(-1)) + " et plus"], ["none", "Sans prix"]];
         return [["late", "Période dépassée"], ...Array.from({ length: 6 }, (_, i) => [String(YEAR + i), "Avant fin " + (YEAR + i)]), ["after", "Après " + (YEAR + 5)], ["none", "Sans date"]];
@@ -237,13 +319,26 @@
     // With some racks chosen, only the bottles in them count. By rack, a wine has one line in each.
     function shown() {
         const words = fold($("find").value).split(" ").filter(Boolean);
-        const l = wines.filter(w => (!$("color").value || w.color === $("color").value) && (!$("area").value || areaOf(w) === $("area").value) && words.every(x => fold(full(w) + " " + w.place).includes(x)));
+        const held = w => picked ? [...w.racks].reduce((n, [r, k]) => n + (picked.has(r) ? k : 0), 0) : w.bottles;
+        const fits = (v, [least, most]) => (!least || v >= least) && (!most || (v > 0 && v <= most));
+        const l = wines.filter(w => (!$("color").value || w.color === $("color").value) && (!$("area").value || areaOf(w) === $("area").value) && (!chosenSizes.size || chosenSizes.has(sizeOf(w))) && words.every(x => fold(full(w) + " " + w.place).includes(x))
+            && fits(held(w), range.count) && fits(held(w) * w.price, range.worth) && fits(w.price, range.price));
         if (tab === "Rack") return l.flatMap(w => [...w.racks].filter(([r]) => !picked || picked.has(r)).map(([rack, bottles]) => ({ ...w, rack, bottles })));
-        return picked ? l.map(w => ({ ...w, bottles: [...w.racks].reduce((n, [r, k]) => n + (picked.has(r) ? k : 0), 0) })).filter(w => w.bottles) : l;
+        return picked ? l.map(w => ({ ...w, bottles: held(w) })).filter(w => w.bottles) : l;
     }
     const byName = (a, b) => a.name.localeCompare(b.name, "fr") || a.vintage - b.vintage, step = w => spotsOf(w)[0]?.step ?? 1e9;
-    const SORTS = { area: (a, b) => (areaOf(a) === NONE) - (areaOf(b) === NONE) || areaOf(a).localeCompare(areaOf(b), "fr") || byName(a, b), price: (a, b) => b.price - a.price || byName(a, b), year: (a, b) => (endOf(a) || 9999) - (endOf(b) || 9999) || byName(a, b), place: (a, b) => step(a) - step(b) || byName(a, b), name: byName };
-    const order = () => SORTS[$("sort").value || { Price: "price", Year: "year", Rack: "place", Area: "name" }[tab]];
+    const SORTS = { count: (a, b) => b.bottles - a.bottles || byName(a, b), worth: (a, b) => b.price * b.bottles - a.price * a.bottles || byName(a, b), area: (a, b) => (areaOf(a) === NONE) - (areaOf(b) === NONE) || areaOf(a).localeCompare(areaOf(b), "fr") || byName(a, b), price: (a, b) => b.price - a.price || byName(a, b), year: (a, b) => (endOf(a) || 9999) - (endOf(b) || 9999) || byName(a, b), place: (a, b) => step(a) - step(b) || byName(a, b), name: byName };
+    /** "Classer par" orders the lines and the wines in them. Wines without a price stay last. */
+    const order = () => {
+        if (!by) return SORTS[$("sort").value || { Price: "price", Year: "year", Rack: "place", Area: "name", Size: "name", Wine: "name" }[tab]];
+        return !up ? SORTS[by] : (a, b) => by === "worth" ? (!a.price - !b.price) || a.price * a.bottles - b.price * b.bottles || byName(a, b) : a.bottles - b.bottles || byName(a, b);
+    };
+    function rank(rows) {
+        if (!by) return rows;
+        const f = by === "count" ? count : worth;
+        return rows.sort((a, b) => (by === "worth" && !f(a.list) - !f(b.list)) || (up ? 1 : -1) * (f(a.list) - f(b.list)));
+    }
+    const rangeText = ([key]) => { const [least, most] = range[key], u = n => key === "count" ? String(n) : euro(n, true), name = { count: "bouteilles", worth: "montant", price: "prix" }[key]; return !least && !most ? "" : name + " " + (least && most ? "de " + u(least) + " à " + u(most) : least ? "dès " + u(least) : "jusqu'à " + u(most)); };
     function drawRacks() {
         const q = fold($("findRack").value);
         $("rackBox").hidden = racks.length < 2; $("findRack").hidden = racks.length < 9;
@@ -255,38 +350,68 @@
         }));
     }
     function choose(set) { picked = set; open = ""; store.set("racks", picked && [...picked]); const top = $("racks").scrollTop; drawRacks(); $("racks").scrollTop = top; render(); }
+    function wineRow(w) {
+        const t = el("span"), n = el("span", "num"), end = endOf(w);
+        t.append(el("span", "name", full(w)), el("br"), el("span", "muted", tab === "Year" && end ? (w.end ? "Fin d'apogée " : "Estimé : ") + end : w.place || w.color));
+        if (placeOf(w)) t.append(el("br"), el("span", "spot", placeOf(w)));
+        n.append(el("b", "", w.price ? euro(w.price * w.bottles, true) : "–"), el("br"), el("span", "muted", w.bottles + (w.price ? " × " + euro(w.price, true) : " bout.")));
+        const go = button("", () => demo ? say("Dans PLOC, la fiche s'ouvre ici.") : sdk.ui.openWine(w.id)); if (robeOf(w)) go.style.setProperty("--robe", robeOf(w)); go.setAttribute("aria-label", full(w) + ", " + w.color + ", ouvrir la fiche"); go.append(t, n); return go;
+    }
     function render() {
         const l = shown(), bare = count(l.filter(w => !w.price)), fact = (v, t) => { const d = el("div"); d.append(el("b", "", v), el("span", "", t)); return d; };
         $("facts").replaceChildren(fact(String(count(l)), "bouteilles en stock"), fact(amount(l), bare ? "sans compter " + plural(bare, "bouteille sans prix", "bouteilles sans prix") : "valeur du stock"));
-        const on = [$("find").value.trim() && "« " + $("find").value.trim() + " »", $("color").value, $("area").value, picked && (!picked.size ? "aucune cave cochée" : picked.size === 1 ? [...picked][0] : plural(picked.size, "cave", "caves"))].filter(Boolean);
-        $("active").textContent = on.length ? "Filtres : " + on.join(", ") : "Filtrer et trier" + (racks.length > 1 ? " : caves, appellation, couleur…" : "");
+        const on = [$("find").value.trim() && "« " + $("find").value.trim() + " »", $("color").value, $("area").value, ...allSizes(wines).filter(x => chosenSizes.has(x)).map(x => x === NOSIZE ? "contenance non précisée" : x.split(",")[0]), picked && (!picked.size ? "aucune cave cochée" : picked.size === 1 ? [...picked][0] : plural(picked.size, "cave", "caves")), ...RANGES.map(rangeText)].filter(Boolean);
+        $("clear").hidden = !on.length; $("sortBox").hidden = !!by;
+        for (const [id, key, name] of [["byUsual", "", "Défaut"], ["byCount", "count", "Bouteilles"], ["byWorth", "worth", "Montant"]]) { $(id).setAttribute("aria-pressed", String(by === key)); $(id).textContent = name + (key && by === key ? up ? " ▲" : " ▼" : ""); }
+        $("active").textContent = on.length ? "Filtres : " + on.join(", ") : "Filtrer et trier" + (racks.length > 1 ? " : valeur, contenance, caves…" : "");
         $("tRack").hidden = racks.length < 2;
-        for (const t of ["Price", "Year", "Rack", "Area"]) $("t" + t).setAttribute("aria-pressed", String(t === tab));
-        $("what").textContent = tab === "Price" ? "Prix d'une bouteille" : tab === "Rack" ? "Cave ou casier" : tab === "Area" ? "Appellation" : "À boire"; $("limitsBox").hidden = tab !== "Price"; $("guessBox").hidden = tab !== "Year";
-        const rows = slices().map(([key, name]) => ({ key, name, list: l.filter(w => sliceOf(w) === key) })), most = Math.max(1, ...rows.map(r => count(r.list)));
-        $("slices").replaceChildren(...rows.filter(r => r.list.length || (tab === "Price" && r.key !== "none")).map(r => {
-            const box = el("div", "slice " + (r.key === "none" || r.key === LOOSE || r.key === NONE ? "none" : r.key === "late" ? "late" : "")), b = button("", () => { open = open === r.key ? "" : r.key; render(); }, "grid"), bar = el("span", "bar"), fill = el("i");
-            fill.style.width = count(r.list) / most * 100 + "%"; bar.append(fill); b.setAttribute("aria-expanded", String(open === r.key)); b.disabled = !r.list.length;
+        for (const t of ["Price", "Year", "Rack", "Area", "Size", "Wine"]) $("t" + t).setAttribute("aria-pressed", String(t === tab));
+        $("what").textContent = tab === "Price" ? "Prix d'une bouteille" : tab === "Wine" ? plural(l.length, "vin", "vins") : tab === "Rack" ? "Cave ou casier" : tab === "Area" ? "Appellation" : tab === "Size" ? "Contenance" : "À boire"; $("limitsBox").hidden = tab !== "Price"; $("guessBox").hidden = tab !== "Year";
+        const rows = rank(slices().map(([key, name]) => ({ key, name, list: l.filter(w => sliceOf(w) === key) }))), size = by === "worth" ? worth : count, most = Math.max(1, ...rows.map(r => size(r.list)));
+        if (tab === "Wine") { const all = el("div", "wines flat"); all.append(...l.slice().sort(order()).map(wineRow)); $("slices").replaceChildren(all); }
+        else $("slices").replaceChildren(...rows.filter(r => r.list.length || (tab === "Price" && r.key !== "none")).map(r => {
+            const box = el("div", "slice " + (r.key === "none" || r.key === LOOSE || r.key === NONE || r.key === NOSIZE ? "none" : r.key === "late" ? "late" : "")), b = button("", () => { open = open === r.key ? "" : r.key; render(); }, "grid"), bar = el("span", "bar"), fill = el("i");
+            fill.style.width = size(r.list) / most * 100 + "%"; bar.append(fill); b.setAttribute("aria-expanded", String(open === r.key)); b.disabled = !r.list.length;
             b.append(el("b", "", r.name), el("span", "", String(count(r.list))), el("span", "", amount(r.list)), bar); box.append(b);
             if (open === r.key) {
                 const in_ = el("div", "wines");
-                in_.append(...r.list.slice().sort(order()).map(w => {
-                    const t = el("span"), n = el("span", "num"), end = endOf(w);
-                    t.append(el("span", "name", full(w)), el("br"), el("span", "muted", tab === "Year" && end ? (w.end ? "Fin d'apogée " : "Estimé : ") + end : w.place || w.color));
-                    if (placeOf(w)) t.append(el("br"), el("span", "spot", placeOf(w)));
-                    n.append(el("b", "", w.price ? euro(w.price * w.bottles, true) : "–"), el("br"), el("span", "muted", w.bottles + (w.price ? " × " + euro(w.price, true) : " bout.")));
-                    const go = button("", () => demo ? say("Dans PLOC, la fiche s'ouvre ici.") : sdk.ui.openWine(w.id)); if (robeOf(w)) go.style.setProperty("--robe", robeOf(w)); go.setAttribute("aria-label", full(w) + ", " + w.color + ", ouvrir la fiche"); go.append(t, n); return go;
-                }));
+                in_.append(...r.list.slice().sort(order()).map(wineRow));
                 box.append(in_);
             }
             return box;
         }));
         $("total").replaceChildren(el("span", "", "Total"), el("span", "", String(count(l))), el("span", "", amount(l)));
         const guessed = count(l.filter(w => !w.end && endOf(w)));
-        $("note").textContent = tab === "Price" ? "Prix : l'estimation de la fiche, sinon le dernier prix d'achat. Un magnum compte pour une bouteille. Touche une ligne pour voir les vins." : tab === "Rack" ? "Un vin rangé à plusieurs endroits apparaît dans chaque cave, avec les bouteilles qui s'y trouvent. Touche une ligne pour voir les vins." : tab === "Area" ? "Classées de la plus à la moins représentée. Touche une ligne pour voir les vins." : (guessed ? plural(guessed, "bouteille est placée", "bouteilles sont placées") + " d'après la garde habituelle de l'appellation, pas d'après ta fiche. " : "") + "Touche une ligne pour voir les vins.";
+        $("note").textContent = !l.length ? "Aucun vin avec ces filtres." : tab === "Wine" ? "Touche un vin pour ouvrir sa fiche." : tab === "Price" ? "Prix : l'estimation de la fiche, sinon le dernier prix d'achat. Un magnum compte pour une bouteille. Touche une ligne pour voir les vins." : tab === "Rack" ? "Un vin rangé à plusieurs endroits apparaît dans chaque cave, avec les bouteilles qui s'y trouvent. Touche une ligne pour voir les vins." : tab === "Area" ? "Classées de la plus à la moins représentée. Touche une ligne pour voir les vins." : (guessed ? plural(guessed, "bouteille est placée", "bouteilles sont placées") + " d'après la garde habituelle de l'appellation, pas d'après ta fiche. " : "") + "Touche une ligne pour voir les vins.";
     }
     $("tPrice").onclick = () => { tab = "Price"; open = ""; render(); }; $("tYear").onclick = () => { tab = "Year"; open = ""; render(); };
     $("tArea").onclick = () => { tab = "Area"; open = ""; render(); }; $("area").onchange = () => { open = ""; render(); };
+    $("tSize").onclick = () => { tab = "Size"; open = ""; render(); };
+    $("tWine").onclick = () => { tab = "Wine"; open = ""; render(); };
+    for (const [id, key] of [["byUsual", ""], ["byCount", "count"], ["byWorth", "worth"]]) $(id).onclick = () => { up = key && by === key ? !up : false; by = key; render(); };
+    for (const [key, name] of RANGES) {
+        const inputs = ["au moins", "au plus"].map((side, i) => {
+            const n = el("input"); n.type = "text"; n.inputMode = key === "count" ? "numeric" : "decimal"; n.autocomplete = "off"; n.placeholder = "–"; n.setAttribute("aria-label", name + ", " + side);
+            n.oninput = () => { range[key][i] = Math.max(0, parseFloat(n.value.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".")) || 0); open = ""; render(); };
+            return n;
+        });
+        $("ranges").append(el("span", "", name), ...inputs);
+    }
+    function drawSizes() {
+        const known = allSizes(wines);
+        $("sizesBox").hidden = known.length < 2;
+        $("sizes").replaceChildren(...known.map(x => {
+            const b = button(x + " (" + count(wines.filter(w => sizeOf(w) === x)) + ")", () => { if (!chosenSizes.delete(x)) chosenSizes.add(x); open = ""; drawSizes(); render(); });
+            b.setAttribute("aria-pressed", String(chosenSizes.has(x))); return b;
+        }));
+    }
+    $("clear").onclick = () => {
+        $("find").value = ""; $("color").value = ""; $("area").value = ""; $("findRack").value = "";
+        for (const key in range) range[key] = [0, 0];
+        chosenSizes.clear(); drawSizes();
+        for (const n of $("ranges").querySelectorAll("input")) n.value = "";
+        choose(null);
+    };
     $("tRack").onclick = () => { tab = "Rack"; open = ""; render(); };
     $("allRacks").onclick = () => choose(null); $("noRacks").onclick = () => choose(new Set()); $("findRack").oninput = drawRacks;
     $("sort").onchange = render; $("find").oninput = () => { open = ""; render(); };
@@ -306,7 +431,7 @@
         const file = await sdk.files.writeText("etat-de-ma-cave.csv", csv); if (!file) throw new Error("PLOC n'a pas pu créer le fichier");
         await sdk.ui.shareFiles(file.path);
     });
-    const DEMO = [["Domaine des Cigales", 2015, 6, "Rouge", "Bandol", 24, 2027], ["Clos Fictif", 2023, 4, "Blanc", "Cassis", 18, 2028], ["Mas Imaginaire", 2019, 12, "Rouge", "Gigondas", 21, 0], ["Rosé Inventé", 2024, 5, "Rosé", "Provence", 9, 0], ["Champagne Exemple", 0, 2, "Effervescent", "Champagne", 38, 0], ["Château Fictif", 2012, 3, "Rouge", "Margaux", 120, 2025], ["Petit Vin", 2022, 7, "Rouge", "Ventoux", 0, 2027]].map(([name, vintage, bottles, color, place, price, end], i) => ({ id: "w" + i, name, vintage, bottles, color, place, price, end }));
+    const DEMO = [["Domaine des Cigales", 2015, 6, "Rouge", "Bandol", 24, 2027], ["Clos Fictif", 2023, 4, "Blanc", "Cassis", 18, 2028], ["Mas Imaginaire", 2019, 12, "Rouge", "Gigondas", 21, 0], ["Rosé Inventé", 2024, 5, "Rosé", "Provence", 9, 0], ["Champagne Exemple", 0, 2, "Effervescent", "Champagne", 38, 0], ["Château Fictif", 2012, 3, "Rouge", "Margaux", 120, 2025], ["Petit Vin", 2022, 7, "Rouge", "Ventoux", 0, 2027]].map(([name, vintage, bottles, color, place, price, end], i) => ({ format: i === 2 ? "Magnum" : "Bouteille", cl: i === 2 ? 150 : 75, id: "w" + i, name, vintage, bottles, color, place, price, end }));
     const DEMO_RACKS = ["Cave du bas", "Armoire", "Garage"].map((name, r) => ({ name, rows: 4, columns: 6, gridLabel: 2, rackItems: DEMO.flatMap((w, i) => i % 3 === r ? Array.from({ length: Math.min(5, w.bottles) }, (_, k) => ({ row: Math.floor(i / 3), column: k, wine: { id: w.id } })) : []) }));
     async function init() {
         await read(); mark();
@@ -317,7 +442,7 @@
         $("color").append(new Option("Toutes", ""), ...[...new Set(wines.map(w => w.color))].sort().map(c => new Option(c, c)));
         const areas = new Map(); for (const w of wines) areas.set(areaOf(w), (areas.get(areaOf(w)) || 0) + w.bottles);
         $("area").append(new Option("Toutes", ""), ...[...areas].sort((a, b) => a[0].localeCompare(b[0], "fr")).map(([k, n]) => new Option(k + " (" + n + ")", k)));
-        drawRacks(); render();
+        drawRacks(); drawSizes(); render();
         if (demo) say("Démo avec des vins inventés. Ouvre cette page dans PLOC pour voir ta cave.");
     }
     async function begin() {
