@@ -29,13 +29,19 @@ Once merged, your mini app is published on the gallery with a page, a QR code an
 | `ploc:version` | yes | `X.Y.Z`, increase it when you change the mini app |
 | `ploc:category` | yes | One of `dashboard`, `cellar`, `tasting`, `discovery`, `organization`, `tools`, `fun`, `misc` |
 | `ploc:permissions` | yes | `read` (does not change anything) or `write` (saves, deletes, consumes, restores...) |
+| `ploc:languages` | no | Only for a translated mini app: every language it supports, separated by commas (`fr, en, de`) |
 
-Also set `<html lang="...">` (the gallery shows it) and the `viewport` tag.
+Also set the `viewport` tag and `<html lang="...">`, which is **required**: the gallery shows it. Change the value of
+the template to the language of your mini app.
+
+If your mini app is translated, `<html lang>` is its default language and must be listed in `ploc:languages`. That tag
+only feeds the gallery: the mini app itself chooses the language to display, from the language of PLOC
+(`(await sdk.app.getInfo()).language`: `fr`, `en`, `de`, `es`, `it` or `pt`).
 
 ## Files
 
 - `index.html` is required. For something larger, add `app.js`, `style.css`, images... in the same folder, with
-  relative paths. 1 MB maximum for the whole folder.
+  relative paths. 2 MB maximum for the whole folder.
 - Optional `preview.png` (or `.jpg`, `.webp`, 300 KB max): a screenshot, shown on the gallery page.
 - Not allowed: symlinks, hidden files, and executables or archives (`.exe`, `.zip`, `.sh`, `.php`...).
 - No build step: what is in the folder is what is published. Commit the built files if you use a toolchain, and keep

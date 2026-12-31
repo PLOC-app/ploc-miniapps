@@ -8,7 +8,7 @@ export const APPS_DIR = join(ROOT, "miniapps");
 export const ICONS_DIR = join(ROOT, "site", "icons");
 export const CATEGORIES = ["dashboard", "cellar", "tasting", "discovery", "organization", "tools", "fun", "misc"];
 export const PERMISSIONS = ["read", "write"];
-export const MAX_FOLDER_SIZE = 1024 * 1024;       // whole mini app folder
+export const MAX_FOLDER_SIZE = 2 * 1024 * 1024;   // whole mini app folder
 export const MAX_PREVIEW_SIZE = 300 * 1024;
 export const PREVIEWS = ["preview.png", "preview.jpg", "preview.webp"];
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -43,6 +43,17 @@ export function parseMeta(html) {
     if (l) meta.lang = l;
     return meta;
 }
+
+const languageNames = new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
+
+/** English name of a language code ("fr" -> "French"), or null when the code is not valid. */
+export function languageName(code) {
+    try { return languageNames.of(code) || null; } catch { return null; }
+}
+
+/** Language codes of a mini app: `ploc:languages` ("fr, en") when present, otherwise `<html lang>`. */
+export const languages = meta =>
+    [...new Set((meta["ploc:languages"] || meta.lang || "").split(",").map(l => l.trim()).filter(Boolean))];
 
 /** Lists `miniapps/<slug>/` folders (sorted). */
 export function listSlugs() {

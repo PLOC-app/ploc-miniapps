@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks every miniapps/<slug>/. Errors fail the run (exit 1); warnings never do.
-import { listSlugs, readApp, icons, CATEGORIES, PERMISSIONS, MAX_FOLDER_SIZE, MAX_PREVIEW_SIZE, SLUG_RE, VERSION_RE, RESERVED_SLUGS } from "./lib.mjs";
+import { listSlugs, readApp, icons, languages, languageName, CATEGORIES, PERMISSIONS, MAX_FOLDER_SIZE, MAX_PREVIEW_SIZE, SLUG_RE, VERSION_RE, RESERVED_SLUGS } from "./lib.mjs";
 import { statSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
@@ -62,7 +62,15 @@ for (const slug of slugs) {
     if (meta["ploc:permissions"] && !PERMISSIONS.includes(meta["ploc:permissions"])) error("ploc:permissions must be read or write");
     if (meta.description && meta.description.length > 200) error("description is longer than 200 characters");
     if (!meta.viewport) warn('no <meta name="viewport">: the page runs in a phone webview');
-    if (!meta.lang) warn('no <html lang="..."> (the gallery shows the language of the app)');
+    if (!meta.lang) error('<html lang="..."> is required (the gallery shows the language of the app)');
+    else if (!languageName(meta.lang)) error(`<html lang="${meta.lang}"> is not a valid language code (fr, en, de...)`);
+    if (meta["ploc:languages"] !== undefined) {
+        const langs = languages({ "ploc:languages": meta["ploc:languages"] });
+        const primary = l => l.split("-")[0].toLowerCase();
+        if (!langs.length) error('ploc:languages is empty: list the language codes ("fr, en") or remove the tag');
+        for (const l of langs) if (!languageName(l)) error(`ploc:languages: "${l}" is not a valid language code (fr, en, de...)`);
+        if (langs.length && meta.lang && !langs.some(l => primary(l) === primary(meta.lang))) error(`ploc:languages must include the language of <html lang="${meta.lang}">`);
+    }
 
     // The page code is everything the browser would run: inline scripts and local .js files.
     const code = html + "\n" + app.js;
