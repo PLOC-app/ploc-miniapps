@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="puzzle">
 <meta name="description" content="Tes vins sur la carte du monde, du pays à l'appellation : zoom libre, en cave ou déjà bus, filtres par casier, producteur, cépage ou millésime, et fiches sans lieu à compléter.">
 <meta name="author" content="projet88ai">
-<meta name="ploc:version" content="0.8.0">
+<meta name="ploc:version" content="0.11.1">
 <meta name="ploc:category" content="discovery">
 <meta name="ploc:permissions" content="read">
 <title>Carte de mes vins</title>
@@ -100,13 +100,34 @@
     .caves > * + * { margin-top: 8px; } .caves .pair2 { display: flex; gap: 8px; } .caves .pair2 button { flex: 1; } .caves .pair2 button[aria-pressed="true"] { background: var(--main); color: var(--on); font-weight: 700; } .caves input[type=search] { width: 100%; }
     .caves .names { max-height: 300px; overflow: auto; } .caves .names label { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 0; font-size: 1rem; font-weight: 400; color: var(--text); } .caves .names input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); } .caves .names span:last-child { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
     .wines small.spot { color: var(--accent); font-weight: 600; } .wines .n { text-align: right; }
+    /* Le domaine d'abord : un titre quand il a plusieurs vins, sinon la première ligne de son vin. */
+.wines button.maker { padding: 12px 14px 12px 22px; min-height: 60px; } .wines .maker::before { background: var(--robes); } .wines .maker b { display: block; font-family: var(--serif); font-size: 1.1rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; } .wines .maker > span:first-child { min-width: 0; } .wines .maker .n { display: flex; align-items: center; gap: 10px; } .wines .maker i { width: 9px; height: 9px; border: solid var(--accent); border-width: 0 2.5px 2.5px 0; transform: translateY(-2px) rotate(45deg); } .wines .maker[aria-expanded="true"] i { transform: translateY(2px) rotate(225deg); }
+    .wines ul { border-top: 1px solid var(--line); background: color-mix(in srgb, var(--field) 45%, var(--card)); } .unfold { display: block; margin: 0 0 8px auto; min-height: 44px; padding: 6px 0; background: transparent; color: var(--accent); font-weight: 600; font-size: .92rem; }
+    .wines ul { list-style: none; margin: 0; padding: 0; } .wines ul li + li { border-top: 0; } .wines ul li + li button::after { content: ""; position: absolute; top: 0; left: 22px; right: 14px; height: 1px; background: var(--line); }
+    .wines ul .name, .wines .cuvee { font: 600 1rem/1.3 -apple-system, system-ui, Arial, sans-serif; } .wines .cuvee { display: block; margin-top: 2px; }
+    .wines .where { padding-top: 6px; } .wines > li { padding-bottom: 0; }
+/*UI*/
+    /* Une couleur par rôle : bleu nuit pour agir, vert pour oui, ambre pour non, contour pour le reste, bleu clair pour ce qui est choisi. */
+    :root { --go: #0b4461; --onGo: #fff; --yes: #1c6b4f; --onYes: #fff; --no: #f2b04a; --onNo: #2b1a00; --edge: #8fb3c4; }
+    @media (prefers-color-scheme: dark) { :root { --go: #e6f6fc; --onGo: #0b2a38; --yes: #7fd0aa; --onYes: #06281b; --no: #f0b255; --onNo: #2b1a00; --edge: #56788a; } }
+    button.main, .file { background: var(--go); color: var(--onGo); font-weight: 700; }
+    button.yes { background: var(--yes); color: var(--onYes); font-weight: 700; } button.no { background: var(--no); color: var(--onNo); font-weight: 700; }
+    .row > button:not(.main, .yes, .no, [aria-pressed]), button.back { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+    button.back { font-weight: 700; color: var(--accent); }
+    button.danger, .row > button.danger { color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); background: transparent; }
+    #jump { position: fixed; left: 0; right: 0; bottom: var(--dock, 0px); z-index: 4; padding: 6px 12px calc(6px + var(--safe, var(--inset, env(safe-area-inset-bottom)))); background: var(--bg); border-top: 1px solid var(--line); }
+    #jump > div { max-width: 608px; margin: 0 auto; display: grid; grid-template-columns: 1fr 52px 64px 52px 1fr; gap: 6px; align-items: center; }
+    #jump button { min-height: 44px; padding: 0 6px; font-size: .92rem; font-weight: 700; background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--edge); }
+    #jump button:disabled { opacity: .35; } #jump span { text-align: center; font-size: .88rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+    body.jumping { padding-bottom: calc(80px + var(--dock, 0px) + var(--inset, env(safe-area-inset-bottom))); }
+    /*/UI*/
 </style>
 </head>
 <body>
     <header><h1>Carte de mes vins</h1><p id="summary" role="status">Chargement…</p></header>
     <p class="banner" id="notice" role="status" hidden></p>
     <div class="find"><input type="search" id="q" placeholder="Vin, producteur, lieu…" aria-label="Chercher un vin, un producteur ou un lieu" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" id="more" aria-expanded="false" aria-controls="filters">Filtres</button></div>
-    <div id="filters" hidden><p style="font-weight:600;font-size:.92rem;margin-top:0">Quels vins</p><div class="by" id="which" style="margin:4px 0 12px" role="group" aria-label="Quels vins"><button type="button" data-which="in" aria-pressed="true">En cave</button><button type="button" data-which="out" aria-pressed="false">Plus en cave</button><button type="button" data-which="all" aria-pressed="false">Tous</button></div><div id="cavesRow" hidden><p style="font-weight:600;font-size:.92rem;margin:0 0 4px">Caves et casiers</p><div id="caves" style="margin-bottom:12px"></div></div><div class="fields" id="fields"></div><label style="display:block;margin-top:10px;font-weight:600;font-size:.92rem">Trier les vins par<select id="sort" style="margin-top:4px;width:100%"><option value="name">Nom</option><option value="place">Emplacement</option><option value="area">Appellation</option><option value="price">Prix, du plus cher au moins cher</option><option value="end">Année limite pour les boire</option></select></label><p style="font-weight:600;font-size:.92rem">Placer les vins selon</p><div class="by" style="margin-top:4px" role="group" aria-label="Placer les vins selon"><button type="button" id="byPlace" aria-pressed="true">L'appellation</button><button type="button" id="byMaker" aria-pressed="false">Le producteur</button></div><p class="muted" id="gaps"></p><button type="button" id="clear">Effacer les filtres</button></div>
+    <div id="filters" hidden><p style="font-weight:600;font-size:.92rem;margin-top:0">Quels vins</p><div class="by" id="which" style="margin:4px 0 12px" role="group" aria-label="Quels vins"><button type="button" data-which="in" aria-pressed="true">En cave</button><button type="button" data-which="out" aria-pressed="false">Plus en cave</button><button type="button" data-which="all" aria-pressed="false">Tous</button></div><div id="cavesRow" hidden><p style="font-weight:600;font-size:.92rem;margin:0 0 4px">Caves et casiers</p><div id="caves" style="margin-bottom:12px"></div></div><div class="fields" id="fields"></div><label style="display:block;margin-top:10px;font-weight:600;font-size:.92rem">Trier les vins par<select id="sort" style="margin-top:4px;width:100%"><option value="name">Domaine</option><option value="place">Emplacement</option><option value="area">Appellation</option><option value="price">Prix, du plus cher au moins cher</option><option value="end">Année limite pour les boire</option></select></label><p style="font-weight:600;font-size:.92rem">Placer les vins selon</p><div class="by" style="margin-top:4px" role="group" aria-label="Placer les vins selon"><button type="button" id="byPlace" aria-pressed="true">L'appellation</button><button type="button" id="byMaker" aria-pressed="false">Le producteur</button></div><p class="muted" id="gaps"></p><button type="button" id="clear">Effacer les filtres</button></div>
     <div class="chips" id="chips" role="group" aria-label="Couleur du vin"></div>
     <div class="map" id="map" hidden><svg id="svg" role="group" aria-label="Carte de tes vins"></svg><button type="button" id="all" hidden>Tout voir</button><div class="zoom"><button type="button" id="in" aria-label="Zoomer">+</button><button type="button" id="out" aria-label="Dézoomer">−</button></div></div>
     <div id="legend" hidden><p id="legendTitle">Vignobles à l'écran</p><div class="keys" id="keys" role="group" aria-labelledby="legendTitle"></div></div>
@@ -114,6 +135,57 @@
     <dialog id="ask" aria-labelledby="who"><h2 id="who"></h2><label for="town">Dans quelle commune est ce producteur ?</label><input id="town" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Cassis, Bédoin…"><div id="towns"></div><p class="muted" id="townNote"></p><button type="button" id="forget">Oublier mon choix</button><button type="button" id="askNo">Annuler</button></dialog>
     <p class="muted" id="version" style="margin-top:28px"></p>
 
+<!--JUMP-->
+<nav id="jump" aria-label="Se déplacer dans la page" hidden><div><button type="button" data-to="top">Début</button><button type="button" data-to="-1" aria-label="Écran précédent">▲</button><span></span><button type="button" data-to="1" aria-label="Écran suivant">▼</button><button type="button" data-to="end">Fin</button></div></nav>
+<script>
+/* Long pages: one tap to the start or the end, or one screen at a time. */
+(() => {
+    const bar = document.getElementById("jump"), page = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const buttons = [...bar.querySelectorAll("button")];
+    const seen = node => node && node.getClientRects().length > 0;
+    let asked = 0, inset = 0, width = 0;
+    /* Only real changes are written: rewriting the same thing would call this function again, on every frame. */
+    const css = (name, value) => { if (page.style.getPropertyValue(name) !== value) page.style.setProperty(name, value); };
+    const off = (button, value) => { if (button.disabled !== value) button.disabled = value; };
+    /** The margin of the phone's bottom edge, kept steady: it may change while the page bounces, which would shake the text. */
+    const probe = document.createElement("i");
+    probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:env(safe-area-inset-bottom)";
+    document.body.append(probe);
+    function show() {
+        asked = 0;
+        if (width !== innerWidth) { width = innerWidth; inset = 0; }
+        inset = Math.max(inset, probe.offsetHeight);
+        css("--inset", inset + "px");
+        const dock = document.querySelector(".dock"), height = seen(dock) ? dock.offsetHeight : 0, view = innerHeight;
+        const own = document.querySelector(".bar .main"), long = page.scrollHeight > view * 2.2 && !seen(own);
+        css("--dock", height + "px");
+        css("--safe", height ? "0px" : inset + "px");
+        if (bar.hidden === long) bar.hidden = !long;
+        const roomy = long || height > 0;
+        if (document.body.classList.contains("jumping") !== roomy) document.body.classList.toggle("jumping", roomy);
+        if (!long) return;
+        const step = view - height - 140, last = page.scrollHeight - view, pages = Math.ceil(last / step) + 1;
+        const at = scrollY >= last - 4 ? pages : Math.min(pages, Math.round(scrollY / step) + 1);
+        const count = bar.querySelector("span"), text = at + " / " + pages;
+        if (count.textContent !== text) count.textContent = text;
+        for (const b of buttons.slice(0, 2)) off(b, scrollY < 4);
+        for (const b of buttons.slice(2)) off(b, scrollY >= last - 4);
+    }
+    const plan = () => { asked ||= requestAnimationFrame(show); };
+    for (const b of buttons) b.addEventListener("click", () => {
+        const to = b.dataset.to, dock = parseFloat(page.style.getPropertyValue("--dock")) || 0;
+        if (to === "top") scrollTo(0, 0);
+        else if (to === "end") scrollTo(0, page.scrollHeight);
+        else scrollBy({ top: Number(to) * (innerHeight - dock - 140), behavior: calm.matches ? "auto" : "smooth" });
+    });
+    addEventListener("scroll", plan, { passive: true });
+    addEventListener("resize", plan);
+    new ResizeObserver(plan).observe(document.body);
+    new MutationObserver(list => { if (list.some(m => !bar.contains(m.target))) plan(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+    plan();
+})();
+</script>
+<!--/JUMP-->
 <script>
 (() => {
     // France : IGN Admin Express, Licence ouverte. Italie : ISTAT, CC BY. Autres villes : GeoNames, CC BY. Pays et fleuves : Natural Earth, domaine public.
@@ -2933,7 +3005,8 @@
     const spotsOf = w => w.spots.filter(s => !caves || caves.has(s.name));
     const whereIs = w => { const l = spotsOf(w); return !w.bottles ? "" : l.length ? l[0].text + (l.length > 1 ? " (+" + (l.length - 1) + ")" : "") : w.racks.has(LOOSE) ? LOOSE : ""; };
     const byName = (a, b) => a.name.localeCompare(b.name, "fr") || a.vintage - b.vintage;
-    const SORTS = { name: byName, area: (a, b) => !a.appellation - !b.appellation || a.appellation.localeCompare(b.appellation, "fr") || byName(a, b), place: (a, b) => (spotsOf(a)[0]?.step ?? 1e9) - (spotsOf(b)[0]?.step ?? 1e9) || byName(a, b), price: (a, b) => b.price - a.price || byName(a, b), end: (a, b) => (a.end || 9999) - (b.end || 9999) || byName(a, b) };
+    const byEstate = (a, b) => !a.owner - !b.owner || a.owner.localeCompare(b.owner, "fr", { sensitivity: "base" }) || byName(a, b);
+    const SORTS = { name: byEstate, area: (a, b) => !a.appellation - !b.appellation || a.appellation.localeCompare(b.appellation, "fr") || byEstate(a, b), place: (a, b) => (spotsOf(a)[0]?.step ?? 1e9) - (spotsOf(b)[0]?.step ?? 1e9) || byName(a, b), price: (a, b) => b.price - a.price || byName(a, b), end: (a, b) => (a.end || 9999) - (b.end || 9999) || byName(a, b) };
     const FILTERS = [["owner", "Producteur", w => [w.owner]], ["appellation", "Appellation", w => [w.appellation || "Sans appellation"]], ["grape", "Cépage", w => w.grapes], ["vintage", "Millésime", w => [w.vintage ? String(w.vintage) : ""]], ["country", "Pays", w => [w.spot?.country.name || w.country]]];
     let query = [];
     /** Les vins retenus. except : un filtre à ignorer, pour compter ce que ses autres valeurs donneraient. */
@@ -3187,30 +3260,80 @@
     }
 
     // ---- Sous la carte ----
-    function wineList(list) {
-        const ul = el("ul", "wines");
-        for (const w of [...list].sort(SORTS[$("sort").value])) {
-            const li = el("li"), b = el("button"), name = el("span", "name", w.name + (w.vintage && !w.name.endsWith(String(w.vintage)) ? " " + w.vintage : ""));
-            const about = [fold(w.owner) !== fold(w.name) && w.owner, w.appellation || w.region, w.color, w.cl !== 75 ? w.cl.toLocaleString("fr-FR") + " cl" : ""].filter(Boolean).join(", ");
+    const COMMON = new Set(["domaine", "chateau", "champagne", "cave", "caves", "maison", "vignerons", "vignoble", "vignobles", "earl", "famille", "de", "du", "des", "d", "la", "le", "les", "l", "et", "fils"]);
+    /** Le nom d'un vin sans ce qui est déjà écrit au-dessus : le domaine et l'appellation. */
+    function shortName(w) {
+        const parts = [...new Map(w.name.split(" · ").map(x => [fold(x), x])).values()], bits = parts[0].split(/\s+/), own = fold(w.owner).split(" ").filter(x => x && !COMMON.has(x));
+        // Combien de mots, au début du nom, redisent le domaine.
+        let cut = 0, left = [...own];
+        for (let i = 0; i < bits.length && left.length; i++) {
+            const said = fold(bits[i]).split(" ").filter(x => x && !COMMON.has(x));
+            if (said.some((x, k) => x !== left[k])) break;
+            left = left.slice(said.length);
+            if (!left.length) cut = i + 1;
+        }
+        let rest = bits.slice(cut);
+        // « & Fils » reste parfois en tête.
+        while (cut && rest.length && /^(et|fils)?$/.test(fold(rest[0]))) rest.shift();
+        const area = fold(w.appellation);
+        if (area) for (let i = 0; i < rest.length; i++) for (let n = 1; i + n <= rest.length; n++) if (fold(rest.slice(i, i + n).join(" ")) === area) { rest.splice(i, n); i = rest.length; break; }
+        const text = rest.join(" "), more = parts.slice(1).filter(x => !words(text).includes(words(x)) && x !== String(w.vintage));
+        const said = [text, ...more].filter(Boolean).join(", ") || w.color || w.appellation || "Vin", year = w.vintage && !said.endsWith(String(w.vintage)) ? " " + w.vintage : "";
+        return said[0].toUpperCase() + said.slice(1) + year;
+    }
+    const unfolded = new Set();                             // les domaines ouverts, gardés quand la liste se redessine
+    /** Les vins, domaine par domaine. Triés par emplacement, prix ou date, ils gardent cet ordre, avec le domaine en tête de ligne. */
+    function wineList(list, title = "") {
+        const by = $("sort").value, sorted = [...list].sort(SORTS[by]), groups = new Map(), ul = el("ul", "wines"), folds = [], every = el("button", "unfold");
+        every.type = "button";
+        const label = () => { every.textContent = folds.every(f => f.open()) ? "Tout replier" : "Tout ouvrir"; };
+        every.addEventListener("click", () => { const open = !folds.every(f => f.open()); for (const f of folds) f.fold(open); label(); });
+        for (const w of sorted) { const key = by === "name" || by === "area" ? fold(w.owner) || w.id : w.id; groups.set(key, [...(groups.get(key) || []), w]); }
+        const held = w => which === "in" ? count(w) : w.bottles;
+        const line = (w, alone) => {
+            const b = el("button"), name = el("span", "name", alone ? w.owner || w.name + (w.vintage && !w.name.endsWith(String(w.vintage)) ? " " + w.vintage : "") : shortName(w));
+            if (alone && w.owner) name.append(el("span", "cuvee", shortName(w)));
+            const about = [w.appellation ? fold(w.appellation) !== fold(title) && w.appellation : fold(w.region) !== fold(title) && w.region, !w.owner || !words(shortName(w)).includes(words(w.color)) ? w.color : "", w.cl !== 75 ? w.cl.toLocaleString("fr-FR") + " cl" : ""].filter(Boolean).join(", ");
             b.type = "button"; b.style.setProperty("--robe", colorOf(w.family));
-            if (about) name.append(el("small", "", about));
-            const held = which === "in" ? count(w) : w.bottles, number = el("span", "n", String(held)), place = whereIs(w);
-            if (held && w.price) number.append(el("small", "", euros(held * w.price)));
-            if (w.end && w.bottles) name.append(el("small", "", "À boire avant fin " + w.end));
-            if (place) name.append(el("small", "spot", place));
+            const said = [about, w.end && w.bottles ? "à boire avant fin " + w.end : ""].filter(Boolean).join(", ");
+            if (said) name.append(el("small", "", said[0].toUpperCase() + said.slice(1)));
+            const n = held(w), number = el("span", "n", String(n)), place = whereIs(w);
+            if (n && w.price) number.append(el("small", "", euros(n * w.price)));
+            if (place) name.append(el("small", "spot", place.replace(" depuis la gauche", "").replace(" depuis le haut", "")));
             b.append(name, number);
-            b.setAttribute("aria-label", name.textContent + ", " + plural(which === "in" ? count(w) : w.bottles, "bouteille", "bouteilles") + ", ouvrir la fiche");
+            b.setAttribute("aria-label", [w.owner, w.name, w.vintage || "", said, place].filter(Boolean).join(", ") + ", " + plural(n, "bouteille", "bouteilles") + ", ouvrir la fiche");
             b.addEventListener("click", () => inPloc ? sdk.ui.openWine({ id: w.id }) : note("Démo : dans PLOC, ce bouton ouvre la fiche du vin."));
-            li.append(b);
-            if (w.spot?.point || w.spot && !w.spot.exact || !w.spot) {
-                const p = w.spot?.point, line = el("div", "where"), change = el("button", "", p ? "Modifier" : "Situer le producteur");
-                line.append(el("span", "", p ? (p.from === "nom" ? "Situé d'après son nom" : "Situé chez le producteur" + (p.town ? ", " + p.town : "")) : w.spot ? "Zone large, position approximative" : "Lieu inconnu"), change);
+            return b;
+        };
+        for (const [key, mine] of groups) {
+            const li = el("li");
+            if (mine.length > 1) {
+                const head = el("button", "maker"), who = el("span"), inner = el("ul"), total = el("span", "n"), sums = el("span", "", String(which === "in" ? sum(mine) : mine.length)), money = worth(mine).slice(2);
+                const tints = [...new Set(mine.map(w => colorOf(w.family)))], bands = tints.map((c, i) => c + " " + 100 * i / tints.length + "% " + 100 * (i + 1) / tints.length + "%");
+                head.type = "button"; head.style.setProperty("--robes", "linear-gradient(" + bands.join(", ") + ")");
+                who.append(el("b", "", mine[0].owner), el("small", "", mine.length + " vins, " + [...new Set(mine.map(w => w.color.toLowerCase()).filter(Boolean))].join(" et ")));
+                if (money) sums.append(el("small", "", money));
+                total.append(sums, el("i")); head.append(who, total);
+                inner.append(...mine.map(w => { const x = el("li"); x.append(line(w, false)); return x; }));
+                const fold = open => { inner.hidden = !open; head.setAttribute("aria-expanded", String(open)); if (open) unfolded.add(key); else unfolded.delete(key); };
+                fold(unfolded.has(key) || groups.size === 1); if (groups.size === 1) unfolded.delete(key);
+                head.addEventListener("click", () => { fold(inner.hidden); label(); });
+                folds.push({ fold, open: () => !inner.hidden });
+                li.append(head, inner);
+            } else li.append(line(mine[0], true));
+            // Le lieu vaut pour le domaine : une seule ligne, même avec plusieurs vins.
+            const w = mine.find(x => x.spot?.point) || mine.find(x => !x.spot || !x.spot.exact);
+            if (w) {
+                const p = w.spot?.point, where = el("div", "where"), change = el("button", "", p ? "Modifier" : "Situer le producteur");
+                where.append(el("span", "", p ? (p.from === "nom" ? "Situé d'après son nom" : "Situé chez le producteur" + (p.town ? ", " + p.town : "")) : w.spot ? "Zone large, position approximative" : "Lieu inconnu"), change);
                 change.type = "button"; change.addEventListener("click", () => askPlace(w));
-                li.append(line);
+                li.append(where);
             }
             ul.append(li);
         }
-        return ul;
+        if (folds.length < 2) return ul;
+        label();
+        const box = el("div"); box.append(every, ul); return box;
     }
     /** Demande la commune d'un producteur, et la garde pour tous ses vins. */
     async function askPlace(w) {
@@ -3275,7 +3398,7 @@
         const seen = groups(level).filter(g => Math.abs(px(g.at[0]) - view.x) * view.k < WIDE / 2 && Math.abs(py(g.at[1]) - view.y) * view.k < HIGH / 2);
         $("all").hidden = Math.abs(whole.k / view.k - 1) < .02 && Math.hypot(whole.x - view.x, whole.y - view.y) * view.k < 3;
         drawLegend(level);
-        if (level === 2) for (const g of seen) out.push(heading(g.name, g.wines, g.key), wineList(g.wines));
+        if (level === 2) for (const g of seen) out.push(heading(g.name, g.wines, g.key), wineList(g.wines, g.name));
         else if (seen.length) {
             const ul = el("ul", "regions");
             for (const g of seen) {
@@ -3285,7 +3408,7 @@
                 b.append(el("b", "", g.name), el("span", "", amount(g.n)), bar);
                 b.addEventListener("click", () => {
                     if (approach(g)) return $("map").scrollIntoView({ behavior: CALM ? "auto" : "smooth", block: "start" });
-                    if (!li.querySelector(".wines")) li.append(wineList(g.wines));      // rien de plus précis à montrer : la liste s'ouvre ici
+                    if (!li.querySelector(".wines")) li.append(wineList(g.wines, g.name));      // rien de plus précis à montrer : la liste s'ouvre ici
                 });
                 li.append(b); ul.append(li);
             }
