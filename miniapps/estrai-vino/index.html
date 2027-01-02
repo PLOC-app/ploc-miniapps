@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="ploc:name" content="Estrai Vino">
+<meta name="ploc:icon" content="wine">
+<meta name="description" content="Filtra la cantina ed estrai casualmente una bottiglia da stappare (IT/EN/FR/ES).">
+<meta name="author" content="M1998R">
+<meta name="ploc:version" content="1.1.0">
+<meta name="ploc:category" content="tools">
+<meta name="ploc:permissions" content="read">
+<meta name="ploc:languages" content="it, en, fr, es">
+<title>Estrai Vino</title>
+<style>
+    :root {
+        color-scheme: light dark;
+        --bg: #f6f1f3;
+        --card: #ffffff;
+        --field: #efe6ea;
+        --text: #24191e;
+        --muted: #6f5d66;
+        --accent: #7d2942;
+        --accent-soft: rgba(125, 41, 66, 0.12);
+        --btn-active-bg: #7d2942;
+        --btn-active-fg: #ffffff;
+        --border: rgba(36, 25, 30, 0.12);
+        --shadow: 0 10px 26px rgba(36, 25, 30, 0.07);
+    }
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #161114;
+            --card: #231b20;
+            --field: #31252d;
+            --text: #f5edf2;
+            --muted: #b9a7b1;
+            --accent: #e58ca6;
+            --accent-soft: rgba(229, 140, 166, 0.16);
+            --btn-active-bg: #e58ca6;
+            --btn-active-fg: #1f0e14;
+            --border: rgba(245, 237, 242, 0.14);
+            --shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+        margin: 0 auto;
+        max-width: 640px;
+        padding: 18px 16px calc(36px + env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        line-height: 1.45;
+        -webkit-tap-highlight-color: transparent;
+    }
+    header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+    h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        color: var(--accent);
+        letter-spacing: -0.02em;
+    }
+    .lang-bar {
+        display: inline-flex;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px;
+        gap: 2px;
+        box-shadow: var(--shadow);
+    }
+    .lang-btn {
+        min-height: 38px;
+        min-width: 44px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .lang-btn[aria-pressed="true"] {
+        background: var(--btn-active-bg);
+        color: var(--btn-active-fg);
+    }
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 16px;
+        margin-bottom: 12px;
+        box-shadow: var(--shadow);
+    }
+    .color-chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+    .chip {
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--field);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .chip[aria-pressed="true"] {
+        background: var(--btn-active-bg);
+        color: var(--btn-active-fg);
+        border-color: transparent;
+    }
+    .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="number"] {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--field);
+        color: var(--text);
+        font: inherit;
+    }
+    .check-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        margin: 8px 0 12px;
+        cursor: pointer;
+        color: var(--text);
+        font-size: 0.95rem;
+    }
+    .check-row input {
+        width: 22px;
+        height: 22px;
+        margin: 0;
+        accent-color: var(--accent);
+    }
+    .actions {
+        display: flex;
+        gap: 10px;
+    }
+    .btn-primary {
+        flex: 2;
+        min-height: 48px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--btn-active-bg);
+        color: var(--btn-active-fg);
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .btn-secondary {
+        flex: 1;
+        min-height: 48px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--field);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .meta-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.88rem;
+        color: var(--muted);
+        margin-bottom: 10px;
+    }
+    .result-name {
+        margin: 0 0 6px;
+        font-size: 1.32rem;
+        font-weight: 800;
+        color: var(--text);
+    }
+    .result-meta {
+        font-size: 0.92rem;
+        color: var(--muted);
+        margin-bottom: 10px;
+    }
+    .result-comments {
+        margin: 0 0 14px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--accent-soft);
+        font-size: 0.92rem;
+    }
+    .notice {
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--accent-soft);
+        color: var(--text);
+        font-size: 0.92rem;
+        margin-bottom: 12px;
+    }
+    :is(button, input):focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+    }
+</style>
+</head>
+<body>
+<header>
+    <h1 id="titleEl">Estrai Vino</h1>
+    <div class="lang-bar" id="langBar" role="group">
+        <button type="button" class="lang-btn" data-lang="it" aria-pressed="false">ITA</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">ENG</button>
+        <button type="button" class="lang-btn" data-lang="fr" aria-pressed="false">FRA</button>
+        <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ESP</button>
+    </div>
+</header>
+
+<div class="notice" id="noticeEl" role="status" hidden></div>
+
+<section class="card" id="filtersCard">
+    <div class="color-chips" id="colorChips" role="group">
+        <button type="button" class="chip" data-color="all" aria-pressed="true"></button>
+        <button type="button" class="chip" data-color="red" aria-pressed="false"></button>
+        <button type="button" class="chip" data-color="white" aria-pressed="false"></button>
+        <button type="button" class="chip" data-color="rose" aria-pressed="false"></button>
+        <button type="button" class="chip" data-color="sparkling" aria-pressed="false"></button>
+    </div>
+
+    <div class="grid-2">
+        <div>
+            <label for="minVintage" id="lblMinVintage"></label>
+            <input type="number" id="minVintage" inputmode="numeric" min="1900" max="2099">
+        </div>
+        <div>
+            <label for="maxVintage" id="lblMaxVintage"></label>
+            <input type="number" id="maxVintage" inputmode="numeric" min="1900" max="2099">
+        </div>
+    </div>
+
+    <div>
+        <label for="keyword" id="lblKeyword"></label>
+        <input type="text" id="keyword" autocomplete="off">
+    </div>
+
+    <label class="check-row" for="onlyFavorites">
+        <input type="checkbox" id="onlyFavorites">
+        <span id="lblFavorites"></span>
+    </label>
+
+    <div class="meta-bar">
+        <span id="poolCount"></span>
+    </div>
+
+    <div class="actions">
+        <button type="button" class="btn-primary" id="pickBtn"></button>
+        <button type="button" class="btn-secondary" id="resetBtn"></button>
+    </div>
+</section>
+
+<section class="card" id="resultCard" hidden>
+    <h2 class="result-name" id="resName"></h2>
+    <div class="result-meta" id="resMeta"></div>
+    <p class="result-comments" id="resComments" hidden></p>
+    <div class="actions">
+        <button type="button" class="btn-primary" id="openWineBtn"></button>
+        <button type="button" class="btn-secondary" id="rerollBtn"></button>
+    </div>
+</section>
+
+<script>
+(() => {
+    const LANG_KEY = "estrai-vino.lang";
+    const FILTERS_KEY = "estrai-vino.filters";
+
+    const I18N = {
+        it: {
+            title: "Estrai Vino",
+            langAria: "Seleziona lingua",
+            colorsAria: "Filtra per colore",
+            colors: { all: "Tutti", red: "Rossi", white: "Bianchi", rose: "Rosati", sparkling: "Bollicine" },
+            minVintage: "Annata min",
+            maxVintage: "Annata max",
+            keyword: "Parola chiave",
+            keywordPh: "Cuvée, tag, paese, note…",
+            favorites: "Solo preferiti",
+            poolCount: (w, b) => `${w} ${w === 1 ? "etichetta" : "etichette"} · ${b} ${b === 1 ? "bottiglia" : "bottiglie"}`,
+            pick: "Estrai bottiglia",
+            reset: "Reset",
+            openWine: "Apri scheda in PLOC",
+            openWineAria: (name) => `Apri la scheda di ${name} in PLOC`,
+            reroll: "Estrai un'altra",
+            rerollAria: "Estrai un'altra bottiglia",
+            noMatch: "Nessuna bottiglia in stock corrisponde ai filtri selezionati.",
+            demoNotice: "Modalità demo attiva: dati di esempio.",
+            demoOpen: "In PLOC la scheda del vino si apre direttamente.",
+            loadError: (msg) => `Errore nel caricamento della cantina: ${msg}`,
+            bottlesShort: (n) => `${n} ${n === 1 ? "bott." : "bott."}`,
+            vintageShort: (y) => `Annata ${y}`
+        },
+        en: {
+            title: "Pick a Wine",
+            langAria: "Select language",
+            colorsAria: "Filter by color",
+            colors: { all: "All", red: "Reds", white: "Whites", rose: "Rosés", sparkling: "Sparkling" },
+            minVintage: "Min vintage",
+            maxVintage: "Max vintage",
+            keyword: "Keyword",
+            keywordPh: "Cuvée, tag, country, notes…",
+            favorites: "Favorites only",
+            poolCount: (w, b) => `${w} ${w === 1 ? "wine" : "wines"} · ${b} ${b === 1 ? "bottle" : "bottles"}`,
+            pick: "Pick a bottle",
+            reset: "Reset",
+            openWine: "Open in PLOC",
+            openWineAria: (name) => `Open ${name} in PLOC`,
+            reroll: "Pick another",
+            rerollAria: "Pick another bottle",
+            noMatch: "No bottles in stock match the selected filters.",
+            demoNotice: "Demo mode active: sample cellar data.",
+            demoOpen: "In PLOC, the wine sheet opens directly.",
+            loadError: (msg) => `Failed to load cellar: ${msg}`,
+            bottlesShort: (n) => `${n} ${n === 1 ? "btl" : "btls"}`,
+            vintageShort: (y) => `Vintage ${y}`
+        },
+        fr: {
+            title: "Tirer un Vin",
+            langAria: "Choisir la langue",
+            colorsAria: "Filtrer par couleur",
+            colors: { all: "Tous", red: "Rouges", white: "Blancs", rose: "Rosés", sparkling: "Bulles" },
+            minVintage: "Millésime min",
+            maxVintage: "Millésime max",
+            keyword: "Mot-clé",
+            keywordPh: "Cuvée, tag, pays, commentaires…",
+            favorites: "Favoris uniquement",
+            poolCount: (w, b) => `${w} ${w === 1 ? "référence" : "références"} · ${b} ${b === 1 ? "bouteille" : "bouteilles"}`,
+            pick: "Tirer une bouteille",
+            reset: "Réinitialiser",
+            openWine: "Ouvrir dans PLOC",
+            openWineAria: (name) => `Ouvrir ${name} dans PLOC`,
+            reroll: "Tirer une autre",
+            rerollAria: "Tirer une autre bouteille",
+            noMatch: "Aucune bouteille en stock ne correspond aux filtres.",
+            demoNotice: "Mode démo actif : données fictives.",
+            demoOpen: "Dans PLOC, la fiche s'ouvre directement.",
+            loadError: (msg) => `Erreur de chargement : ${msg}`,
+            bottlesShort: (n) => `${n} ${n === 1 ? "bout." : "bout."}`,
+            vintageShort: (y) => `Millésime ${y}`
+        },
+        es: {
+            title: "Sacar un Vino",
+            langAria: "Seleccionar idioma",
+            colorsAria: "Filtrar por color",
+            colors: { all: "Todos", red: "Tintos", white: "Blancos", rose: "Rosados", sparkling: "Espumosos" },
+            minVintage: "Añada mín.",
+            maxVintage: "Añada máx.",
+            keyword: "Palabra clave",
+            keywordPh: "Cuvée, etiqueta, país, notas…",
+            favorites: "Solo favoritos",
+            poolCount: (w, b) => `${w} ${w === 1 ? "vino" : "vinos"} · ${b} ${b === 1 ? "botella" : "botellas"}`,
+            pick: "Sacar botella",
+            reset: "Reiniciar",
+            openWine: "Abrir en PLOC",
+            openWineAria: (name) => `Abrir ${name} en PLOC`,
+            reroll: "Sacar otra",
+            rerollAria: "Sacar otra botella",
+            noMatch: "Ninguna botella en stock coincide con los filtros.",
+            demoNotice: "Modo demo activo: datos de ejemplo.",
+            demoOpen: "En PLOC, la ficha se abre directamente.",
+            loadError: (msg) => `Error al cargar la bodega: ${msg}`,
+            bottlesShort: (n) => `${n} ${n === 1 ? "bot." : "bot."}`,
+            vintageShort: (y) => `Añada ${y}`
+        }
+    };
+
+    const DEMO_WINES = [
+        { id: "d1", name: "Barolo Serralunga", cuvee: "Vigna Rionda", vintage: 2019, bottles: 3, color: "red", country: "Italia", region: "Piemonte", appellation: "Barolo DOCG", tags: "garde, cena", comments: "Spezie dolci e liquirizia.", isFavorite: true },
+        { id: "d2", name: "Champagne Brut", cuvee: "Grand Cru", vintage: 2018, bottles: 2, color: "white", country: "Francia", region: "Champagne", appellation: "Champagne AOC", tags: "aperitivo", comments: "Agrumi e gesso.", isFavorite: true },
+        { id: "d3", name: "Alvarinho", cuvee: "Reserva", vintage: 2023, bottles: 4, color: "white", country: "Portogallo", region: "Minho", appellation: "Vinhas Velhas", tags: "pesce", comments: "Fresco e salino.", isFavorite: false },
+        { id: "d4", name: "Cerasuolo d'Abruzzo", cuvee: "", vintage: 2024, bottles: 2, color: "rose", country: "Italia", region: "Abruzzo", appellation: "Cerasuolo DOC", tags: "estate", comments: "Ciliegia croccante.", isFavorite: false }
+    ];
+
+    const els = {
+        titleEl: document.getElementById("titleEl"),
+        langBar: document.getElementById("langBar"),
+        noticeEl: document.getElementById("noticeEl"),
+        colorChips: document.getElementById("colorChips"),
+        lblMinVintage: document.getElementById("lblMinVintage"),
+        lblMaxVintage: document.getElementById("lblMaxVintage"),
+        lblKeyword: document.getElementById("lblKeyword"),
+        lblFavorites: document.getElementById("lblFavorites"),
+        minVintage: document.getElementById("minVintage"),
+        maxVintage: document.getElementById("maxVintage"),
+        keyword: document.getElementById("keyword"),
+        onlyFavorites: document.getElementById("onlyFavorites"),
+        poolCount: document.getElementById("poolCount"),
+        pickBtn: document.getElementById("pickBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        resultCard: document.getElementById("resultCard"),
+        resName: document.getElementById("resName"),
+        resMeta: document.getElementById("resMeta"),
+        resComments: document.getElementById("resComments"),
+        openWineBtn: document.getElementById("openWineBtn"),
+        rerollBtn: document.getElementById("rerollBtn")
+    };
+
+    const state = {
+        lang: "en",
+        color: "all",
+        wines: [],
+        picked: null,
+        isDemo: false
+    };
+
+    const t = () => I18N[state.lang] || I18N.en;
+
+    function norm(value) {
+        return String(value ?? "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim();
+    }
+
+    function asText(value) {
+        if (value == null) return "";
+        if (typeof value === "string" || typeof value === "number") return String(value).trim();
+        if (Array.isArray(value)) return value.map(asText).filter(Boolean).join(", ");
+        if (typeof value === "object") {
+            for (const key of ["name", "label", "title", "text", "value"]) {
+                const txt = asText(value[key]);
+                if (txt) return txt;
+            }
+        }
+        return "";
+    }
+
+    function classifyColor(wine) {
+        const colorText = norm(asText(wine?.colorName) || asText(wine?.color) || asText(wine?.type));
+        const appText = norm(asText(wine?.appellation) || asText(wine?.appellationName));
+        const combined = `${colorText} ${appText}`;
+
+        if (
+            wine?.isSparkling ||
+            /\b(sparkling|mousseux|cremant|petillant|spumante|franciacorta|champagne|prosecco|cava|espumoso|bollicine)\b/.test(combined)
+        ) {
+            return "sparkling";
+        }
+        if (/\b(red|rouge|rosso|rot|tinto)\b/.test(colorText)) return "red";
+        if (/\b(rose|rosato|rosado)\b/.test(colorText)) return "rose";
+        if (/\b(white|blanc|bianco|weiss|branco)\b/.test(colorText)) return "white";
+        return "other";
+    }
+
+    function setNotice(text) {
+        els.noticeEl.textContent = text || "";
+        els.noticeEl.hidden = !text;
+    }
+
+    function setColor(color) {
+        state.color = color || "all";
+        for (const btn of els.colorChips.querySelectorAll(".chip")) {
+            btn.setAttribute("aria-pressed", String(btn.dataset.color === state.color));
+        }
+        persistFilters();
+        updatePoolCount();
+    }
+
+    function getFilteredWines() {
+        const minV = Number(els.minVintage.value) || 0;
+        const maxV = Number(els.maxVintage.value) || 0;
+        const kw = norm(els.keyword.value);
+        const favOnly = Boolean(els.onlyFavorites.checked);
+
+        return state.wines.filter((w) => {
+            if ((Number(w.bottles) || 0) <= 0) return false;
+            if (state.color !== "all" && classifyColor(w) !== state.color) return false;
+            const v = Number(w.vintage) || 0;
+            if (minV && (!v || v < minV)) return false;
+            if (maxV && (!v || v > maxV)) return false;
+            if (favOnly && !w.isFavorite) return false;
+            if (kw) {
+                const hay = norm([
+                    asText(w.name),
+                    asText(w.cuvee),
+                    asText(w.tags),
+                    asText(w.country),
+                    asText(w.region),
+                    asText(w.appellation),
+                    asText(w.comments)
+                ].join(" "));
+                if (!hay.includes(kw)) return false;
+            }
+            return true;
+        });
+    }
+
+    function updatePoolCount() {
+        const dict = t();
+        const list = getFilteredWines();
+        const bottles = list.reduce((sum, w) => sum + (Number(w.bottles) || 0), 0);
+        els.poolCount.textContent = dict.poolCount(list.length, bottles);
+    }
+
+    function applyTranslations() {
+        const dict = t();
+        document.documentElement.lang = state.lang;
+        document.title = dict.title;
+        els.titleEl.textContent = dict.title;
+        els.langBar.setAttribute("aria-label", dict.langAria);
+        els.colorChips.setAttribute("aria-label", dict.colorsAria);
+
+        for (const btn of els.langBar.querySelectorAll(".lang-btn")) {
+            btn.setAttribute("aria-pressed", String(btn.dataset.lang === state.lang));
+        }
+        for (const btn of els.colorChips.querySelectorAll(".chip")) {
+            const key = btn.dataset.color;
+            btn.textContent = dict.colors[key] || key;
+            btn.setAttribute("aria-pressed", String(key === state.color));
+        }
+
+        els.lblMinVintage.textContent = dict.minVintage;
+        els.lblMaxVintage.textContent = dict.maxVintage;
+        els.lblKeyword.textContent = dict.keyword;
+        els.keyword.placeholder = dict.keywordPh;
+        els.keyword.setAttribute("aria-label", dict.keyword);
+        els.lblFavorites.textContent = dict.favorites;
+        els.pickBtn.textContent = dict.pick;
+        els.resetBtn.textContent = dict.reset;
+        els.openWineBtn.textContent = dict.openWine;
+        els.rerollBtn.textContent = dict.reroll;
+        els.rerollBtn.setAttribute("aria-label", dict.rerollAria);
+
+        updatePoolCount();
+        if (state.picked) renderPicked(state.picked);
+    }
+
+    function renderPicked(wine) {
+        const dict = t();
+        state.picked = wine;
+        els.resultCard.hidden = false;
+
+        const name = asText(wine.name) || dict.title;
+        const cuvee = asText(wine.cuvee);
+        els.resName.textContent = cuvee ? `${name} — ${cuvee}` : name;
+
+        const parts = [];
+        if (wine.vintage) parts.push(dict.vintageShort(wine.vintage));
+        const region = asText(wine.region) || asText(wine.country);
+        if (region) parts.push(region);
+        const app = asText(wine.appellation);
+        if (app) parts.push(app);
+        parts.push(dict.bottlesShort(Number(wine.bottles) || 0));
+        els.resMeta.textContent = parts.join(" · ");
+
+        const comment = asText(wine.comments);
+        els.resComments.textContent = comment;
+        els.resComments.hidden = !comment;
+
+        els.openWineBtn.setAttribute("aria-label", dict.openWineAria(name));
+    }
+
+    function pickRandom() {
+        const list = getFilteredWines();
+        if (!list.length) {
+            state.picked = null;
+            els.resultCard.hidden = true;
+            setNotice(t().noMatch);
+            return;
+        }
+        setNotice(state.isDemo ? t().demoNotice : "");
+        const candidates = list.length > 1 && state.picked
+            ? list.filter((w) => w.id !== state.picked.id)
+            : list;
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        renderPicked(chosen);
+    }
+
+    async function persistFilters() {
+        if (typeof sdk === "undefined" || !sdk.storage) return;
+        try {
+            await sdk.storage.set(FILTERS_KEY, {
+                color: state.color,
+                minVintage: els.minVintage.value,
+                maxVintage: els.maxVintage.value,
+                keyword: els.keyword.value,
+                onlyFavorites: Boolean(els.onlyFavorites.checked)
+            });
+        } catch (_) {}
+    }
+
+    async function loadPreferences() {
+        if (typeof sdk === "undefined" || !sdk.storage) return;
+        try {
+            const savedLang = await sdk.storage.get(LANG_KEY, null);
+            let lang = savedLang;
+            if (!lang && sdk.app && typeof sdk.app.getInfo === "function") {
+                try {
+                    const info = await sdk.app.getInfo();
+                    lang = String(info?.language || "").slice(0, 2).toLowerCase();
+                } catch (_) {}
+            }
+            state.lang = I18N[lang] ? lang : "en";
+        } catch (_) {
+            state.lang = "en";
+        }
+
+        try {
+            const saved = await sdk.storage.get(FILTERS_KEY, null);
+            if (saved && typeof saved === "object") {
+                if (typeof saved.minVintage === "string") els.minVintage.value = saved.minVintage;
+                if (typeof saved.maxVintage === "string") els.maxVintage.value = saved.maxVintage;
+                if (typeof saved.keyword === "string") els.keyword.value = saved.keyword;
+                if (typeof saved.onlyFavorites === "boolean") els.onlyFavorites.checked = saved.onlyFavorites;
+                if (typeof saved.color === "string") setColor(saved.color);
+            }
+        } catch (_) {}
+    }
+
+    function bindEvents() {
+        els.langBar.addEventListener("click", async (e) => {
+            const btn = e.target.closest(".lang-btn");
+            if (!btn) return;
+            const nextLang = btn.dataset.lang;
+            if (!I18N[nextLang]) return;
+            state.lang = nextLang;
+            applyTranslations();
+            if (typeof sdk !== "undefined" && sdk.storage) {
+                try { await sdk.storage.set(LANG_KEY, nextLang); } catch (_) {}
+            }
+        });
+
+        els.colorChips.addEventListener("click", (e) => {
+            const btn = e.target.closest(".chip");
+            if (btn) setColor(btn.dataset.color);
+        });
+
+        for (const field of [els.minVintage, els.maxVintage, els.keyword]) {
+            field.addEventListener("input", () => {
+                persistFilters();
+                updatePoolCount();
+            });
+        }
+        els.onlyFavorites.addEventListener("change", () => {
+            persistFilters();
+            updatePoolCount();
+        });
+
+        els.pickBtn.addEventListener("click", pickRandom);
+        els.rerollBtn.addEventListener("click", pickRandom);
+
+        els.resetBtn.addEventListener("click", () => {
+            els.minVintage.value = "";
+            els.maxVintage.value = "";
+            els.keyword.value = "";
+            els.onlyFavorites.checked = false;
+            state.picked = null;
+            els.resultCard.hidden = true;
+            setColor("all");
+            setNotice(state.isDemo ? t().demoNotice : "");
+        });
+
+        els.openWineBtn.addEventListener("click", async () => {
+            if (!state.picked) return;
+            if (state.isDemo || typeof sdk === "undefined" || !sdk.ui?.openWine) {
+                setNotice(t().demoOpen);
+                return;
+            }
+            try {
+                await sdk.ui.openWine(state.picked.id);
+            } catch (err) {
+                if (err && err.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
+                setNotice(t().loadError(err?.message || ""));
+            }
+        });
+    }
+
+    async function init() {
+        bindEvents();
+        applyTranslations();
+
+        if (typeof sdk === "undefined" || sdk.isMock) {
+            state.isDemo = true;
+            state.wines = DEMO_WINES;
+            applyTranslations();
+            setNotice(t().demoNotice);
+            return;
+        }
+
+        try {
+            const collection = await sdk.cellar.wine.getAll();
+            state.wines = typeof collection.toArray === "function"
+                ? collection.toArray()
+                : Array.from(collection || []);
+            await loadPreferences();
+            applyTranslations();
+        } catch (err) {
+            if (err && err.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
+            setNotice(t().loadError(err?.message || ""));
+        }
+    }
+
+    init();
+})();
+</script>
+</body>
+</html>
